@@ -1,5 +1,5 @@
 {
- "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: komando' ile 8 yön × animasyon sprite sayfası olur (varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json); binalar varliklar/uretilen/kasaba/<ad>.png.",
+ "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: komando' ile 8 yön × animasyon sprite sayfası olur (varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json); binalar varliklar/uretilen/kasaba/<ad>.png. Karakterlere 'ekipman' ile eşya eklenir: tricorn, bandana, cutlass, pistol, hook, sash, spear, hammer (+ helmet, beret, cap).",
  "siparisler": [
   {
    "ad": "canavar_yilan",
@@ -25,7 +25,13 @@
    "adet": 2,
    "seed": 61,
    "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/korsan_sprite_sheet.png"
+   "cikti": "varliklar/uretilen/karakterler/korsan_sprite_sheet.png",
+   "ekipman": [
+    "tricorn",
+    "cutlass",
+    "pistol",
+    "sash"
+   ]
   },
   {
    "ad": "hatice",
@@ -35,7 +41,10 @@
    "adet": 2,
    "seed": 61,
    "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/hatice_sprite_sheet.png"
+   "cikti": "varliklar/uretilen/karakterler/hatice_sprite_sheet.png",
+   "ekipman": [
+    "bandana"
+   ]
   },
   {
    "ad": "riza",
@@ -45,7 +54,10 @@
    "adet": 2,
    "seed": 61,
    "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/riza_sprite_sheet.png"
+   "cikti": "varliklar/uretilen/karakterler/riza_sprite_sheet.png",
+   "ekipman": [
+    "hammer"
+   ]
   },
   {
    "ad": "kaptan",
@@ -75,7 +87,10 @@
    "adet": 2,
    "seed": 61,
    "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/selim_sprite_sheet.png"
+   "cikti": "varliklar/uretilen/karakterler/selim_sprite_sheet.png",
+   "ekipman": [
+    "sash"
+   ]
   },
   {
    "ad": "efe",
@@ -85,7 +100,11 @@
    "adet": 2,
    "seed": 61,
    "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/efe_sprite_sheet.png"
+   "cikti": "varliklar/uretilen/karakterler/efe_sprite_sheet.png",
+   "ekipman": [
+    "bandana",
+    "cutlass"
+   ]
   },
   {
    "ad": "komutan",
@@ -95,7 +114,11 @@
    "adet": 2,
    "seed": 61,
    "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/komutan_sprite_sheet.png"
+   "cikti": "varliklar/uretilen/karakterler/komutan_sprite_sheet.png",
+   "ekipman": [
+    "helmet",
+    "spear"
+   ]
   },
   {
    "ad": "meyhane",
