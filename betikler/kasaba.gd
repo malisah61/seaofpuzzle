@@ -144,7 +144,7 @@ func duygu_goster(id: String, duygu: String) -> void:
 			n.duygu_sure = 2.5
 
 
-func yakin_mi(p: Vector2, pay := 900.0) -> bool:
+func yakin_mi(p: Vector2, pay := 1250.0) -> bool:
 	return (ada.rect as Rect2).grow(pay).has_point(p)
 
 

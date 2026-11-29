@@ -1,0 +1,320 @@
+extends Control
+## DÜKKÂN EKRANI (G3) — limanda NPC'den açılır (Silahçı, Terzi, Gemi Donatıcısı...). Sekmeler: Silah & Zırh, Kıyafet,
+## Gemi (sınıf + yükseltme), Gemi Eşyası, Tayfa. Eşyayı kime alacağını seç (Kaptan ya da mürettebat), kart üstündeki
+## tuşla al/kuşan. Sağda önizleme: kıyafetli karakter (composite katmanlar) ya da katmanlı gemi + savaşa yansıyan statlar.
+## Satın alma oyun.dukkan_al() ile yapılır (altın düşer, stat değişir, kayda yazılır). Fare ve dokunmatik çalışır.
+
+signal kapandi
+
+const Dukkan := preload("res://betikler/dukkan.gd")
+const Karakter := preload("res://betikler/karakter.gd")
+const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
+const Rpg := preload("res://betikler/durum/rpg.gd")
+const SEKMELER := [["silah", "Silah & Zırh"], ["kiyafet", "Kıyafet"], ["gemi", "Gemi"], ["gemi_esya", "Gemi Eşyası"], ["tayfa", "Tayfa"]]
+const YAZI := Color(1.0, 0.95, 0.84)
+const SOLUK := Color(0.85, 0.78, 0.65)
+
+var oyun: Node
+var sekme := "silah"
+var baslik := "Dükkân"
+var hedef := 0                 # 0 = kaptan, 1.. = ayaktaki mürettebat
+var _tuslar: Array = []        # [Rect2, eylem, veri]
+var _zaman := 0.0
+var _mesaj := ""
+var _mesaj_sure := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func ac(o: Node, ilk_sekme := "silah", ad := "Dükkân") -> void:
+	oyun = o
+	sekme = ilk_sekme
+	baslik = ad
+
+
+func _process(d: float) -> void:
+	_zaman += d
+	_mesaj_sure = maxf(0.0, _mesaj_sure - d)
+	queue_redraw()
+
+
+func hedef_uye() -> Dictionary:
+	var l := _hedefler()
+	return l[clampi(hedef, 0, l.size() - 1)]
+
+
+func _hedefler() -> Array:
+	var l: Array = [oyun.kaptan()]
+	for u in oyun.kadro():
+		if Rpg.ayakta(u):
+			l.append(u)
+	return l
+
+
+## Sekmedeki satırlar: [{tur, id, ad, bonus, fiyat, durum: al|takili|sandik|engel, engel}]
+func satirlar() -> Array:
+	var l: Array = []
+	var g: Dictionary = oyun.durum.gemi
+	match sekme:
+		"silah", "kiyafet":
+			var yuvalar := ["silah", "zirh"] if sekme == "silah" else ["sapka", "ceket", "tilsim"]
+			var u := hedef_uye()
+			for e in Dukkan.esyalar(yuvalar):
+				if int(e.fiyat) <= 0:
+					continue
+				var dur := "al"
+				if str(u.get("kusanilan", {}).get(str(e.yuva), "")) == str(e.id):
+					dur = "takili"
+				elif (oyun.durum.sandik as Array).has(e.id):
+					dur = "sandik"
+				l.append({"tur": "esya", "id": e.id, "ad": "%s (%s)" % [e.ad, Dukkan.yuva_adi(str(e.yuva))], "bonus": Dukkan.bonus_yazi(e.bonus), "fiyat": int(e.fiyat), "durum": dur, "seviye": int(e.seviye), "yuva": e.yuva})
+		"gemi":
+			var ss := Dukkan.sonraki_sinif(str(g.sinif))
+			if not ss.is_empty():
+				l.append({"tur": "sinif", "id": "", "ad": "Yeni gemi: %s" % ss.ad, "bonus": "Top yuvası %d · Kadro %d · Ambar %d · Gövde %d" % [int(ss.top_yuva), int(ss.kadro), int(ss.ambar), int(ss.govde_max)],
+					"fiyat": Dukkan.fiyat("sinif", "", g), "durum": "al"})
+			for y in Dukkan.gemi_verisi().get("yukseltmeler", []):
+				var sv := int(g.get(y.id, 0))
+				var en := Dukkan.engel("yukseltme", str(y.id), g)
+				var ad := "%s (sv %d)" % [y.ad, sv]
+				if y.id == "top_sayi":
+					ad = "%s (%d/%d)" % [y.ad, sv, int(Dukkan.sinif(str(g.sinif)).top_yuva)]
+				elif y.id == "top_kalite":
+					ad = "%s: %s" % [y.ad, str((y.adlar as Array)[clampi(sv - 1, 0, 2)])]
+				l.append({"tur": "yukseltme", "id": y.id, "ad": ad, "bonus": Dukkan.bonus_yazi(y.seviye_bonus) + " / seviye", "fiyat": Dukkan.fiyat("yukseltme", str(y.id), g),
+					"durum": "al" if en == "" else "engel", "engel": en})
+		"gemi_esya":
+			for e in Dukkan.gemi_verisi().get("esyalar", []):
+				var en := Dukkan.engel("gemi_esya", str(e.id), g)
+				l.append({"tur": "gemi_esya", "id": e.id, "ad": e.ad, "bonus": Dukkan.bonus_yazi(e.bonus), "fiyat": int(e.fiyat), "durum": "takili" if en == "takılı" else "al"})
+		"tayfa":
+			var dolu: int = oyun.kadro().filter(func(u): return str(u.durum) != "olu").size()
+			for s in Dukkan.KIRALAMA:
+				var en := Dukkan.engel("murettebat", s, g, {}, dolu)
+				l.append({"tur": "murettebat", "id": s, "ad": Rpg.sinif_adi(s), "bonus": str(Rpg.veri("murettebat").get("siniflar", {}).get(s, {}).get("aciklama", "")),
+					"fiyat": Dukkan.fiyat("murettebat", s, g), "durum": "al" if en == "" else "engel", "engel": en})
+	return l
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		for t in _tuslar:
+			if (t[0] as Rect2).has_point(e.position):
+				tikla(str(t[1]), t[2])
+				return
+
+
+func tikla(eylem: String, veri) -> void:
+	match eylem:
+		"kapat":
+			kapandi.emit()
+		"sekme":
+			sekme = str(veri)
+		"onceki":
+			hedef = posmod(hedef - 1, _hedefler().size())
+		"sonraki":
+			hedef = posmod(hedef + 1, _hedefler().size())
+		"al":
+			var s: Dictionary = veri
+			_mesaj = oyun.dukkan_al(str(s.tur), str(s.id), hedef_uye() if s.tur == "esya" else {})
+			_mesaj_sure = 2.5
+
+
+func _draw() -> void:
+	_tuslar.clear()
+	var f := ThemeDB.fallback_font
+	var g := size
+	draw_rect(Rect2(Vector2.ZERO, g), Color(0.12, 0.08, 0.05, 1.0))
+	var tahta := 0.0
+	while tahta < g.y:
+		draw_line(Vector2(0, tahta), Vector2(g.x, tahta), Color(0.2, 0.13, 0.08), 2.0)
+		tahta += 40.0
+	_yazi(Vector2(28, 46), baslik, 28, Color(1, 0.85, 0.45))
+	draw_circle(Vector2(g.x - 360, 38), 11, Color(1, 0.8, 0.25))
+	_yazi(Vector2(g.x - 342, 46), "%d altın" % int(oyun.altin), 24, Color(1, 0.88, 0.45))
+	_tus(Rect2(g.x - 170, 14, 150, 50), "Kapat", Color(0.45, 0.2, 0.12), "kapat", null)
+	# Sekmeler
+	var x := 24.0
+	for s in SEKMELER:
+		var w := f.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 34
+		_tus(Rect2(x, 74, w, 44), s[1], Color(0.55, 0.36, 0.16) if sekme == s[0] else Color(0.28, 0.18, 0.1), "sekme", s[0])
+		x += w + 8
+	# Hedef seçimi (eşya sekmelerinde)
+	var liste_ust := 132.0
+	if sekme in ["silah", "kiyafet"]:
+		var u := hedef_uye()
+		_tus(Rect2(24, 128, 54, 44), "◀", Color(0.3, 0.2, 0.12), "onceki", null)
+		_yazi(Vector2(92, 158), ("Kime: %s (%s)" % [str(u.get("ad", "")), Rpg.sinif_adi(str(u.get("sinif", "tayfa")))]) if hedef > 0 else "Kime: Kaptan (sen)", 20, YAZI)
+		_tus(Rect2(420, 128, 54, 44), "▶", Color(0.3, 0.2, 0.12), "sonraki", null)
+		liste_ust = 184.0
+	# Kartlar (2 sütun)
+	var l := satirlar()
+	var kw := 322.0
+	var kh := minf(86.0, (g.y - liste_ust - 20.0) / ceil(l.size() / 2.0) - 8.0)
+	for i in l.size():
+		var s: Dictionary = l[i]
+		var r := Rect2(24 + (i % 2) * (kw + 12), liste_ust + (i / 2) * (kh + 8), kw, kh)
+		draw_rect(r, Color(0.22, 0.14, 0.08, 0.95))
+		draw_rect(r, Color(0.6, 0.42, 0.22), false, 1.5)
+		_ikon(Rect2(r.position + Vector2(6, 6), Vector2(kh - 12, kh - 12)), s)
+		var tx := r.position.x + kh + 2
+		_yazi_sinirli(Vector2(tx, r.position.y + 22), str(s.ad), 16, YAZI, r.end.x - tx - 6)
+		_yazi_sinirli(Vector2(tx, r.position.y + 42), str(s.bonus), 13, SOLUK, r.end.x - tx - 6)
+		var br := Rect2(r.end.x - 118, r.end.y - 34, 112, 30)
+		match str(s.durum):
+			"takili":
+				_yazi(br.position + Vector2(14, 21), "Takılı ✓", 16, Color(0.6, 1, 0.6))
+			"sandik":
+				_tus(br, "Kuşan", Color(0.2, 0.4, 0.5), "al", s)
+			"engel":
+				_yazi(br.position + Vector2(0, 21), str(s.get("engel", "")), 14, SOLUK)
+			_:
+				var yeter: bool = int(oyun.altin) >= int(s.fiyat)
+				_tus(br, "Al %d" % int(s.fiyat), Color(0.2, 0.42, 0.2) if yeter else Color(0.3, 0.25, 0.22), "al", s)
+	# Önizleme paneli
+	var pr := Rect2(g.x - 560, 132, 536, g.y - 156)
+	draw_rect(pr, Color(0.08, 0.05, 0.03, 0.85))
+	draw_rect(pr, Color(0.6, 0.42, 0.22), false, 2.0)
+	if sekme in ["silah", "kiyafet"]:
+		_karakter_onizleme(pr)
+	else:
+		_gemi_onizleme(pr)
+	if _mesaj_sure > 0.0:
+		var w := f.get_string_size(_mesaj, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40
+		var mr := Rect2((g.x - w) / 2.0, g.y - 64, w, 44)
+		draw_rect(mr, Color(0.1, 0.06, 0.03, 0.95 * minf(1.0, _mesaj_sure)))
+		_yazi(mr.position + Vector2(20, 30), _mesaj, 22, Color(1, 0.9, 0.5, minf(1.0, _mesaj_sure)))
+
+
+func _karakter_onizleme(pr: Rect2) -> void:
+	var u := hedef_uye()
+	var kaptan_mi := hedef == 0
+	var palet := "korsan" if kaptan_mi else str(u.get("palet", "korsan"))
+	var giy := Dukkan.giyim(u)
+	draw_circle(pr.position + Vector2(150, 300), 120, Color(0.2, 0.14, 0.08))
+	Karakter.ciz(self, "", pr.position + Vector2(150, 380), Vector2(0.35, 1), 0.0, false, 4.2, _zaman, "", palet, float(u.get("ton", 0.0)), giy)
+	var x := pr.position.x + 290
+	var y := pr.position.y + 40
+	_yazi(Vector2(x, y), "Kuşanılanlar", 20, Color(1, 0.85, 0.45))
+	y += 30
+	for yv in ["silah", "zirh", "sapka", "ceket", "tilsim"]:
+		var e := Dukkan.esya(str(u.get("kusanilan", {}).get(yv, "")))
+		_yazi_sinirli(Vector2(x, y), "%s: %s" % [Dukkan.yuva_adi(yv), str(e.get("ad", "—"))], 15, YAZI, pr.end.x - x - 10)
+		y += 24
+	y += 14
+	_yazi(Vector2(x, y), "Savaşa etkisi", 20, Color(1, 0.85, 0.45))
+	y += 30
+	if kaptan_mi:
+		var tb := Dukkan.taraf_bonusu(u, oyun.kadro(), oyun.durum.gemi, "bordalama")
+		var c := Rpg.carpanlar(oyun.kadro().filter(func(v): return Rpg.ayakta(v)), tb)
+		for satir in ["Saldırı çarpanı A ×%.2f" % c.A, "Savunma çarpanı D ×%.2f" % c.D, "Can %d" % int(u.can_max), "Başlangıç kalkanı %d" % int(tb.kalkan)]:
+			_yazi(Vector2(x, y), satir, 16, YAZI)
+			y += 23
+		var rb: Dictionary = tb.renk
+		var rs: Array = []
+		for r in Dukkan.RENKLER:
+			if float(rb.get(r, 0.0)) > 0.001:
+				rs.append("%s +%%%d" % [{"kirmizi": "Kırmızı", "mavi": "Mavi", "yesil": "Yeşil", "sari": "Sarı", "mor": "Mor"}[r], int(round(float(rb[r]) * 100))])
+		if rs.is_empty():
+			rs.append("—")
+		_yazi(Vector2(x, y), "Taş bonusları:", 15, Color(1, 0.85, 0.5))
+		for i in range(0, rs.size(), 2):
+			y += 21
+			_yazi(Vector2(x + 10, y), ", ".join(rs.slice(i, i + 2)), 15, Color(1, 0.85, 0.5))
+	else:
+		for satir in ["Saldırı %d" % int(Rpg.stat(u, "saldiri")), "Savunma %d" % int(Rpg.stat(u, "savunma")), "Hız %d" % int(Rpg.stat(u, "hiz")), "Can %d / %d" % [int(u.can), int(u.can_max)], "Sadakat %d" % int(u.get("sadakat", 50))]:
+			_yazi(Vector2(x, y), satir, 16, YAZI)
+			y += 23
+
+
+func _gemi_onizleme(pr: Rect2) -> void:
+	var g: Dictionary = oyun.durum.gemi
+	var s := Dukkan.sinif(str(g.sinif))
+	var boy := GemiGorunum.boyut(g)
+	var olc := minf(2.0, 360.0 / boy.x)
+	GemiGorunum.ciz(self, g, pr.position + Vector2(pr.size.x / 2.0, 125), 0.0, olc, _zaman)
+	GemiGorunum.yan_ciz(self, g, pr.position + Vector2(pr.size.x / 2.0, 375), olc * 0.55, 1.0, _zaman)
+	var y := pr.position.y + 420
+	var x := pr.position.x + 24
+	_yazi(Vector2(x, y), "%s · Gövde sv %d · Yelken sv %d" % [s.ad, int(g.govde), int(g.yelken)], 18, Color(1, 0.85, 0.45))
+	y += 26
+	_yazi_sinirli(Vector2(x, y), "Top %d/%d · Ambar %d · Kadro %d · Seyir ×%.2f · Gövde %d" % [int(g.top_sayi), int(s.top_yuva), Dukkan.gemi_ambar(g), Dukkan.gemi_kadro(g), Dukkan.gemi_harita_hiz(g), int(Dukkan.gemi_govde_max(g))], 15, YAZI, pr.size.x - 40)
+	var gb := Dukkan.gemi_bonusu(g)
+	var savas_b := {}
+	for k in gb:
+		if not k in ["harita_hiz", "govde_max", "ambar"]:
+			savas_b[k] = gb[k]
+	var parcalar: Array = Dukkan.bonus_yazi(savas_b).split(" · ") if not savas_b.is_empty() else []
+	parcalar.append("top saldırısı +%%%d" % int(2 * int(g.top_sayi)))
+	y += 26
+	_yazi(Vector2(x, y), "Savaşa (yalnız gemideyken):", 15, Color(1, 0.85, 0.5))
+	for i in range(0, parcalar.size(), 4):
+		y += 20
+		_yazi_sinirli(Vector2(x + 10, y), " · ".join(parcalar.slice(i, i + 4)), 14, Color(1, 0.85, 0.5), pr.size.x - 50)
+	y += 24
+	var es: Array = g.get("esyalar", [])
+	_yazi_sinirli(Vector2(x, y), "Eşyalar: " + (", ".join(es.map(func(id): return Dukkan.gemi_esyasi(str(id)).get("ad", id))) if not es.is_empty() else "—"), 14, YAZI, pr.size.x - 40)
+
+
+## Kart ikonu: Sprite Atölye ikonu (varliklar/uretilen/esya/<id>.png) yoksa kod çizimi.
+func _ikon(r: Rect2, s: Dictionary) -> void:
+	draw_rect(r, Color(0.32, 0.22, 0.13))
+	var u := V_ikon(str(s.id))
+	if u != null:
+		draw_texture_rect(u, r, false)
+		return
+	var m := r.get_center()
+	var k := r.size.x / 2.0
+	match str(s.tur):
+		"esya":
+			match str(s.get("yuva", "")):
+				"silah":
+					draw_line(m + Vector2(-0.6, 0.6) * k, m + Vector2(0.65, -0.65) * k, Color(0.85, 0.88, 0.95), k * 0.16)
+					draw_line(m + Vector2(-0.55, 0.15) * k, m + Vector2(-0.15, 0.55) * k, Color(0.85, 0.65, 0.2), k * 0.14)
+				"zirh":
+					draw_colored_polygon(PackedVector2Array([m + Vector2(-0.6, -0.6) * k, m + Vector2(0.6, -0.6) * k, m + Vector2(0.5, 0.6) * k, m + Vector2(-0.5, 0.6) * k]), Color(0.65, 0.66, 0.72))
+				"sapka", "ceket":
+					Karakter.ciz(self, "", m + Vector2(0, 0.72 * k), Vector2(0, 1), 0.0, false, k / 33.0, 0.0, "", "korsan", 0.0, Dukkan.giyim({"kusanilan": {str(s.yuva): s.id}}))
+				_:
+					draw_circle(m, k * 0.5, Color(1, 0.8, 0.3))
+					draw_circle(m, k * 0.3, Color(0.9, 0.65, 0.15))
+			for i in int(s.get("seviye", 1)):
+				draw_circle(r.position + Vector2(8 + i * 10, r.size.y - 7), 3.5, Color(1, 0.85, 0.3))
+		"sinif", "yukseltme", "gemi_esya":
+			var g: Dictionary = (oyun.durum.gemi as Dictionary).duplicate(true)
+			if s.tur == "gemi_esya":
+				g.esyalar = [s.id]
+			if s.tur == "sinif":
+				Dukkan.uygula("sinif", "", g)
+			GemiGorunum.ciz(self, g, m, -PI / 4.0, r.size.x * 0.9 / GemiGorunum.boyut(g).x, _zaman)
+		"murettebat":
+			Karakter.ciz(self, "", m + Vector2(0, k * 0.9), Vector2(0.3, 1), 0.0, false, k / 26.0, _zaman, "", str(s.id) if Karakter.PALETLER.has(str(s.id)) else "korsan")
+
+
+static func V_ikon(id: String) -> Texture2D:
+	return preload("res://betikler/varlik.gd").uretilen("esya/%s.png" % id)
+
+
+func _tus(r: Rect2, metin: String, renk: Color, eylem: String, veri) -> void:
+	draw_rect(r, renk)
+	draw_rect(r, Color(0.95, 0.78, 0.45), false, 2.0)
+	var f := ThemeDB.fallback_font
+	var boy := 18 if r.size.y < 40 else 20
+	var w := f.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	_yazi(r.position + Vector2((r.size.x - w) / 2.0, r.size.y / 2.0 + boy * 0.36), metin, boy, YAZI)
+	_tuslar.append([r, eylem, veri])
+
+
+func _yazi(p: Vector2, s: String, boy: int, renk: Color) -> void:
+	var f := ThemeDB.fallback_font
+	draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 4, Color(0.05, 0.03, 0.02, renk.a))
+	draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+
+
+func _yazi_sinirli(p: Vector2, s: String, boy: int, renk: Color, w: float) -> void:
+	var f := ThemeDB.fallback_font
+	draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, w, boy, renk)

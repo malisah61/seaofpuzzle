@@ -1,0 +1,25 @@
+{
+ "_sema": "Kaptan ve mürettebat eşyası (G3). id, ad, yuva (silah|zirh|sapka|ceket|tilsim), seviye (1-4), fiyat (altın), bonus: saldiri/savunma/hiz (ham puan; kaptanda puan/100 doğrudan A/D çarpanına eklenir, mürettebatta kendi statına eklenir ve sadakatle çarpılır), can (can_max'a eklenir), kalkan (savaş başı kalkan), kirmizi/mavi/yesil/sari/mor (o renk taşın etkisine +oran). gorunum: karakter.gd paletine yazılan kıyafet katmanı (sapka_tur, sapka, yelek, gomlek, pantolon renkleri [r,g,b], alet). ikon: varliklar/uretilen/esya/<id>.png (Sprite Atölye), yoksa kod çizimi. Formül: TASARIM.md 7.",
+ "yuvalar": {"silah": "Silah", "zirh": "Zırh", "sapka": "Şapka", "ceket": "Ceket", "tilsim": "Tılsım"},
+ "baslangic": {"kaptan": {"silah": "pasli_pala"}},
+ "esyalar": [
+  {"id": "pasli_pala", "ad": "Paslı Pala", "yuva": "silah", "seviye": 1, "fiyat": 0, "bonus": {"saldiri": 10}, "gorunum": {"alet": "kilic"}},
+  {"id": "celik_pala", "ad": "Çelik Pala", "yuva": "silah", "seviye": 2, "fiyat": 140, "bonus": {"saldiri": 18, "kirmizi": 0.05}, "gorunum": {"alet": "kilic"}},
+  {"id": "cifte_tabanca", "ad": "Çifte Tabanca", "yuva": "silah", "seviye": 3, "fiyat": 380, "bonus": {"saldiri": 26, "kirmizi": 0.10, "hiz": 4}, "gorunum": {"alet": "tabanca"}},
+  {"id": "firtina_kilici", "ad": "Fırtına Kılıcı", "yuva": "silah", "seviye": 4, "fiyat": 900, "bonus": {"saldiri": 38, "kirmizi": 0.15}, "gorunum": {"alet": "kilic"}},
+  {"id": "deri_yelek", "ad": "Deri Yelek", "yuva": "zirh", "seviye": 1, "fiyat": 90, "bonus": {"savunma": 8, "can": 20}, "gorunum": {"yelek": [0.45, 0.28, 0.14]}},
+  {"id": "zincir_zirh", "ad": "Zincir Zırh", "yuva": "zirh", "seviye": 2, "fiyat": 260, "bonus": {"savunma": 16, "can": 40, "mavi": 0.05}, "gorunum": {"yelek": [0.62, 0.64, 0.7]}},
+  {"id": "celik_gogusluk", "ad": "Çelik Göğüslük", "yuva": "zirh", "seviye": 3, "fiyat": 620, "bonus": {"savunma": 26, "can": 70, "kalkan": 10}, "gorunum": {"yelek": [0.78, 0.8, 0.86]}},
+  {"id": "kirmizi_bandana", "ad": "Kırmızı Bandana", "yuva": "sapka", "seviye": 1, "fiyat": 40, "bonus": {"hiz": 4, "sari": 0.05}, "gorunum": {"sapka_tur": "bandana", "sapka": [0.85, 0.15, 0.15]}},
+  {"id": "uckose_sapka", "ad": "Üç Köşe Şapka", "yuva": "sapka", "seviye": 2, "fiyat": 150, "bonus": {"saldiri": 4, "mor": 0.08}, "gorunum": {"sapka_tur": "uckose", "sapka": [0.12, 0.1, 0.1]}},
+  {"id": "kaptan_sapkasi", "ad": "Sırmalı Kaptan Şapkası", "yuva": "sapka", "seviye": 3, "fiyat": 420, "bonus": {"savunma": 6, "yesil": 0.12, "can": 25}, "gorunum": {"sapka_tur": "kaptan", "sapka": [0.15, 0.2, 0.45]}},
+  {"id": "tuylu_sapka", "ad": "Tüylü Amiral Şapkası", "yuva": "sapka", "seviye": 4, "fiyat": 850, "bonus": {"saldiri": 8, "savunma": 8, "mor": 0.12, "sari": 0.08}, "gorunum": {"sapka_tur": "tuylu", "sapka": [0.5, 0.1, 0.45]}},
+  {"id": "keten_gomlek", "ad": "Keten Gömlek", "yuva": "ceket", "seviye": 1, "fiyat": 35, "bonus": {"can": 12}, "gorunum": {"gomlek": [0.96, 0.94, 0.86]}},
+  {"id": "mavi_ceket", "ad": "Mavi Denizci Ceketi", "yuva": "ceket", "seviye": 2, "fiyat": 160, "bonus": {"savunma": 5, "can": 25, "mavi": 0.06}, "gorunum": {"gomlek": [0.2, 0.35, 0.7], "yelek": [0.12, 0.22, 0.5]}},
+  {"id": "kizil_kaptan_ceketi", "ad": "Kızıl Kaptan Ceketi", "yuva": "ceket", "seviye": 3, "fiyat": 400, "bonus": {"saldiri": 8, "can": 35, "kirmizi": 0.06}, "gorunum": {"gomlek": [0.7, 0.12, 0.12], "yelek": [0.45, 0.06, 0.06]}},
+  {"id": "altin_islemeli_ceket", "ad": "Altın İşlemeli Ceket", "yuva": "ceket", "seviye": 4, "fiyat": 820, "bonus": {"saldiri": 8, "savunma": 8, "can": 50, "hiz": 6}, "gorunum": {"gomlek": [0.12, 0.1, 0.1], "yelek": [0.85, 0.68, 0.2]}},
+  {"id": "sansli_para", "ad": "Şanslı Altın Para", "yuva": "tilsim", "seviye": 2, "fiyat": 180, "bonus": {"sari": 0.12}},
+  {"id": "mercan_muska", "ad": "Mercan Muska", "yuva": "tilsim", "seviye": 2, "fiyat": 200, "bonus": {"yesil": 0.15}},
+  {"id": "kurukafa_kolye", "ad": "Kurukafa Kolye", "yuva": "tilsim", "seviye": 3, "fiyat": 360, "bonus": {"mor": 0.18, "saldiri": 4}}
+ ]
+}

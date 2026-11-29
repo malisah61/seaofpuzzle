@@ -15,8 +15,31 @@ static var _font: Font
 static func doku(yol: String) -> Texture2D:
 	if not _dokular.has(yol):
 		var u := uretilen(yol)
-		_dokular[yol] = u if u != null else load(KOK + yol)
+		if u != null:
+			_dokular[yol] = u
+		elif _bekleyen.has(KOK + yol):
+			_dokular[yol] = ResourceLoader.load_threaded_get(KOK + yol)   # arka planda yükleniyordu
+			_bekleyen.erase(KOK + yol)
+		else:
+			_dokular[yol] = load(KOK + yol)
 	return _dokular[yol]
+
+
+static var _bekleyen := {}
+
+
+## Harita dokularını arka planda önden yükler (G1): gemi bir bölgeye varmadan karo, gemi ve canavar dokuları
+## hazır olur, ilk görüldükleri karede takılma/boş kare olmaz. doku() bekleyen isteği tamamlar.
+static func on_yukle(yollar: Array) -> int:
+	var n := 0
+	for yol in yollar:
+		var tam: String = KOK + str(yol)
+		if _dokular.has(yol) or _bekleyen.has(tam) or not ResourceLoader.exists(tam):
+			continue
+		if ResourceLoader.load_threaded_request(tam) == OK:
+			_bekleyen[tam] = true
+			n += 1
+	return n
 
 
 ## Sprite Atölye'de üretilmiş görsel (varliklar/uretilen/<yol>); yoksa null.

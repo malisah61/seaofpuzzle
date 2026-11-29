@@ -1,0 +1,26 @@
+{
+ "_sema": "Gemi sınıfları, yükseltmeleri ve gemi eşyaları (G3, G6). siniflar: id, ad, sira, boy [uzunluk, genişlik] px (deniz haritasında; savaş/iç sahnede ölçeklenir), direk (direk sayısı), top_yuva (en çok top), kadro (savaşa alınan en çok mürettebat), ambar (rehin kapasitesi), govde_max, hiz (harita hız çarpanı), fiyat (bir önceki sınıftan geçiş), gorsel (varliklar/uretilen/gemiler/<id>.png; yoksa katmanlı kod çizimi). yukseltmeler: id, ad, max (seviye; top_sayi için sınıfın top_yuva'sı), fiyat (seviye başına liste ya da top başına sayı), seviye_bonus (her seviye için bonus). esyalar: tek seferlik gemi eşyası; katman = gemi_gorunum.gd'de açılan görsel yuva. Bonus anahtarları esya.json ile aynı (saldiri/savunma/hiz/can/kalkan/renkler) + govde_max, ambar, harita_hiz. Gemi bonusları yalnız gemideyken (bordalama) savaşa yansır; karada düelloda yalnız kaptanın kendi eşyası sayılır (G4).",
+ "baslangic": {"sinif": "slup", "govde": 1, "yelken": 1, "top_sayi": 4, "top_kalite": 1, "ambar": 0, "esyalar": [], "renk": [0.2, 0.45, 0.85], "bayrak": [0.1, 0.1, 0.12]},
+ "siniflar": [
+  {"id": "sandal", "ad": "Sandal", "sira": 0, "boy": [58, 24], "direk": 1, "top_yuva": 2, "kadro": 2, "ambar": 1, "govde_max": 60, "hiz": 1.1, "fiyat": 0},
+  {"id": "slup", "ad": "Slup", "sira": 1, "boy": [92, 32], "direk": 1, "top_yuva": 6, "kadro": 5, "ambar": 4, "govde_max": 100, "hiz": 1.0, "fiyat": 300},
+  {"id": "brigantin", "ad": "Brigantin", "sira": 2, "boy": [126, 42], "direk": 2, "top_yuva": 10, "kadro": 6, "ambar": 6, "govde_max": 140, "hiz": 0.97, "fiyat": 1100},
+  {"id": "kalyon", "ad": "Kalyon", "sira": 3, "boy": [168, 56], "direk": 3, "top_yuva": 16, "kadro": 8, "ambar": 10, "govde_max": 200, "hiz": 0.9, "fiyat": 2800}
+ ],
+ "yukseltmeler": [
+  {"id": "govde", "ad": "Gövde Kaplaması", "max": 5, "fiyat": [0, 160, 320, 560, 900], "seviye_bonus": {"savunma": 5, "govde_max": 15}},
+  {"id": "yelken", "ad": "Yelken Bezi", "max": 4, "fiyat": [0, 140, 300, 600], "seviye_bonus": {"harita_hiz": 0.07, "hiz": 3}},
+  {"id": "top_sayi", "ad": "Ek Top", "max": "top_yuva", "fiyat": 70, "seviye_bonus": {"saldiri": 2}},
+  {"id": "top_kalite", "ad": "Top Kalitesi", "max": 3, "fiyat": [0, 350, 800], "adlar": ["Demir Top", "Tunç Top", "Ejder Ağzı Top"], "seviye_bonus": {"kirmizi": 0.07, "saldiri": 3}},
+  {"id": "ambar", "ad": "Geniş Ambar", "max": 3, "fiyat": [120, 260, 480], "seviye_bonus": {"ambar": 2}}
+ ],
+ "esyalar": [
+  {"id": "fener", "ad": "Kıç Feneri", "fiyat": 80, "katman": "fener", "bonus": {"sari": 0.05}},
+  {"id": "sancak", "ad": "Kurukafa Sancağı", "fiyat": 120, "katman": "bayrak", "bonus": {"mor": 0.08}},
+  {"id": "sandiklar", "ad": "Ambar Sandıkları", "fiyat": 150, "katman": "sandik", "bonus": {"ambar": 2}},
+  {"id": "gozcu_sepeti", "ad": "Gözcü Sepeti", "fiyat": 200, "katman": "gozcu", "bonus": {"hiz": 6, "mavi": 0.05}},
+  {"id": "revir_takimi", "ad": "Revir Takımı", "fiyat": 250, "katman": "revir", "bonus": {"yesil": 0.12}},
+  {"id": "zirh_kaplama", "ad": "Demir Zırh Kaplama", "fiyat": 420, "katman": "zirh", "bonus": {"savunma": 10, "kalkan": 12, "govde_max": 20}},
+  {"id": "mahmuz", "ad": "Pruva Mahmuzu", "fiyat": 360, "katman": "mahmuz", "bonus": {"saldiri": 8, "kirmizi": 0.05}}
+ ]
+}

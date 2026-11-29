@@ -3,6 +3,7 @@
 - Kullanıcıyla (Mehmet Ali) **her zaman Türkçe** konuş. Kod içi adlar ve yorumlar da Türkçe.
 - Motor: **Godot 4.3, GDScript**, renderer GL Compatibility, yatay ekran 1280x720 (stretch: canvas_items / expand).
 - **YENİ YÖN (29 Kasım 2026):** Commandos 2 + Puzzle Pirates + Candy Crush → korsan temalı deniz fethi ve taktik RPG. Kaynak doğruluk: **`TASARIM.md`** (sütunlar, formüller, şemalar, yol haritası A–F). Eski belge: https://claude.ai/artifact/KiGH3z44ZyqLpqGHgjucn1
+- **G4 kuralı: KARADA savaş teke tek kaptan düellosu (mürettebatsız), GEMİDEYKEN mürettebatlı bordalama** — `oyun.savas_modu_yer()`; savaş başlatan her yer bundan geçer.
 - **KESİN KURAL: oyundaki TÜM savaşlar yalnızca eş zamanlı Match-3 dövüşüyle yapılır** (`betikler/savas/savas_yoneticisi.gd`). Eski savaş mekanikleri (`savas.gd` 16x16 tahta, `puzzle/duello.gd`, `puzzle/baskin.gd`) savaş akışına geri bağlanmaz; baskin.gd yalnızca meyhanedeki dostane taş oyunudur. Yeni savaş türü = aynı motor, farklı `mod`.
 - Görseller ve isimler tamamen özgün olmalı; Puzzle Pirates / Seafight'ın sanatı, isimleri ve markaları kopyalanmaz, sadece mekaniklerinden ilham alınır.
 - Var olan özellikleri silme; geliştir. Telefon performansı öncelikli (takılma, donma olmamalı).
@@ -22,12 +23,13 @@
 - `betikler/varlik.gd` varlık yükleyici, `ses.gd` ses yöneticisi, `oyun.gd` ana oyun, `deniz.gd` harita, `gemi.gd` gemi sistemleri, `arayuz.gd` HUD, `sis.gd`, `hazineler.gd`, `su.gdshader`
 - `betikler/puzzle/` — `yelken.gd` (tetris), `tamir.gd` (yama yerleştirme), `pompa.gd` (yatay takaslı eşleştirme), `top.gd` (barut-gülle-fitil zinciri)
 - **Match-3 savaş modülleri:** `betikler/durum/rpg.gd` (State/RPG: kadro, güç çarpanları, hasar/kalkan/iyileşme, baygın→ölüm, rehin, moral), `betikler/savas/match3_motoru.gd` (Match3Engine, çizimsiz), `betikler/savas/savas_yoneticisi.gd` (BattleController: iki tahta, mürettebat paneli, bitiş/rehin kartı), `betikler/savas/murettebat_ai.gd` (CrewAI: 112 takası tarar, APM), `betikler/ses_yoneticisi.gd` (AudioManager: dosya yoksa prosedürel ses, deniz↔savaş müziği), `betikler/harita/cizim.gd` (Map/Renderer: taş çizimi, izometrik yardımcılar), `betikler/savas/match3_deneme.gd` (birim denemeleri). Veri: `veri/gemiler.json`, `murettebat.json`, `limanlar.json`, `rehin.json`. Oyuncu kadrosu/rehineler/moral `oyun.durum`'da, kayda yazılır.
-- `korsanlar.gd` denizdeki NPC korsanlar (`saldiri` sinyali → karşılaşma konuşması → `oyun.savas_baslat(k, tohum, "bordalama"|"duello")`), `canavarlar.gd` deniz canavarları (aynı sinyal, `canavar: true`; `canavar_ciz` statik çizim)
+- **Yeni modüller (G1-G7):** `dukkan.gd` (Shop mantığı, AI korsanlar da aynı kuralla alır) + `dukkan_ekrani.gd` (satın alma ekranı), `gemi_gorunum.gd` (katmanlı gemi: sınıf/top/yelken/bayrak/fener/zırh katmanları + `GemiIc` gemi içi kesit sahnesi), `dunya_sim.gd` (yaşayan korsan dünyası, `KorsanTablosu` ün tablosu). Veri: `veri/esya.json`, `gemi_yukseltme.json`, `korsanlar.json`. Oyuncu gemisi `oyun.durum.gemi`, sandık `durum.sandik`, ün `durum.un`; dünya `kayit.dunya`.
+- `korsanlar.gd` denizdeki AI korsanlar (kayıtları `dunya_sim.liste`) (`saldiri` sinyali → karşılaşma konuşması → `oyun.savas_baslat(k, tohum, "bordalama"|"duello")`), `canavarlar.gd` deniz canavarları (aynı sinyal, `canavar: true`; `canavar_ciz` statik çizim)
 - ARŞİV (savaş akışında kullanılmaz): `betikler/savas.gd` 16x16 turlu savaş tahtası, `betikler/puzzle/duello.gd` Kılıç Düellosu. `betikler/puzzle/baskin.gd` yalnızca meyhanedeki dostane taş oyunu (`hizli_baskin(..., dostane=true)`).
 - Zaferde %25 bakım payı gövde onarımına gider (`oyun.savas_bitti`); Top istasyonunun gülleleri savaşa mürettebat enerjisi olarak taşınır.
 - Kara katmanı: `kasaba.gd` (veri: `veri/kasabalar.json`; Y-sıralı çizim, yürünebilirlik), `karakter.gd` (parçalı, paletle renklenen karakter; `varliklar/uretilen/karakterler/<id>_sprite_sheet.png/.json` varsa Sprite Atölye sayfası), `joystick.gd`, `diyalog.gd` (veri: `veri/diyaloglar.json`; etki/koşul dili dosyanın başında). Durum (`oyun.durum`: dostluk, görev) `user://kayit.json`'a yazılır; test modlarında kayıt kapalı.
 - NPC replikleri Speko (Cartesia Türkçe sesleri) ile üretilir → `varliklar/ses/konusma/<ad>.ogg`, JSON'da `"ses": "<ad>"`.
-- Kolay mod (kullanıcı isteği, 29 Kasım): mini oyunlar şimdilik zorlaştırılmaz; Match-3 düşmanının APM'i düşük (`Rpg.zorluk = "kolay"`).
+- Kolay mod (kullanıcı isteği, 29 Kasım): mini oyunlar şimdilik zorlaştırılmaz; Match-3 düşmanı kolayda da sıkmayacak hızda (G2: taban APM kolay 26 / normal 36 / zor 48), AI korsanlar kolayda biraz yavaş büyür (`Rpg.zorluk = "kolay"`).
 - Mürettebat görselleri: Sprite Atölye chibi hattı (`m3_*` sayfaları, telefon belleği için 64 px kareye küçültülür); yoksa `karakter.gd` PALETLER ile kod çizimi.
 
 ## Test (göndermeden önce mutlaka)
@@ -36,7 +38,7 @@ godot --headless --path . --editor --quit          # içe aktar, parse hatası v
 godot --headless --path . -- --deneme              # "TEST TAMAM" yazmalı
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --onizleme=onizleme
 ```
-Son komut `onizleme/` klasörüne 19 ekran görüntüsü yazar (7-10, 12, 13 Match-3 savaşı); görüntülere bakıp kontrol et ve depoya ekle.
+Son komut `onizleme/` klasörüne 30 ekran görüntüsü yazar (7-10, 12, 27 Match-3 bordalama, 30 karada kaptan düellosu, 21 hareket halinde harita (G1 siyah oranı yazılır), 22 gemi sınıfları, 23-24 dükkân, 25 gemi içi, 26 korsanlar tablosu, 28-29 yeni NPC'ler). `-- --dunya` yalnız 100 günlük dünya dengesini çalıştırır; görüntülere bakıp kontrol et ve depoya ekle.
 
 ## Derleme
 `main`'e her push'ta `.github/workflows/android.yml` APK derler ve `son-surum` sürümüne yükler.

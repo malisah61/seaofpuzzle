@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal istasyon_secildi(ad: String)
 signal eylem_basildi
+signal menu_secildi(ad: String)   # "ic" (Gemi İçi) | "korsanlar" (ün tablosu)
 
 const JoystickBetik := preload("res://betikler/joystick.gd")
 
@@ -16,6 +17,7 @@ var _tus_listesi := {}
 var joystick: Control
 var eylem: Button               # bağlama göre: Karaya Çık / Gemiye Dön / Konuş
 var _kara := false
+var ust_tuslar: HBoxContainer
 
 
 class Gostergeler extends Control:
@@ -128,6 +130,26 @@ func kur(o: Node2D) -> void:
 		tuslar.add_child(b)
 		_tus_listesi[ad] = b
 
+	ust_tuslar = HBoxContainer.new()
+	ust_tuslar.add_theme_constant_override("separation", 8)
+	add_child(ust_tuslar)
+	for bilgi in [["ic", "Gemi İçi"], ["korsanlar", "Korsanlar"]]:
+		var b := Button.new()
+		b.text = bilgi[1]
+		b.custom_minimum_size = Vector2(128, 52)
+		b.add_theme_font_size_override("font_size", 20)
+		for durum in ["normal", "hover", "pressed", "focus"]:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.18, 0.3, 0.42, 0.92) if durum != "pressed" else Color(0.28, 0.45, 0.6)
+			sb.border_color = Color(0.85, 0.75, 0.45)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(12)
+			b.add_theme_stylebox_override(durum, sb)
+		b.add_theme_color_override("font_color", Color(1, 0.95, 0.84))
+		var ad: String = bilgi[0]
+		b.pressed.connect(func(): menu_secildi.emit(ad))
+		ust_tuslar.add_child(b)
+
 	mini_harita = MiniHarita.new()
 	mini_harita.oyun = o
 	mini_harita.size = Vector2(170, 170)
@@ -168,6 +190,7 @@ func savas_modu(acik: bool) -> void:
 	gostergeler.visible = not acik
 	tuslar.visible = not acik and not _kara
 	mini_harita.visible = not acik
+	ust_tuslar.visible = not acik
 	bildirim.visible = not acik
 	joystick.visible = not acik
 	if acik:
@@ -202,6 +225,7 @@ func bildir(metin: String) -> void:
 func _process(delta: float) -> void:
 	var ekran := get_viewport().get_visible_rect().size
 	mini_harita.position = Vector2(ekran.x - mini_harita.size.x - 16, 16)
+	ust_tuslar.position = Vector2(mini_harita.position.x - ust_tuslar.size.x - 12, 16)
 	eylem.position = Vector2(ekran.x - eylem.size.x - 30, ekran.y - eylem.size.y - 40)
 	var sag_bosluk: float = oyun.panel_genisligi() if oyun != null else 0.0
 	bildirim.size = Vector2(ekran.x - sag_bosluk, 40)
@@ -218,6 +242,8 @@ func ekran_dolu(p: Vector2) -> bool:
 	if Rect2(tuslar.position, tuslar.size).has_point(p):
 		return true
 	if Rect2(mini_harita.position, mini_harita.size).has_point(p):
+		return true
+	if ust_tuslar.visible and Rect2(ust_tuslar.position, ust_tuslar.size).has_point(p):
 		return true
 	if eylem.visible and Rect2(eylem.position, eylem.size).has_point(p):
 		return true

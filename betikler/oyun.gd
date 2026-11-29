@@ -13,7 +13,8 @@ const KasabaBetik := preload("res://betikler/kasaba.gd")
 const DiyalogBetik := preload("res://betikler/diyalog.gd")
 const KAYIT := "user://kayit.json"
 const KORSAN_HIZ := 165.0
-const VARSAYILAN_DOSTLUK := {"hatice": 45.0, "riza": 40.0, "kaptan": 50.0, "falci": 40.0, "selim": 35.0, "efe": 55.0, "komutan": 30.0}
+const VARSAYILAN_DOSTLUK := {"hatice": 45.0, "riza": 40.0, "kaptan": 50.0, "falci": 40.0, "selim": 35.0, "efe": 55.0, "komutan": 30.0,
+	"ferhat": 40.0, "yusuf": 45.0, "nuri": 40.0, "nazli": 40.0, "sevda": 35.0}
 const DenizBetik := preload("res://betikler/deniz.gd")
 const SisBetik := preload("res://betikler/sis.gd")
 const HazineBetik := preload("res://betikler/hazineler.gd")
@@ -28,6 +29,11 @@ const AI := preload("res://betikler/savas/murettebat_ai.gd")
 const Match3Deneme := preload("res://betikler/savas/match3_deneme.gd")
 const CanavarBetik := preload("res://betikler/canavarlar.gd")
 const BaskinBetik := preload("res://betikler/puzzle/baskin.gd")
+const Dukkan := preload("res://betikler/dukkan.gd")
+const DukkanEkrani := preload("res://betikler/dukkan_ekrani.gd")
+const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
+const DunyaSim := preload("res://betikler/dunya_sim.gd")
+const V := preload("res://betikler/varlik.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
 	"tamir": preload("res://betikler/puzzle/tamir.gd"),
@@ -57,7 +63,16 @@ var son_savas_raporu := {}
 # Kara, kasaba ve konuşma (çekirdek durum)
 var kasabalar: Array = []
 var diyalog: CanvasLayer
-var durum := {"dostluk": {}, "gorev": {}, "murettebat": {}, "rehineler": [], "moral": 70.0}
+var durum := {"dostluk": {}, "gorev": {}, "murettebat": {}, "rehineler": [], "moral": 70.0,
+	"gemi": {}, "sandik": [], "un": 0.0, "zafer": 0, "yenilgi": 0}
+# G3/G6/G7: dükkân, gemi içi, korsanlar tablosu ve yaşayan dünya
+var sim: Node
+var dukkan_ekrani: Control
+var gemi_ici: Control
+var korsan_tablosu: Control
+var _savas_npc := ""             # karada NPC ile düello (talim) sonrası konuşmaya dönülür
+var _rng := RandomNumberGenerator.new()
+var savas_dusman_kadrosu: Array = []
 var karada := false
 var korsan_kara := {"p": Vector2.ZERO, "yon": Vector2.DOWN, "adim": 0.0, "yuruyor": false}
 var aktif_kasaba: Node2D
@@ -72,6 +87,9 @@ var son_mini_sonuc := ""
 
 
 func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color(0.3, 0.6, 0.8))   # G1: kamera kenarında bile siyah değil deniz rengi
+	_dokulari_on_yukle()
+	_rng.randomize()
 	ses = SesBetik.new()
 	add_child(ses)
 	var su := ColorRect.new()
@@ -98,13 +116,21 @@ func _ready() -> void:
 	add_child(hazineler)
 
 	gemi = GemiBetik.new()
+	durum.gemi = Dukkan.yeni_gemi()
+	gemi.veri = durum.gemi
 	gemi.position = deniz.baslangic_noktasi()
 	gemi.hasar_aldi.connect(_hasar_aldi)
 	add_child(gemi)
 
+	sim = DunyaSim.new()
+	add_child(sim)
+	sim.kur(deniz)
+	sim.kolay = Rpg.zorluk == "kolay"
+	sim.haber.connect(_haber)
 	korsanlar = KorsanBetik.new()
 	korsanlar.deniz = deniz
 	korsanlar.gemi = gemi
+	korsanlar.sim = sim
 	korsanlar.kur()
 	korsanlar.saldiri.connect(karsilasma)
 	add_child(korsanlar)
@@ -137,6 +163,7 @@ func _ready() -> void:
 	arayuz.kur(self)
 	arayuz.istasyon_secildi.connect(istasyon_ac)
 	arayuz.eylem_basildi.connect(eylem_bas)
+	arayuz.menu_secildi.connect(menu_ac)
 
 	diyalog = DiyalogBetik.new()
 	diyalog.oyun = self
@@ -146,14 +173,15 @@ func _ready() -> void:
 	diyalog.kapandi.connect(_diyalog_kapandi)
 
 	deniz.kesfet(gemi.position)
-	sis.queue_redraw()
+	sis.yenile()
 	murettebat_hazirla()
 	arayuz.bildir("Joystick ile yelken aç! Kasabaya yanaşınca karaya çık.")
 
 	var argumanlar := OS.get_cmdline_user_args()
 	for a in argumanlar:
-		if a == "--deneme" or a.begins_with("--onizleme="):
+		if a == "--deneme" or a == "--dunya" or a.begins_with("--onizleme="):
 			test_modu = true
+	sim.etkin = not test_modu   # denemeler simülasyonu elle ilerletir
 	if not test_modu:
 		kayit_yukle()
 		ses.muzik("deniz")
@@ -162,6 +190,8 @@ func _ready() -> void:
 			_onizleme(a.trim_prefix("--onizleme="))
 		elif a == "--deneme":
 			_test()
+		elif a == "--dunya":
+			_dunya_denemesi()   # yalnız 100 günlük dünya dengesi (hızlı ayar için)
 
 
 func panel_genisligi() -> float:
@@ -169,7 +199,7 @@ func panel_genisligi() -> float:
 
 
 func istasyon_ac(ad: String) -> void:
-	if savasta or baskin != null:
+	if savasta or baskin != null or ekran_acik():
 		return   # savaş ya da taş oyunu sürerken istasyon değiştirilemez
 	if acik_istasyon == ad:
 		istasyon_kapat()
@@ -222,6 +252,32 @@ func _katki(tur: String, miktar: float) -> void:
 func murettebat_hazirla() -> void:
 	if not durum.murettebat.has("kaptan"):
 		durum.murettebat = {"kaptan": Rpg.yeni_kaptan(), "kadro": Rpg.yeni_kadro()}
+	var kp: Dictionary = durum.murettebat.kaptan
+	if not kp.has("kusanilan"):
+		kp.kusanilan = (Dukkan.esya_verisi().get("baslangic", {}).get("kaptan", {"silah": "pasli_pala"}) as Dictionary).duplicate()
+	Dukkan.uye_yenile(kp)
+	for u in durum.murettebat.kadro:
+		if not u.has("kusanilan"):
+			u.kusanilan = {}
+		Dukkan.uye_yenile(u)
+	if (durum.gemi as Dictionary).is_empty():
+		durum.gemi = Dukkan.yeni_gemi()
+	gemi.veri = durum.gemi
+
+
+## G4: savaş modu yere göre — KARADA teke tek kaptan düellosu (mürettebatsız), GEMİDEYKEN mürettebatlı bordalama.
+## Canavarlar yalnız denizde (güvertede) karşılanır. İstenen mod ne olursa olsun bu kural uygulanır.
+func savas_modu_yer() -> String:
+	return "duello" if karada else "bordalama"
+
+
+func ambar_kapasitesi() -> int:
+	return Dukkan.gemi_ambar(durum.gemi)
+
+
+## Savaşa alınacak kadro: ayaktakiler, gemi sınıfının kadro kapasitesi kadar.
+func savas_kadrosu() -> Array:
+	return kadro().filter(func(u): return Rpg.ayakta(u)).slice(0, Dukkan.gemi_kadro(durum.gemi))
 
 
 func kaptan() -> Dictionary:
@@ -233,13 +289,17 @@ func kadro() -> Array:
 
 
 ## k: korsan ya da canavar. mod: "bordalama" (kaptan + kadro) | "duello" (yalnız kaptanlar).
-func savas_baslat(k: Dictionary, tohum := -1, mod := "bordalama") -> void:
+func savas_baslat(k: Dictionary, tohum := -1, _mod_istek := "") -> void:
 	if savasta or baskin != null:
 		return
+	var mod := savas_modu_yer()
 	if diyalog.acik:
 		diyalog.kapat()
+	ekranlari_kapat()
 	istasyon_kapat()
 	murettebat_hazirla()
+	# G3: kuşanılan eşya + (gemideyken) gemi yükseltmeleri savaş çarpanına yansır
+	kaptan().ekipman = Dukkan.taraf_bonusu(kaptan(), savas_kadrosu(), durum.gemi, mod)
 	savasta = true
 	_savas_korsan = k
 	gemi.hareketli = false
@@ -257,7 +317,7 @@ func savas_baslat(k: Dictionary, tohum := -1, mod := "bordalama") -> void:
 	savas.test_modu = test_modu
 	arayuz.add_child(savas)
 	arayuz.savas_modu(true)
-	savas.kur(self, k, kaptan(), kadro(), mod, tohum, minf(60.0, gulle * 8.0))
+	savas.kur(self, k, kaptan(), savas_kadrosu(), mod, tohum, minf(60.0, gulle * 8.0) if mod != "duello" else 0.0)
 	savas.bitti.connect(savas_bitti)
 
 
@@ -268,6 +328,7 @@ func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 	son_savas_sonucu = sonuc
 	son_savas_raporu = rapor
 	if savas != null:
+		savas_dusman_kadrosu = savas.dusman.kadro
 		savas.queue_free()
 		savas = null
 	arayuz.savas_modu(false)
@@ -275,7 +336,24 @@ func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 	korsanlar.etkin = true
 	canavarlar.etkin = true
 	var canavar_mi: bool = _savas_korsan.get("canavar", false)
+	var talim: bool = _savas_korsan.get("talim", false)
+	var sim_k: bool = _savas_korsan.has("kaptan") and _savas_korsan.has("gemi")
+	var dusman_son: Array = savas_dusman_kadrosu
 	var olen: Array = rapor.get("olenler", [])
+	if sonuc == "zafer":
+		durum.zafer = int(durum.zafer) + 1
+		durum.un = float(durum.un) + (3.0 if talim else 10.0 + 5.0 * float(_savas_korsan.get("seviye", _savas_korsan.get("guc", 1))))
+	elif sonuc == "yenilgi":
+		durum.yenilgi = int(durum.yenilgi) + 1
+	if talim:
+		# Karada NPC ile kaptan düellosu: gemi etkilenmez, konuşmaya dönülür
+		kaptan().can = maxf(float(kaptan().can), float(kaptan().can_max) * 0.6)
+		var npc := _savas_npc
+		_savas_npc = ""
+		kayit_yaz()
+		if npc != "":
+			diyalog.ac(npc, "talim_kazandin" if sonuc == "zafer" else "talim_kaybettin")
+		return
 	durum.moral = clampf(float(durum.moral) + Rpg.moral_degisimi(sonuc == "zafer", olen.size()), 0.0, 100.0)
 	for h in rapor.get("rehineler", []):
 		durum.rehineler.append(h)
@@ -291,7 +369,15 @@ func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 			canavarlar.avla(_savas_korsan)
 			arayuz.bildir("Canavar avlandı! +%d altın" % (brut - bakim))
 		else:
-			korsanlar.batir(_savas_korsan)
+			if sim_k:
+				# G7: yenilen AI korsan altınının bir kısmını, ölen/rehin düşen tayfasını kaybeder ve batar
+				var yagma := int(float(_savas_korsan.altin) * 0.35)
+				altin += yagma
+				var rehin_adlari: Array = (rapor.get("rehineler", []) as Array).map(func(r): return str(r.ad))
+				sim.oyuncu_yendi(_savas_korsan, rehin_adlari, dusman_son, yagma)
+				ek += ", yağma +%d" % yagma
+			else:
+				korsanlar.batir(_savas_korsan)
 			_kara_marti_kontrol(_savas_korsan, true)
 			arayuz.bildir("Zafer! +%d altın%s" % [brut - bakim, ek])
 		ses.cal("altin")
@@ -306,6 +392,8 @@ func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 	else:
 		_savas_korsan.bekleme = 30.0
 		gemi.govde = maxf(5.0, gemi.govde - 15.0)
+		if sim_k:
+			sim.oyuncuyu_yendi(_savas_korsan)
 		kac(_savas_korsan)
 		arayuz.bildir("Yenildin! Gövde -15, tayfa geri çekildi")
 	if not olen.is_empty():
@@ -320,7 +408,7 @@ func _hasar_aldi(m: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed and not savasta and not karada and not diyalog.acik and baskin == null:
+	if event is InputEventScreenTouch and event.pressed and not savasta and not karada and not diyalog.acik and baskin == null and not ekran_acik():
 		var p: Vector2 = event.position
 		var ekran := get_viewport().get_visible_rect().size
 		if acik_istasyon != "" and p.x > ekran.x - panel_genisligi():
@@ -346,7 +434,7 @@ func _process(delta: float) -> void:
 	if savasta:
 		return
 	# Joystick: konuşma ya da puzzle paneli açıkken devre dışı
-	var serbest: bool = not diyalog.acik and baskin == null and acik_istasyon == ""
+	var serbest: bool = not diyalog.acik and baskin == null and acik_istasyon == "" and not ekran_acik()
 	arayuz.joystick.etkin = serbest or (acik_istasyon != "" and not karada)
 	var joy: Vector2 = arayuz.joystick.yon if arayuz.joystick.etkin else Vector2.ZERO
 	if karada:
@@ -355,8 +443,12 @@ func _process(delta: float) -> void:
 		return
 	gemi.joy = joy
 	_eylem_guncelle()
-	if deniz.kesfet(gemi.position):
-		sis.queue_redraw()
+	# G1: sis gemi varmadan önden açılır — ekranı kaplayan yarıçap + gemi yönünde ileri bakış
+	var acildi: bool = deniz.kesfet(gemi.position)
+	if deniz.kesfet(gemi.position + Vector2.RIGHT.rotated(gemi.rotation) * deniz.ILERI_BAKIS):
+		acildi = true
+	if acildi:
+		sis.yenile()
 	var c: Dictionary = deniz.carpisma(gemi.position)
 	if c.itme != Vector2.ZERO:
 		gemi.position += c.itme
@@ -437,7 +529,7 @@ func karaya_cik(k: Node2D) -> void:
 	gemi.position = yanasma_noktasi(k)
 	gemi.rotation = PI
 	deniz.alan_ac((k.ada.rect as Rect2).grow(260.0))
-	sis.queue_redraw()
+	sis.yenile()
 	korsan_kara.p = k.cikis_noktasi
 	korsan_kara.yon = Vector2.LEFT
 	k.oyuncu = korsan_kara
@@ -459,7 +551,7 @@ func gemiye_bin() -> void:
 func _kara_isle(delta: float, joy: Vector2) -> void:
 	var o := korsan_kara
 	if deniz.kesfet(o.p):
-		sis.queue_redraw()
+		sis.yenile()
 	if joy != Vector2.ZERO:
 		aktif_kasaba.hareket_et(o, joy * KORSAN_HIZ * delta)
 		o.yon = joy.normalized()
@@ -482,7 +574,28 @@ func _kara_isle(delta: float, joy: Vector2) -> void:
 
 func konus(id: String) -> void:
 	korsan_kara.yuruyor = false
-	diyalog.ac(id)
+	diyalog.ac(id, "", _npc_degisken(id))
+
+
+## Söylentici için dünya simülasyonundan son haber ve en ünlü korsan.
+func _npc_degisken(id: String) -> Dictionary:
+	if id != "nuri" or sim == null:
+		return {}
+	var haber := "denizler bugünlerde sakin."
+	if not sim.haberler.is_empty():
+		haber = str(sim.haberler[0].metin)
+	var en: Array = sim.siralama()
+	return {"haber": haber, "en_guclu": str(en[0].ad) if not en.is_empty() else "kimse"}
+
+
+## Konuşma koşulları için oyun değerleri (diyalog.gd): rehin, kaptan_rehin.
+func kosul_degeri(ad: String) -> float:
+	match ad:
+		"rehin":
+			return float((durum.rehineler as Array).size())
+		"kaptan_rehin":
+			return float((durum.rehineler as Array).filter(func(r): return r.get("kaptan_mi", false)).size())
+	return 0.0
 
 
 func npc_adi(id: String) -> String:
@@ -502,6 +615,8 @@ func npc_isaretli(id: String) -> bool:
 			return gorev_durumu("kara_marti") in ["yok", "batti"]
 		"riza":
 			return gemi.govde < 70.0
+		"sevda":
+			return gorev_durumu("rehin_kaptan") == "yok" or (gorev_durumu("rehin_kaptan") == "aktif" and kosul_degeri("kaptan_rehin") >= 1.0)
 	return false
 
 
@@ -542,6 +657,32 @@ func _etki(e: String, npc: String) -> void:
 		gemi.govde = 100.0
 		gemi.su = 0.0
 		ses.cal("cekic", -4.0)
+	elif e.begins_with("dukkan:"):
+		var p := e.substr(7).split(":")
+		diyalog.kapat()
+		dukkan_ac(p[0], p[1] if p.size() > 1 else "Dükkân")
+	elif e == "korsanlar":
+		diyalog.kapat()
+		korsanlar_ac()
+	elif e == "fidye":
+		var top := 0
+		for r in durum.rehineler:
+			top += int(r.get("deger", 40))
+		durum.rehineler.clear()
+		altin += top
+		arayuz.bildir("Fidye: +%d altın" % top)
+		ses.cal("altin", -2.0)
+	elif e == "rehin_kaptan_teslim":
+		for r in durum.rehineler:
+			if r.get("kaptan_mi", false):
+				durum.rehineler.erase(r)
+				break
+	elif e == "savas:talim":
+		# G4: karada savaş TEKE TEK (kaptan düellosu); NPC ustayla talim
+		var rakip := {"ad": npc_adi(npc), "guc": 1, "talim": true, "palet": npc}
+		_savas_npc = npc
+		diyalog.kapat()
+		savas_baslat(rakip, -1, "duello")
 	elif e.begins_with("savas:"):
 		var k := _karsilasma
 		_karsilasma = {}
@@ -571,8 +712,10 @@ func _diyalog_kapandi(_npc: String) -> void:
 
 ## Korsan ya da canavar saldırdı: önce konuşma penceresi, dövüş türü oradan seçilir.
 func karsilasma(k: Dictionary) -> void:
-	if savasta or baskin != null or diyalog.acik or karada:
+	if savasta or baskin != null or diyalog.acik or karada or dukkan_ekrani != null or korsan_tablosu != null:
 		return
+	if gemi_ici != null:
+		ekranlari_kapat()
 	if test_modu and not k.get("_zorla", false):
 		savas_baslat(k)
 		return
@@ -685,26 +828,166 @@ func _kara_marti_kontrol(k: Dictionary, batti := false) -> void:
 		arayuz.bildir("Kara Martı battı! Kaptan Tuzsakal'a dön.")
 
 
+# --- G3/G6/G7: dükkân, gemi içi, korsanlar tablosu ----------------------------------------
+
+## Harita dokularını arka planda önden yükle (G1): karo, gemi ve kasaba görselleri ilk görüldükleri karede hazır.
+func _dokulari_on_yukle() -> void:
+	var yollar: Array = []
+	for klasor in ["karo", "gemiler", "kasaba", "duygu"]:
+		var d := DirAccess.open("res://varliklar/" + klasor)
+		if d == null:
+			continue
+		for f in d.get_files():
+			var ad := f.trim_suffix(".import").trim_suffix(".remap")
+			if ad.ends_with(".png") and not yollar.has(klasor + "/" + ad):
+				yollar.append(klasor + "/" + ad)
+	V.on_yukle(yollar)
+
+
+func _haber(metin: String, onemli: bool) -> void:
+	if onemli and not test_modu and not savasta:
+		arayuz.bildir(metin)
+
+
+func ekran_acik() -> bool:
+	return dukkan_ekrani != null or gemi_ici != null or korsan_tablosu != null
+
+
+func ekranlari_kapat() -> void:
+	for e in [dukkan_ekrani, gemi_ici, korsan_tablosu]:
+		if e != null:
+			e.queue_free()
+	dukkan_ekrani = null
+	gemi_ici = null
+	korsan_tablosu = null
+	arayuz.savas_modu(false)
+	kayit_yaz()
+
+
+## HUD üst tuşları: "ic" (Gemi İçi), "korsanlar" (ün tablosu).
+func menu_ac(ad: String) -> void:
+	if savasta or baskin != null or diyalog.acik:
+		return
+	if ekran_acik():
+		ekranlari_kapat()
+		return
+	ses.cal("ac", -8.0)
+	match ad:
+		"ic":
+			gemi_ici_ac()
+		"korsanlar":
+			korsanlar_ac()
+
+
+func dukkan_ac(sekme := "silah", baslik := "Dükkân") -> void:
+	if ekran_acik():
+		ekranlari_kapat()
+	istasyon_kapat()
+	murettebat_hazirla()
+	dukkan_ekrani = DukkanEkrani.new()
+	arayuz.add_child(dukkan_ekrani)
+	dukkan_ekrani.ac(self, sekme, baslik)
+	dukkan_ekrani.kapandi.connect(ekranlari_kapat)
+	arayuz.savas_modu(true)
+
+
+## Satın al ya da sandıktan kuşan. tur: esya | yukseltme | gemi_esya | sinif | murettebat. Dönüş: ekrana yazılacak mesaj.
+func dukkan_al(tur: String, id: String, uye: Dictionary = {}) -> String:
+	var g: Dictionary = durum.gemi
+	if tur == "esya" and (durum.sandik as Array).has(id) and not uye.is_empty():
+		var eski0 := Dukkan.uygula("esya", id, g, uye)
+		(durum.sandik as Array).erase(id)
+		if eski0 != "":
+			(durum.sandik as Array).append(eski0)
+		ses.cal("ac", -6.0)
+		kayit_yaz()
+		return "%s kuşanıldı" % Dukkan.esya(id).get("ad", id)
+	var dolu: int = kadro().filter(func(u): return str(u.durum) != "olu").size()
+	var en := Dukkan.engel(tur, id, g, uye, dolu)
+	if en != "":
+		return "Olmaz: " + en
+	var f := Dukkan.fiyat(tur, id, g)
+	if altin < f:
+		ses.cal("hata", -8.0)
+		return "Yetersiz altın (%d gerekli)" % f
+	altin -= f
+	var ad := ""
+	if tur == "murettebat":
+		var u := Dukkan.yeni_uye(id, _rng, "", false)
+		kadro().append(u)
+		ad = "%s (%s)" % [u.ad, Rpg.sinif_adi(id)]
+	else:
+		var eski := Dukkan.uygula(tur, id, g, uye)
+		if eski != "":
+			(durum.sandik as Array).append(eski)
+		match tur:
+			"esya":
+				ad = str(Dukkan.esya(id).get("ad", id))
+			"gemi_esya":
+				ad = str(Dukkan.gemi_esyasi(id).get("ad", id))
+			"sinif":
+				ad = "Yeni gemi: " + str(Dukkan.sinif(str(g.sinif)).ad)
+				gemi.govde = 100.0
+				gemi.su = 0.0
+			_:
+				ad = str(Dukkan.yukseltme(id).get("ad", id))
+	gemi.queue_redraw()
+	ses.cal("altin", -4.0)
+	kayit_yaz()
+	return "%s alındı! (-%d altın)" % [ad, f]
+
+
+func gemi_ici_ac() -> void:
+	murettebat_hazirla()
+	gemi_ici = GemiGorunum.GemiIc.new()
+	arayuz.add_child(gemi_ici)
+	gemi_ici.kur(durum.gemi, kaptan(), kadro(), durum.rehineler)
+	gemi_ici.kapandi.connect(ekranlari_kapat)
+	arayuz.savas_modu(true)
+
+
+func oyuncu_ozet() -> Dictionary:
+	return {"ad": "Kaptan (sen)", "un": float(durum.un), "seviye": clampi(1 + int(float(durum.un) / 60.0), 1, 10), "gemi": durum.gemi,
+		"kadro": kadro().filter(func(u): return str(u.durum) != "olu"), "altin": altin, "kazandi": int(durum.zafer), "kaybetti": int(durum.yenilgi), "yendikleri": []}
+
+
+func korsanlar_ac() -> void:
+	korsan_tablosu = DunyaSim.KorsanTablosu.new()
+	korsan_tablosu.sim = sim
+	korsan_tablosu.oyuncu_ozet = oyuncu_ozet()
+	arayuz.add_child(korsan_tablosu)
+	korsan_tablosu.kapandi.connect(ekranlari_kapat)
+	arayuz.savas_modu(true)
+
+
 # --- Kayıt (JSON) ----------------------------------------------------------------
 
 func kayit_yaz() -> void:
 	if test_modu:
 		return
-	var d := {
+	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(kayit_sozlugu()))
+
+
+func kayit_sozlugu() -> Dictionary:
+	return {
 		"surum": 1, "altin": altin, "dostluk": durum.dostluk, "gorev": durum.gorev,
 		"gemi": {"govde": gemi.govde, "su": gemi.su, "ruzgar": gemi.ruzgar, "hareket": gemi.hareket, "mermi": gemi.mermi,
 			"konum": [gemi.position.x, gemi.position.y]},
 		"murettebat": durum.murettebat, "rehineler": durum.rehineler, "moral": durum.moral,
+		"gemi_veri": durum.gemi, "sandik": durum.sandik, "un": durum.un, "zafer": durum.zafer, "yenilgi": durum.yenilgi,
+		"dunya": sim.kaydet(),
 	}
-	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(d))
 
 
 func kayit_yukle() -> void:
 	if not FileAccess.file_exists(KAYIT):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
+	kayit_uygula(JSON.parse_string(FileAccess.get_file_as_string(KAYIT)))
+
+
+func kayit_uygula(d) -> void:
 	if not d is Dictionary:
 		return
 	altin = int(d.get("altin", 0))
@@ -715,6 +998,17 @@ func kayit_yukle() -> void:
 		durum.murettebat = mr
 	durum.rehineler = d.get("rehineler", [])
 	durum.moral = float(d.get("moral", 70.0))
+	var gv = d.get("gemi_veri", {})
+	if gv is Dictionary and gv.has("sinif"):
+		durum.gemi = gv
+	durum.sandik = d.get("sandik", [])
+	durum.un = float(d.get("un", 0.0))
+	durum.zafer = int(d.get("zafer", 0))
+	durum.yenilgi = int(d.get("yenilgi", 0))
+	var dn = d.get("dunya", {})
+	if dn is Dictionary:
+		sim.yukle(dn)
+	murettebat_hazirla()
 	var g: Dictionary = d.get("gemi", {})
 	gemi.govde = float(g.get("govde", 100.0))
 	gemi.su = float(g.get("su", 0.0))
@@ -731,7 +1025,7 @@ func kayit_yukle() -> void:
 			gemi.position = p
 			kamera.position = p
 	deniz.kesfet(gemi.position)
-	sis.queue_redraw()
+	sis.yenile()
 
 
 # --- Önizleme ve test -------------------------------------------------------
@@ -846,17 +1140,7 @@ func _onizleme(klasor: String) -> void:
 	savas.kac()
 	savas.devam()
 	await _bekle(0.3)
-	# Kaptan düellosu: mürettebatsız, orta sütunda renk rehberi
-	var k2: Dictionary = korsanlar.liste[2]
-	savas_baslat(k2, 21, "duello")
-	await _bekle(1.3)
-	for i in 3:
-		savas.bot_hamle()
-		await _bekle(0.5)
-	await _goruntu(klasor, "13_kaptan_duellosu")
-	savas.kac()
-	savas.devam()
-	await _bekle(0.3)
+	# G4: kaptan düellosu artık yalnız karada (bkz. 30_kara_duellosu)
 	# Meyhane taş oyunu (savaş dışı dostane oyun) aşağıda 18_tas_esleme'de
 	await _bekle(0.2)
 	await _goruntu(klasor, "14_deniz_donus")
@@ -921,12 +1205,155 @@ func _onizleme(klasor: String) -> void:
 	kk.aci = PI
 	kk["_zorla"] = true
 	deniz.kesfet(gemi.position)
-	sis.queue_redraw()
+	sis.yenile()
 	await _bekle(0.3)
 	karsilasma(kk)
 	await _bekle(2.6)
 	await _goruntu(klasor, "20_karsilasma")
+	diyalog.kapat()
+	await _onizleme_g(klasor)
 	get_tree().quit()
+
+
+## Siyaha yakın piksel oranı (G1 denetimi): HUD dışındaki orta bölgede.
+func _siyah_orani() -> float:
+	var img := get_viewport().get_texture().get_image()
+	var koyu := 0
+	var top := 0
+	for y in range(200, mini(620, img.get_height()), 6):
+		for x in range(360, mini(1080, img.get_width()), 6):
+			var c := img.get_pixel(x, y)
+			top += 1
+			if c.get_luminance() < 0.12:
+				koyu += 1
+	return float(koyu) / maxf(1.0, float(top))
+
+
+## G1-G7 önizlemeleri: hareket halinde harita, gemi sınıfları, dükkân, gemi içi, korsanlar tablosu, yeni NPC, kara düellosu.
+func _onizleme_g(klasor: String) -> void:
+	# G1: keşfedilmemiş denize doğru seyir — 3 kare, siyah alan olmamalı
+	korsanlar.etkin = false
+	canavarlar.etkin = false
+	gemi.position = Vector2(6200, 2600)
+	gemi.rotation = 0.0
+	kamera.reset_smoothing()
+	var j: Control = arayuz.joystick
+	j.yon = Vector2(1, 0.15)
+	j._parmak = 99
+	j._topuz = j.yon * j.YARICAP
+	gemi.ruzgar = 100.0
+	var oranlar: Array = []
+	for i in 3:
+		await _bekle(0.7)
+		await _goruntu(klasor, "21_harita_hareket_%d" % (i + 1))
+		oranlar.append(_siyah_orani())
+	j.yon = Vector2.ZERO
+	j._parmak = -1
+	j._topuz = Vector2.ZERO
+	print("ONIZLEME G1 siyah oran (hareket halinde 3 kare): %s" % str(oranlar.map(func(x): return snappedf(x, 0.001))))
+	# G6/G7: farklı büyüklükte AI korsan gemileri ve eşyalı oyuncu gemisi yan yana
+	var dk := Dukkan
+	durum.gemi.esyalar = ["fener", "sancak"]
+	durum.gemi.top_sayi = 6
+	gemi.position = Vector2(4300, 5200)
+	gemi.rotation = 0.0
+	gemi.hareketli = false
+	kamera.reset_smoothing()
+	var siniflar := [["sandal", 2, []], ["slup", 6, ["fener"]], ["brigantin", 10, ["sancak", "zirh_kaplama", "gozcu_sepeti"]], ["kalyon", 16, ["sancak", "zirh_kaplama", "fener", "sandiklar", "mahmuz", "gozcu_sepeti"]]]
+	for i in 4:
+		var k: Dictionary = sim.liste[i]
+		k.batik = 0.0
+		k.bekleme = 999.0
+		k.gemi.sinif = siniflar[i][0]
+		k.gemi.top_sayi = siniflar[i][1]
+		k.gemi.esyalar = siniflar[i][2]
+		k.gemi.yelken = 1 + i
+		k.gemi.top_kalite = 1 + mini(i, 2)
+		k.gemi.govde = 1 + i
+		k.p = gemi.position + Vector2(-420 + i * 270, 190 if i % 2 == 0 else -170)
+		k.aci = 0.0
+		k.un = 30.0 + 60.0 * i
+		sim._seviye_guncelle(k)
+	deniz.alan_ac(Rect2(gemi.position - Vector2(800, 500), Vector2(1600, 1000)))
+	sis.yenile()
+	await _bekle(0.5)
+	await _goruntu(klasor, "22_gemi_siniflari")
+	# G3: dükkân — kaptana eşya al, sonra gemi sekmesi
+	altin = 6000
+	dukkan_ac("silah", "Kara Ferhat'ın Silahhanesi")
+	dukkan_al("esya", "celik_gogusluk", kaptan())
+	dukkan_al("esya", "cifte_tabanca", kaptan())
+	await _bekle(0.1)
+	dukkan_ekrani.sekme = "kiyafet"
+	dukkan_al("esya", "tuylu_sapka", kaptan())
+	dukkan_al("esya", "kizil_kaptan_ceketi", kaptan())
+	await _bekle(0.4)
+	await _goruntu(klasor, "23_dukkan_kiyafet")
+	dukkan_ekrani.sekme = "gemi"
+	dukkan_al("sinif", "")
+	dukkan_al("yukseltme", "top_sayi")
+	dukkan_al("yukseltme", "yelken")
+	dukkan_al("gemi_esya", "zirh_kaplama")
+	dukkan_al("gemi_esya", "gozcu_sepeti")
+	dukkan_al("gemi_esya", "sandiklar")
+	await _bekle(0.4)
+	await _goruntu(klasor, "24_dukkan_gemi")
+	ekranlari_kapat()
+	# G6: gemi içi — mürettebat görev yerinde, yaralı revirde, rehineler ambarda
+	dukkan_al("murettebat", "topcu")
+	dukkan_al("murettebat", "tayfa")
+	kadro()[2].durum = "saglam"
+	kadro()[1].durum = "baygin"
+	while durum.rehineler.size() < 3:
+		durum.rehineler.append(Rpg.rehin_kaydi({"ad": "Rehin %d" % durum.rehineler.size(), "sinif": "tayfa", "can_max": 40, "palet": "dusman_tayfa", "ton": randf()}, "Deneme", 1))
+	gemi_ici_ac()
+	await _bekle(1.0)
+	await _goruntu(klasor, "25_gemi_ici")
+	kadro()[1].durum = "saglam"
+	ekranlari_kapat()
+	# G7: yaşayan dünya — 30 gün hızlı ilerlet, korsanlar tablosu ve haberler
+	sim.hizli_simule(30)
+	korsanlar_ac()
+	await _bekle(0.3)
+	await _goruntu(klasor, "26_korsanlar_tablosu")
+	ekranlari_kapat()
+	# G7 + G6: savaşta iki geminin boyu (AI korsanın gerçek gemisi)
+	var hk: Dictionary = sim.liste[3]
+	hk.batik = 0.0
+	hk.gemi.sinif = "kalyon"
+	hk.gemi.top_sayi = 14
+	hk.gemi.esyalar = ["sancak", "zirh_kaplama", "fener"]
+	savas_baslat(hk, 31)
+	await _bekle(1.3)
+	for i in 3:
+		savas.bot_hamle()
+		await _bekle(0.45)
+	await _goruntu(klasor, "27_savas_ai_korsan")
+	savas.kac()
+	savas.devam()
+	await _bekle(0.3)
+	# G5: yeni NPC konuşması ve G4: karada teke tek düello
+	var kb: Node2D = kasabalar[0]
+	gemi.position = yanasma_noktasi(kb)
+	kamera.reset_smoothing()
+	karaya_cik(kb)
+	korsan_kara.p = (kb.ada.rect as Rect2).position + Vector2(10.0, 5.7) * 64.0
+	kamera.reset_smoothing()
+	await _bekle(0.4)
+	await _goruntu(klasor, "28_kasaba_yeni_npc")
+	konus("ferhat")
+	await _bekle(2.4)
+	await _goruntu(klasor, "29_npc_ferhat")
+	_diyalog_sec("talim")
+	_diyalog_sec("Kılıçlar")
+	await _bekle(1.3)
+	for i in 3:
+		savas.bot_hamle()
+		await _bekle(0.5)
+	await _goruntu(klasor, "30_kara_duellosu")
+	savas.kac()
+	savas.devam()
+	await _bekle(0.3)
 
 
 ## Test yardımcısı: metninde parça geçen seçeneği seçer.
@@ -967,10 +1394,10 @@ func _test() -> void:
 	var mermi_once: int = gemi.mermi.demir + gemi.mermi.zincir + gemi.mermi.ates
 	print("TEST jetonlar: hareket=%d mermi=%s" % [gemi.hareket, str(gemi.mermi)])
 	gemi.govde = 100.0
-	for ad in ["bordalama", "duello"]:
+	for ad in ["bordalama", "bordalama2"]:   # G4: denizde her savaş mürettebatlı; düello karada (_g_testleri)
 		var k: Dictionary = korsanlar.liste[0 if ad == "bordalama" else 1]
 		var altin0 := altin
-		savas_baslat(k, 3 if ad == "bordalama" else 4, ad)
+		savas_baslat(k, 3 if ad == "bordalama" else 4)
 		var enerji0: float = savas.oyuncu.kadro[0].enerji if not savas.oyuncu.kadro.is_empty() else -1.0
 		var bekle := 0.0
 		var hamle := 0
@@ -1037,6 +1464,7 @@ func _test() -> void:
 	if not m3_tamam:
 		push_error("Match-3 birim denemeleri başarısız")
 	await _kara_testi()
+	await _g_testleri()
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()
@@ -1122,3 +1550,215 @@ func _kara_testi() -> void:
 		print("TEST görev ödülü: +%d altın, görev=%s" % [altin - a0, gorev_durumu("kara_marti")])
 		gemiye_bin()
 	Engine.time_scale = 1.0
+
+func _hata(kosul: bool, ad: String) -> void:
+	if not kosul:
+		push_error("G denemesi başarısız: " + ad)
+
+
+## G1-G7 (29 Kasım akşamı kullanıcı geri bildirimi) denemeleri.
+func _g_testleri() -> void:
+	Engine.time_scale = 4.0
+	if karada:
+		gemiye_bin()
+	# G1: harita kararması — gemi ilerlerken ekranın her köşesi önceden açık, sis siyah değil
+	var g1_kapali := 0
+	var bas: Vector2 = Vector2(5200, 3800)
+	for adim in 30:
+		var p := bas + Vector2(adim * 120.0, adim * 40.0)
+		gemi.position = p
+		gemi.rotation = Vector2(3, 1).angle()
+		deniz.kesfet(p)
+		deniz.kesfet(p + Vector2.RIGHT.rotated(gemi.rotation) * deniz.ILERI_BAKIS)
+		var ileri := p + Vector2(120.0, 40.0)
+		for kose in [Vector2(-640, -360), Vector2(640, -360), Vector2(-640, 360), Vector2(640, 360), Vector2(640, 0)]:
+			if not deniz.acik_mi(ileri + kose):
+				g1_kapali += 1
+	sis.yenile()
+	await _bekle(0.05)
+	var pus: Color = sis.PUS
+	print("TEST G1 harita: kapalı köşe=%d/150 keşif=%.0f ileri=%.0f sis rengi=%s (siyah değil=%s)" % [g1_kapali, deniz.KESIF_YARICAP, deniz.ILERI_BAKIS, str(pus), str(pus.v > 0.6)])
+	_hata(g1_kapali == 0 and pus.v > 0.6, "G1 harita kararması")
+	# G2: düşman hızı
+	var apm_k := Rpg.apm(Rpg.dusman_kur("x", 1, _rng).kadro, 0.0, "kolay")
+	var ort := 0.0
+	for i in 50:
+		ort += AI.bekleme(apm_k, _rng, false, false, true) / 50.0
+	print("TEST G2 düşman hızı: kolay APM=%.1f (eski 13) normal=%.1f zor=%.1f ortalama bekleme=%.2f sn" % [apm_k, Rpg.apm([], 0.0, "normal"), Rpg.apm([], 0.0, "zor"), ort])
+	_hata(apm_k >= 26.0 and ort < 2.4, "G2 APM")
+	# G3: dükkân → stat artışı → savaşa yansıma → kayıt
+	altin = 5000
+	var kp := kaptan()
+	var tb0 := Dukkan.taraf_bonusu(kp, savas_kadrosu(), durum.gemi, "bordalama")
+	var can0 := float(kp.can_max)
+	var m1 := dukkan_al("esya", "celik_pala", kp)
+	var m2 := dukkan_al("esya", "zincir_zirh", kp)
+	var m3 := dukkan_al("esya", "kaptan_sapkasi", kp)
+	var tayfa0 := kadro().size()
+	var m4 := dukkan_al("esya", "deri_yelek", kadro()[0])
+	var bora_sav := Rpg.stat(kadro()[0], "savunma")
+	var tb1 := Dukkan.taraf_bonusu(kp, savas_kadrosu(), durum.gemi, "bordalama")
+	var h0 := Rpg.kirmizi_hasar(3, Rpg.carpanlar([], tb0).A, 1, 1.0) * (1.0 + float(tb0.renk.kirmizi))
+	var h1 := Rpg.kirmizi_hasar(3, Rpg.carpanlar([], tb1).A, 1, 1.0) * (1.0 + float(tb1.renk.kirmizi))
+	print("TEST G3 dükkân: %s | %s | %s | %s" % [m1, m2, m3, m4])
+	print("TEST G3 stat: A bonus %.2f->%.2f, can %d->%d, 3 kırmızı hasar %.1f->%.1f, yeşil +%%%d, Bora savunma=%d, sandık=%s, altın=%d" % [tb0.saldiri, tb1.saldiri, int(can0), int(kp.can_max), h0, h1, int(tb1.renk.yesil * 100), int(bora_sav), str(durum.sandik), altin])
+	_hata(tb1.saldiri > tb0.saldiri and float(kp.can_max) > can0 and h1 > h0 and (durum.sandik as Array).has("pasli_pala"), "G3 eşya statı")
+	var m5 := dukkan_al("esya", "pasli_pala", kp)   # sandıktan kuşan (bedava)
+	var m6 := dukkan_al("esya", "celik_pala", kp)
+	print("TEST G3 sandık: %s | %s | sandık=%s" % [m5, m6, str(durum.sandik)])
+	# gemi yükseltmesi + eşyası + sınıf
+	var g: Dictionary = durum.gemi
+	var boy0 := GemiGorunum.boyut(g)
+	var top0 := int(g.top_sayi)
+	var gm := [dukkan_al("yukseltme", "top_sayi"), dukkan_al("yukseltme", "top_kalite"), dukkan_al("gemi_esya", "fener"), dukkan_al("gemi_esya", "zirh_kaplama"),
+		dukkan_al("gemi_esya", "sancak"), dukkan_al("sinif", ""), dukkan_al("yukseltme", "govde"), dukkan_al("murettebat", "topcu")]
+	var boy1 := GemiGorunum.boyut(g)
+	var tb2 := Dukkan.taraf_bonusu(kp, savas_kadrosu(), g, "bordalama")
+	var tb_duello := Dukkan.taraf_bonusu(kp, [], g, "duello")
+	var kat := GemiGorunum.katmanlar(g)
+	print("TEST G3 gemi: %s" % " | ".join(gm))
+	print("TEST G6 gemi görseli: sınıf=%s boy %s->%s top %d->%d katmanlar=%s kalkan(bordalama)=%d kalkan(düello)=%d tayfa %d->%d" % [g.sinif, str(boy0), str(boy1), top0, int(g.top_sayi), str(kat), int(tb2.kalkan), int(tb_duello.kalkan), tayfa0, kadro().size()])
+	_hata(boy1.x > boy0.x and kat.has("fener") and kat.has("zirh") and kat.has("sancak") and int(g.top_sayi) > top0 and tb2.kalkan > tb_duello.kalkan and kadro().size() > tayfa0, "G6 katmanlı gemi")
+	# Kayıt: yaz → JSON → geri yükle
+	var js := JSON.stringify(kayit_sozlugu())
+	var d = JSON.parse_string(js)
+	var sinif0: String = g.sinif
+	durum.gemi = Dukkan.yeni_gemi()
+	kp.kusanilan = {}
+	kayit_uygula(d)
+	print("TEST G3 kayıt: %d bayt, gemi=%s esya=%s kaptan silah=%s dünya korsan=%d" % [js.length(), durum.gemi.sinif, str(durum.gemi.esyalar), str(kaptan().kusanilan.get("silah", "")), sim.liste.size()])
+	_hata(str(durum.gemi.sinif) == sinif0 and str(kaptan().kusanilan.get("silah", "")) == "celik_pala", "G3 kayıt")
+	# G6 iç sahne: mürettebat görev yerinde, baygın revirde, rehine ambarda
+	var kurban: Dictionary = kadro()[1]
+	kurban.durum = "baygin"
+	if durum.rehineler.is_empty():
+		durum.rehineler.append(Rpg.rehin_kaydi({"ad": "Kel Hasan", "sinif": "tayfa", "can_max": 40, "palet": "dusman_tayfa"}, "Deneme", 1))
+	gemi_ici_ac()
+	await _bekle(0.3)
+	var ist := {}
+	for u in kadro():
+		ist[str(u.sinif) + ":" + str(u.ad)] = gemi_ici.istasyon(u.id)
+	print("TEST G6 iç sahne: %s baygın=%s çizilen=%d rehine=%d" % [str(ist), gemi_ici.istasyon(kurban.id), gemi_ici.cizilen_karakter, durum.rehineler.size()])
+	var topcu_ok := false
+	var cerrah_ok := false
+	for u in kadro():
+		if u.sinif == "topcu" and gemi_ici.istasyon(u.id).begins_with("top:"):
+			topcu_ok = true
+		if u.sinif == "cerrah" and gemi_ici.istasyon(u.id) == "revir":
+			cerrah_ok = true
+	_hata(topcu_ok and cerrah_ok and gemi_ici.istasyon(kurban.id) == "revir_yatak", "G6 iç sahne")
+	kurban.durum = "saglam"
+	ekranlari_kapat()
+	# G4: gemide mürettebatlı, karada teke tek
+	var ks: Dictionary = korsanlar.liste[4]
+	savas_baslat(ks, 5, "duello")
+	var deniz_mod: String = savas.mod
+	var deniz_kadro: int = savas.oyuncu.kadro.size()
+	savas.kac()
+	savas.devam()
+	var kb: Node2D = kasabalar[0]
+	gemi.position = yanasma_noktasi(kb)
+	karaya_cik(kb)
+	konus("ferhat")
+	_diyalog_sec("talim")
+	_diyalog_sec("Kılıçlar")
+	var kara_mod: String = savas.mod if savas != null else "yok"
+	var kara_kadro: int = savas.oyuncu.kadro.size() if savas != null else -1
+	var kara_dk: int = savas.dusman.kadro.size() if savas != null else -1
+	var bekle := 0.0
+	while savasta and bekle < 120.0:
+		if savas.asama == "savas":
+			savas.bot_hamle()
+		elif savas.asama == "son":
+			savas.devam()
+		await _bekle(0.12)
+		bekle += 0.12
+	print("TEST G4 savaş modu: deniz=%s (kadro %d) | kara=%s (kadro %d, düşman kadro %d) sonuç=%s dönüş düğümü=%s" % [deniz_mod, deniz_kadro, kara_mod, kara_kadro, kara_dk, son_savas_sonucu, diyalog.dugum_ad])
+	_hata(deniz_mod == "bordalama" and deniz_kadro > 0 and kara_mod == "duello" and kara_kadro == 0 and kara_dk == 0, "G4 kara/deniz")
+	diyalog.kapat()
+	# G5: 5 yeni NPC, konuşmalar ve dükkân bağlantısı
+	var npc_ok := 0
+	for id in ["ferhat", "yusuf", "nuri", "nazli", "sevda"]:
+		konus(id)
+		var ac: bool = diyalog.acik and diyalog._secenekler.size() >= 3
+		var metin: String = diyalog._metin
+		var sesli: bool = FileAccess.file_exists("res://varliklar/ses/konusma/%s_selam.ogg" % id) or ResourceLoader.exists("res://varliklar/ses/konusma/%s_selam.ogg" % id)
+		print("TEST G5 npc %s (%s): açık=%s seçenek=%d ses=%s \"%s\"" % [id, npc_adi(id), str(ac), diyalog._secenekler.size(), str(sesli), metin.left(50)])
+		if ac:
+			npc_ok += 1
+		diyalog.kapat()
+	konus("nuri")
+	_diyalog_sec("anlat")
+	var soylenti: String = diyalog._metin
+	diyalog.kapat()
+	konus("yusuf")
+	_diyalog_sec("büyüt")
+	var dk_ok: bool = dukkan_ekrani != null and dukkan_ekrani.sekme == "gemi"
+	var kartlar: int = dukkan_ekrani.satirlar().size() if dukkan_ekrani != null else 0
+	ekranlari_kapat()
+	konus("sevda")
+	_diyalog_sec("İş var")
+	_diyalog_sec("Bu iş bende")
+	print("TEST G5 söylenti: \"%s\" | dükkân bağlantısı=%s kart=%d | kâtip görevi=%s" % [soylenti.left(90), str(dk_ok), kartlar, gorev_durumu("rehin_kaptan")])
+	_hata(npc_ok == 5 and soylenti.find("{") < 0 and dk_ok and gorev_durumu("rehin_kaptan") == "aktif", "G5 NPC")
+	diyalog.kapat()
+	gemiye_bin()
+	# G7: oyuncunun karşılaştığı AI korsanın O ANKİ gerçek statları
+	var hk: Dictionary = sim.liste[8]
+	hk.batik = 0.0
+	hk.bekleme = 0.0
+	gemi.position = Vector2(3000, 3600)
+	savas_baslat(hk, 12)
+	var gercek: bool = savas.sim_korsan and savas.dusman.kadro.size() == hk.kadro.filter(func(u): return Rpg.ayakta(u)).size() and absf(float(savas.dusman.kaptan.can_max) - float(hk.kaptan.can_max)) < 0.5
+	print("TEST G7 karşılaşma: %s Sv%d gemi=%s kadro=%d kaptan can=%d A_bonus=%.2f renk=%s gerçek=%s" % [hk.ad, int(hk.seviye), hk.gemi.sinif, savas.dusman.kadro.size(), int(savas.dusman.kaptan.can_max), float(savas.dusman.ekipman.saldiri), str(savas.dusman.ekipman.renk), str(gercek)])
+	var a0 := altin
+	bekle = 0.0
+	while savasta and bekle < 180.0:
+		if savas.asama == "savas":
+			savas.bot_hamle()
+		elif savas.asama == "son":
+			savas.devam()
+		await _bekle(0.12)
+		bekle += 0.12
+	print("TEST G7 sonuç: %s altın+%d korsan batık=%s haber=%s" % [son_savas_sonucu, altin - a0, str(float(hk.batik) > 0.0), str(sim.haberler[0].metin) if not sim.haberler.is_empty() else "-"])
+	_hata(gercek, "G7 gerçek statlarla savaş")
+	await _dunya_denemesi(false)
+	Engine.time_scale = 1.0
+
+
+## G7 denge denemesi: 100 oyun gününü ayrı bir dünyada hızlı simüle eder (tek korsan herkesi yutmasın, ekonomi patlamasın).
+func _dunya_denemesi(cik := true) -> void:
+	# G7: 100 günlük hızlı dünya simülasyonu (ayrı bir dünya üzerinde, denge denetimi)
+	var ds := DunyaSim.new()
+	add_child(ds)
+	ds.etkin = false
+	ds.kur(deniz, 2026)
+	var guc0: Array = ds.liste.map(func(x): return DunyaSim.guc_puani(x))
+	var t0 := Time.get_ticks_msec()
+	var oz: Dictionary = ds.hizli_simule(100)
+	var sure := Time.get_ticks_msec() - t0
+	print("TEST G7 dünya 100 gün (%d ms): en büyük=%s (Sv%d, %s, %d galibiyet) aktif=%d sınıflar=%s" % [sure, oz.en_buyuk, oz.en_seviye, oz.en_sinif, oz.en_galibiyet, oz.aktif, str(oz.siniflar)])
+	print("TEST G7 denge: güç %.0f..%.0f (başta %.0f..%.0f) altın %d->%d istatistik=%s" % [oz.guc_min, oz.guc_max, guc0.min(), guc0.max(), oz.altin_once, oz.altin_sonra, str(oz.istatistik)])
+	var ist2: Dictionary = oz.istatistik
+	var guc_s: Array = ds.siralama().map(func(x): return DunyaSim.guc_puani(x))
+	guc_s.sort()
+	var medyan: float = guc_s[guc_s.size() / 2] if not guc_s.is_empty() else 1.0
+	print("TEST G7 tekel denetimi: en güçlü/medyan=%.1f (sınır 6), en çok galibiyet payı=%%%d (sınır 50)" % [float(oz.guc_max) / maxf(1.0, medyan), int(100.0 * oz.en_galibiyet / maxf(1.0, int(ist2.ai_savas)))])
+	var dengeli: bool = oz.aktif >= 7 and int(ist2.dogan) > 0 and int(ist2.alisveris) > 5 and int(ist2.ai_savas) > 5 and oz.en_galibiyet < int(ist2.ai_savas) * 0.5 and oz.altin_sonra < 40000 and float(oz.guc_max) > guc0.max() and float(oz.guc_max) / maxf(1.0, medyan) < 6.0
+	_hata(dengeli, "G7 dünya dengesi")
+	var siralar := ds.siralama().slice(0, 3).map(func(x): return "%s Sv%d %s %d tayfa %d altın" % [x.ad, int(x.seviye), x.gemi.sinif, x.kadro.size(), int(x.altin)])
+	print("TEST G7 ilk üç: %s" % " | ".join(siralar))
+	for hb in ds.haberler.slice(0, 4):
+		print("TEST G7 haber: gün %d %s" % [int(hb.gun), hb.metin])
+	# Dünya durumu kayda yazılıp geri yükleniyor mu
+	var kj := JSON.stringify(ds.kaydet())
+	var ds2 := DunyaSim.new()
+	ds2.deniz = deniz
+	var yuklendi: bool = ds2.yukle(JSON.parse_string(kj))
+	var ayni: bool = yuklendi and ds2.liste.size() == ds.liste.size() and str(ds2.liste[0].ad) == str(ds.liste[0].ad) and int(ds2.liste[0].altin) == int(ds.liste[0].altin) and ds2.gun == ds.gun
+	print("TEST G7 dünya kaydı: %d bayt yüklendi=%s aynı=%s gün=%d" % [kj.length(), str(yuklendi), str(ayni), ds2.gun])
+	_hata(ayni, "G7 dünya kaydı")
+	ds.queue_free()
+	ds2.free()
+	if cik:
+		get_tree().quit()

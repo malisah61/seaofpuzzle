@@ -163,7 +163,8 @@ static func calistir() -> bool:
 	var d := Rpg.dusman_kur("Deneme", 2, rng)
 	var apm_kolay := Rpg.apm(d.kadro, 0.0, "kolay")
 	var apm_zor := Rpg.apm(d.kadro, 0.0, "zor")
-	_dogrula(d.kadro.size() == 3 and apm_kolay < apm_zor and apm_kolay < 25.0, "düşman kadrosu ve APM", "kolay=%.1f zor=%.1f" % [apm_kolay, apm_zor])
+	# G2: kolay mod da sıkmayacak hızda (≥26 hamle/dk), zor moddan yavaş
+	_dogrula(d.kadro.size() == 3 and apm_kolay < apm_zor and apm_kolay >= 26.0 and apm_kolay <= 45.0, "düşman kadrosu ve APM (G2)", "kolay=%.1f zor=%.1f" % [apm_kolay, apm_zor])
 	# 16) Veri şemaları yüklenir
 	_dogrula(not Rpg.veri("gemiler").is_empty() and not Rpg.veri("limanlar").is_empty() and not Rpg.veri("rehin").is_empty() and Rpg.yeni_kadro().size() == 5, "veri şemaları")
 	print("TEST m3 özet: %d hata" % _hata)

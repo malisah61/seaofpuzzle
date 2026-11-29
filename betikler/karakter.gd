@@ -24,6 +24,17 @@ const PALETLER := {
 		"pantolon": Color(0.25, 0.25, 0.3), "sapka": Color(0.6, 0.62, 0.68), "sapka_tur": "migfer", "sakal": true, "alet": "mizrak"},
 	"dusman": {"ten": Color(0.9, 0.7, 0.55), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.2, 0.2, 0.22), "yelek": Color(0.45, 0.1, 0.1),
 		"pantolon": Color(0.15, 0.15, 0.15), "sapka": Color(0.08, 0.08, 0.08), "sapka_tur": "uckose", "sakal": true, "alet": "kilic"},
+	# G5: 5 yeni NPC (composite karakter: farklı kıyafet/renk/alet)
+	"ferhat": {"ten": Color(0.72, 0.5, 0.36), "sac": Color(0.08, 0.06, 0.05), "gomlek": Color(0.35, 0.3, 0.28), "yelek": Color(0.25, 0.16, 0.1),
+		"pantolon": Color(0.2, 0.18, 0.16), "sapka": Color(0.55, 0.18, 0.1), "sapka_tur": "bandana", "sakal": true, "alet": "cekic"},
+	"yusuf": {"ten": Color(0.86, 0.66, 0.5), "sac": Color(0.85, 0.85, 0.82), "gomlek": Color(0.92, 0.9, 0.82), "yelek": Color(0.12, 0.3, 0.5),
+		"pantolon": Color(0.85, 0.82, 0.72), "sapka": Color(0.12, 0.3, 0.5), "sapka_tur": "kaptan", "sakal": true, "alet": "durbun"},
+	"nuri": {"ten": Color(0.9, 0.72, 0.56), "sac": Color(0.4, 0.25, 0.1), "gomlek": Color(0.6, 0.55, 0.3), "yelek": Color(0.35, 0.4, 0.2),
+		"pantolon": Color(0.4, 0.3, 0.2), "sapka": Color(0.45, 0.35, 0.2), "sapka_tur": "fes", "sakal": false, "alet": "kese"},
+	"nazli": {"ten": Color(0.95, 0.78, 0.64), "sac": Color(0.12, 0.08, 0.06), "gomlek": Color(0.95, 0.6, 0.7), "yelek": Color(0.55, 0.15, 0.45),
+		"pantolon": Color(0.4, 0.2, 0.55), "sapka": Color(0.95, 0.85, 0.3), "sapka_tur": "bandana", "sakal": false, "alet": "kupa", "etek": true},
+	"sevda": {"ten": Color(0.88, 0.7, 0.56), "sac": Color(0.5, 0.28, 0.12), "gomlek": Color(0.94, 0.94, 0.96), "yelek": Color(0.2, 0.22, 0.28),
+		"pantolon": Color(0.2, 0.22, 0.28), "sapka": Color(0.2, 0.22, 0.28), "sapka_tur": "yok", "sakal": false, "alet": "durbun", "etek": true},
 	# Match-3 savaşı mürettebat sınıfları (Sprite Atölye chibi sayfaları gelene kadar kod çizimi)
 	"topcu": {"ten": Color(0.85, 0.63, 0.48), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.92, 0.9, 0.85), "yelek": Color(0.55, 0.12, 0.12),
 		"pantolon": Color(0.23, 0.23, 0.28), "sapka": Color(0.13, 0.13, 0.13), "sapka_tur": "bandana", "sakal": true, "alet": "cekic"},
@@ -61,7 +72,8 @@ static func sayfa(id: String) -> Variant:
 ## olcek 1 ≈ 48 px boy. ci: çizimi yapan CanvasItem (_draw içinden çağrılır).
 ## anim: sayfada varsa bu animasyon (attack, hit, death, cheer...); zaman o animasyonun başından beri geçen süre.
 ## palet: id'nin sayfası yoksa bu palet adıyla kod çizimi. ton: 0-1 renk tonu kayması (aynı paletten farklı korsanlar).
-static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: float, yuruyor: bool, olcek := 1.0, zaman := 0.0, anim := "", palet := "", ton := 0.0) -> void:
+## giyim: kuşanılan eşyaların kıyafet katmanları (dukkan.gd giyim → sapka_tur, sapka, yelek, gomlek, alet...), G3.
+static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: float, yuruyor: bool, olcek := 1.0, zaman := 0.0, anim := "", palet := "", ton := 0.0, giyim := {}) -> void:
 	var s = sayfa(id)
 	if s != null:
 		_sayfa_ciz(ci, s, p, yon, yuruyor, olcek, zaman, anim)
@@ -69,6 +81,10 @@ static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: floa
 	var pal: Dictionary = PALETLER.get(palet if palet != "" else id, PALETLER["korsan"])
 	if ton > 0.001:
 		pal = tonla(pal, ton)
+	if not giyim.is_empty():
+		pal = pal.duplicate()
+		for k in giyim:
+			pal[k] = giyim[k]
 	var k := olcek * (0.8 if pal.get("cocuk", false) else 1.0)
 	var on := yon.y >= -0.3            # yüz kameraya dönük mü (aşağı/yana)
 	var yan := signf(yon.x) if absf(yon.x) > 0.45 else 0.0
@@ -150,6 +166,12 @@ static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: floa
 		"fes":
 			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-7, -6) * k, bas + Vector2(7, -6) * k, bas + Vector2(5, -16) * k, bas + Vector2(-5, -16) * k]), Color(0.75, 0.12, 0.12))
 			ci.draw_line(bas + Vector2(0, -16) * k, bas + Vector2(4, -10) * k, Color(0.1, 0.1, 0.1), 1.5 * k)
+		"tuylu":
+			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-16, -4) * k, bas + Vector2(0, -12) * k, bas + Vector2(16, -4) * k, bas + Vector2(0, -8) * k]), sp)
+			ci.draw_circle(bas + Vector2(0, -10) * k, 7.5 * k, sp)
+			ci.draw_line(bas + Vector2(-15, -4) * k, bas + Vector2(15, -4) * k, Color(0.95, 0.8, 0.3), 2.0 * k)
+			for i in 3:
+				ci.draw_line(bas + Vector2(2 + i * 2, -12) * k, bas + Vector2(-10 + i * 3, -26 + i * 2) * k, Color(0.98, 0.95, 0.9), 2.5 * k)
 		"migfer":
 			ci.draw_arc(bas + Vector2(0, -1) * k, 10.0 * k, PI, TAU, 12, sp, 7.0 * k)
 			ci.draw_line(bas + Vector2(0, -15) * k, bas + Vector2(0, -6) * k, Color(0.8, 0.2, 0.2), 3.0 * k)
@@ -170,6 +192,9 @@ static func _alet_ciz(ci: CanvasItem, alet: String, el: Vector2, k: float, yan: 
 			var renk := Color(0.85, 0.88, 0.92) if alet == "kilic" else Color(0.65, 0.45, 0.25)
 			ci.draw_line(el, el + Vector2(3 * d, 14) * k, renk, 2.5 * k)
 			ci.draw_line(el + Vector2(-3, 1) * k, el + Vector2(4, 1) * k, Color(0.8, 0.65, 0.2), 2.0 * k)
+		"tabanca":
+			ci.draw_rect(Rect2(el + Vector2(-1.5, 0) * k, Vector2(3, 5) * k), Color(0.4, 0.25, 0.12))
+			ci.draw_line(el + Vector2(0, 1) * k, el + Vector2(9 * d, 2) * k, Color(0.3, 0.3, 0.34), 2.5 * k)
 		"cekic":
 			ci.draw_line(el, el + Vector2(2 * d, 10) * k, Color(0.5, 0.32, 0.15), 2.0 * k)
 			ci.draw_rect(Rect2(el + Vector2(-3, 9) * k, Vector2(8, 4) * k), Color(0.45, 0.45, 0.5))

@@ -3,7 +3,9 @@ extends Node2D
 ## Adalar ve kayalıklar bir kez çizilir; hazine ve sis ayrı düğümlerde canlı çizilir.
 
 const HUCRE := 200.0
-const KESIF_YARICAP := 650.0
+## Keşif yarıçapı ekranın yarı köşegeninden (1280x720 → ≈734 px) en az bir hücre büyük: ekranın içi hep açık (G1)
+const KESIF_YARICAP := 1000.0
+const ILERI_BAKIS := 480.0   # gemi yönünde ileriye bakış (gemi varmadan 2 hücre önü açılır)
 const ADA_ADLARI := [
 	"Martı Adası", "Kırık Pusula", "Mercan Koyu", "Fırtına Burnu", "Yeşil Kaplumbağa",
 	"Rom Adası", "Sisli Kayalar", "İnci Körfezi", "Kartal Yuvası", "Tuzlu Liman",

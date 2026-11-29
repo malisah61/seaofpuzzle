@@ -3,7 +3,9 @@ extends RefCounted
 ## Formüllerin açık hali: TASARIM.md 4.1–4.3. Veriler: veri/murettebat.json, gemiler.json, limanlar.json, rehin.json.
 ## Mürettebat kaydı bir Dictionary'dir (şema veri/murettebat.json'da); savaşta ek alanlar: enerji, olum_sayaci, on_saf.
 
-const ZORLUK_APM := {"kolay": 13.0, "normal": 22.0, "zor": 32.0}
+## G2 (29 Kasım akşamı): düşman çok yavaştı (kolay 13). Yeni taban APM: kolay 26, normal 36, zor 48 (TASARIM.md 4.5)
+const ZORLUK_APM := {"kolay": 26.0, "normal": 36.0, "zor": 48.0}
+const APM_TAVAN := 70.0
 const OLUM_SURESI := {"kolay": 22.0, "normal": 15.0, "zor": 10.0}
 const DURUM_KATSAYI := {"saglam": 1.0, "yarali": 0.6}
 const KALKAN_MAX := 60.0
@@ -88,6 +90,11 @@ static func sinif_ayakta(kadro: Array, sinif: String) -> bool:
 	return false
 
 
+## Etkin stat: ham değer + kuşanılan eşyanın puanı (dukkan.gd uye_yenile → u.ek). G3.
+static func stat(u: Dictionary, ad: String) -> float:
+	return float(u.get(ad, 0.0)) + float(u.get("ek", {}).get(ad, 0.0))
+
+
 ## Güç çarpanları (TASARIM.md 4.1). ekipman: {saldiri, savunma} kaptanın bonusu.
 static func carpanlar(kadro: Array, ekipman := {}) -> Dictionary:
 	var s := 0.0
@@ -97,10 +104,10 @@ static func carpanlar(kadro: Array, ekipman := {}) -> Dictionary:
 	for u in kadro:
 		var m: float = DURUM_KATSAYI.get(str(u.get("durum", "saglam")), 0.0)
 		var sad := float(u.get("sadakat", 100)) / 100.0
-		s += float(u.saldiri) * m * sad
-		d += float(u.savunma) * m * sad
-		h += float(u.hiz) * m * sad
-		c += float(u.savunma) * m * sad
+		s += stat(u, "saldiri") * m * sad
+		d += stat(u, "savunma") * m * sad
+		h += stat(u, "hiz") * m * sad
+		c += stat(u, "savunma") * m * sad
 	return {
 		"A": 1.0 + s / 100.0 + float(ekipman.get("saldiri", 0.0)),
 		"D": 1.0 + d / 100.0 + float(ekipman.get("savunma", 0.0)),
@@ -113,9 +120,9 @@ static func carpanlar(kadro: Array, ekipman := {}) -> Dictionary:
 static func apm(kadro: Array, koz := 0.0, z := "") -> float:
 	var hiz := 0.0
 	for u in kadro:
-		hiz += float(u.hiz) * float(DURUM_KATSAYI.get(str(u.get("durum", "saglam")), 0.0))
+		hiz += stat(u, "hiz") * float(DURUM_KATSAYI.get(str(u.get("durum", "saglam")), 0.0))
 	var taban: float = ZORLUK_APM.get(z if z != "" else zorluk, 13.0)
-	return taban * (1.0 + hiz / 150.0) * (1.0 - koz)
+	return minf(APM_TAVAN, taban * (1.0 + hiz / 150.0) * (1.0 - koz))
 
 
 static func kademe_carpani(k: int) -> float:

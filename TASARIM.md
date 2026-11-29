@@ -152,8 +152,10 @@ C (cerrahi çarpan)   = 1 + 0,5 × [cerrah ayakta]  + Σ (savunma_i × m_i × s_
 H (enerji çarpanı)   = 1 + Σ (hiz_i × m_i × s_i) / 200
 APM (dakikada hamle) = taban_apm(zorluk) × (1 + Σ (hiz_i × m_i) / 150) × (koz rehin varsa 0,85)
 ```
-- `taban_apm`: kolay 13, normal 22, zor 32. Kolay mod varsayılan. Oyuncunun APM'i elinin hızıdır.
+- `taban_apm` (G2, 29 Kasım akşamı): **kolay 26, normal 36, zor 48** (eskisi 13/22/32 — düşman çok yavaştı); tavan 70. Kolay mod varsayılan. Oyuncunun APM'i elinin hızıdır.
+- AI'nin düşünme sayacı kendi kademesi çözülürken de işler: tahta durulur durmaz hamle gelir. Açılıştaki ilk hamle 0,6 sn. Kolay modda bekleme ±%20 oynar ve %15 olasılıkla ikinci en iyi hamle seçilir (eskisi ±%30, %25).
 - Düello modunda kadro yoktur: `A = 1 + ekipman_saldiri`, `D = 1 + ekipman_savunma` (kaptanın kılıç/zırh bonusu).
+- **G4 — savaş modu yere göre:** KARADA her savaş teke tek kaptan düellosudur (mürettebat ve gemi bonusu yok); GEMİDEYKEN (denizde) her savaş mürettebatlı bordalamadır. `oyun.savas_modu_yer()` istenen modu ezer. Karadaki düellolar: Silahçı Kara Ferhat'ın talimi (`savas:talim`).
 - Örnek: Bora (S14, sadakat 70) + Deniz (S9, sadakat 80) → `A = 1 + (14×0,7 + 9×0,8)/100 = 1,17`.
 
 ### 4.2 Hasar dağılımı, baygınlık, ölüm
@@ -187,7 +189,7 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar; 100'de yete
 - Her düşünme anında **tüm 112 komşu takası** dener (tahtayı gerçekten tarar), sisli hücreleri hesaba katmaz.
 - Puan: `taş sayısı + 10 × [5'li] + 7 × [L/T] + 5 × [4'lü] + 4 × (yakalanan özel taş) + renk isteği`.
   Renk isteği duruma göre: canı < %50 → yeşil +3; kalkansızsa mavi +2; oyuncu kalkansızsa kırmızı +2; casus varsa mor +1.
-- Kolay modda AI ara sıra (%25) ikinci en iyi hamleyi seçer ve düşünme süresine ±%30 oynama eklenir.
+- Kolay modda AI ara sıra (%15) ikinci en iyi hamleyi seçer ve düşünme süresine ±%20 oynama eklenir (G2).
 - Hamle arası bekleme `60 / APM` saniye; mavi yavaşlatması ve mürekkep sisi bu süreyi uzatır.
 
 ---
@@ -205,8 +207,54 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar; 100'de yete
 | Aşama | İçerik | Durum |
 |---|---|---|
 | **A** | TASARIM.md, veri şemaları, eş zamanlı 8x8 Match-3 dövüş (5 renk, 3 özel taş), güç çarpanları, can/baygın/ölüm, rehin, prosedürel ses; savaş girişi bu ekrana bağlı, eski savaşlar çıkarıldı | **tamam (29 Kasım gecesi)** |
+| G1-G7 | Kullanıcı geri bildirimi (29 Kasım akşamı): harita kararması, düşman hızı, dükkân, kara=düello/gemi=mürettebat, 5 NPC, katmanlı gemi + iç sahne, yaşayan korsan dünyası | **tamam (29 Kasım gecesi 2)** |
 | B | Bordalama ve düello modlarının ayrışması (ekipman, kadro seçimi ekranı), sınıf yeteneklerinin derinleşmesi, AI iyileştirme | sırada |
 | C | İzometrik deniz/strateji haritası: adalar, limanlar, rotalar, kaleler; liman ele geçirme, vergi, tamir, mürettebat alımı | |
 | D | Rehin ambarı ve 4 kullanımın arayüzü, moral/sadakat ve isyan | |
 | E | Composite karakter + renk tonu, Sprite Atölye görselleri, Y-sıralı iki katmanlı güverte sahneleri, uyarlanabilir müzik | |
 | F | Online (Nakama) ve Google Play | |
+
+---
+
+## 7. Dükkân, eşya ve gemi yükseltmeleri (G3) — `betikler/dukkan.gd`, `veri/esya.json`, `veri/gemi_yukseltme.json`
+- Eşya yuvaları: silah, zırh, şapka, ceket, tılsım (seviye 1-4). Bonus anahtarları: `saldiri`, `savunma`, `hiz`, `can`, `kalkan`,
+  renkler `kirmizi/mavi/yesil/sari/mor` (oran).
+- **Kaptan:** `ekipman_saldiri = Σ saldiri / 100`, `ekipman_savunma = Σ savunma / 100` (4.1'deki A ve D'ye eklenir),
+  `can_max = can_taban + Σ can`, savaş başı kalkan `= Σ kalkan`.
+- **Mürettebat:** eşya puanı statına eklenir: `stat_etkin = stat + Σ eşya` (4.1 formülünde sadakat ve durumla çarpılır), `can_max += Σ can`.
+- **Gemi (yalnız gemideyken/bordalama):** `ekipman_saldiri += Σ gemi saldırı / 100 + 0,02 × top_sayi`, `ekipman_savunma += Σ gemi savunma / 100`,
+  kalkan `+= Σ gemi kalkan`. Yükseltme bonusu = seviye_bonus × (seviye − taban).
+- **Renk bonusu:** `etki × (1 + Σ oran)`; kaptan + gemi tam, mürettebat tılsımı yarım sayılır. Kırmızı hasarı, mavi kalkanı, yeşil iyileşmeyi,
+  sarı enerji ve kritik yükünü, mor sabotaj yükünü çarpar.
+- Gemi sınıfları: sandal (2 top yuvası, kadro 2, ambar 1) → slup (6, 5, 4) → brigantin (10, 6, 6; 1100 altın) → kalyon (16, 8, 10; 2800 altın).
+  Kadro kapasitesi savaşa alınan mürettebatı, ambar rehin kapasitesini sınırlar; sınıfın `hiz` çarpanı ve yelken seviyesi seyir hızını belirler.
+- Satın alınan eşyanın yerinden çıkan eski eşya sandığa gider; sandıktan kuşanmak bedavadır. Hepsi kayda yazılır.
+- Mürettebat kiralama: tayfa 60, topçu/dümenci 120, cerrah/casus 140, kılıç ustası 160 altın (kadro kapasitesi kadar).
+
+## 8. Katmanlı gemi ve gemi içi (G6) — `betikler/gemi_gorunum.gd`
+- Tepeden katmanlar: gölge → gövde (sınıf boyu × (1 + 0,04 × (gövde_sv − 1))) → zırh kaplama → güverte → sandık/ambar kapağı/revir → toplar
+  (top_sayi kadar, kalite rengi demir/tunç/altın) → mahmuz → direk + yelken (sınıfın direk sayısı; yelken seviyesi kumaşı iyileştirir) →
+  gözcü sepeti → bayrak/sancak → fener. Aynı çizim oyuncu gemisinde, AI korsanlarda, dükkânda, ün tablosunda kullanılır; yandan görünüşü
+  savaş ekranının altında iki gemiyi gösterir. Sprite Atölye `varliklar/uretilen/gemiler/<sinif>.png` gelirse gövde katmanının yerini alır.
+- İç sahne (HUD "Gemi İçi"): yandan kesit, dış borda açılışta saydamlaşır. Katlar: üst güverte (dümen, direkler, pruva), top güvertesi,
+  alt kat (kaptan kamarası, revir, ambar + kafes, barut). İstasyonlar: topçu → top, dümenci → dümen (ikincisi gözcü sepetinde),
+  cerrah → revir, casus → ambar, kılıç ustası → pruva, tayfa → güverte; baygın/ağır yaralı → revir yatağı; rehineler → ambar kafesi.
+  İki katman: zemin (gövde/kat/oda) + nesneler ve karakterler Y-sıralı. Basit boşta dolaşma; görünmeyen sahne hiç işlenmez.
+
+## 9. Yaşayan korsan dünyası (G7) — `betikler/dunya_sim.gd`, `veri/korsanlar.json`
+- 10 AI korsan kaptanı (kişilik: saldırgan/tüccar/temkinli). 1 oyun günü = 30 sn. Gün sonu: gelir `(20 + 5·Sv + 4·sınıf) × (tüccar 1,6) × (kolay 0,8)`
+  − maaş `2·tayfa + 3·sınıf + 2·Sv^1,5`; maaş ödenemezse moral düşer, moral < 20'de isyan (tayfa gider). Onarım ve iyileşme.
+- Limanda alışveriş: dükkânla aynı fiyat ve kurallar (kolay modda AI için %25 pahalı), kişiliğin harcama sırasıyla en çok 2 alım; rehinleri fidyeye satar.
+- AI-AI savaşı (ekranda oynanmaz): `G = (kaptan_can + 0,6·Σ ayakta can) × A × D × (1 + 0,04·top·kalite) × (0,5 + gövde/200)`,
+  `P(a) = Ga^1,5 / (Ga^1,5 + Gb^1,5)`; güç oranı > 2,2 ise zayıf %65 kaçar. Kazanan: kaybedenin altınının %40'ı + 20, ün
+  `(10 + 5·Sv_kaybeden) × min(1, G_kaybeden/G_kazanan)` (zayıfı ezmek az ün), rehin (ambar kadar). Kaybeden: %15 ölü, %17 rehin, kalanı yaralı;
+  gövde −30..65; batarsa 2-4 gün sonra yerine yeni küçük korsan doğar (4 gün kavgasız).
+- Oyuncu bir korsanla karşılaşınca savaş o korsanın gerçek kaptan/kadro/eşya/gemisiyle kurulur; zaferde altınının %35'i yağmalanır, korsan batar.
+- Bilgi: Kulak Nuri (söylenti + ün tablosu), HUD "Korsanlar" tuşu (sıra, seviye, gemi, tayfa, altın, galibiyet, son yendiği + haberler).
+- Denge denemesi (`-- --dunya`, `--deneme` içinde): 100 günde aktif ≥ 7, en güçlü/medyan < 6, tek korsanın galibiyet payı < %50, altın patlamaz.
+
+## 10. Harita kararması düzeltmesi (G1)
+- Neden: keşif yarıçapı (650) ekranın yarı köşegeninden (~734) küçüktü ve sis %92 koyu dikdörtgenlerdi → ilerlerken ekranın önü siyah.
+- Çözüm: keşif yarıçapı 1000 + gemi yönünde 480 px ileri bakış; sis siyah değil açık deniz pusu (%62, altından deniz görünür), hücre başına
+  1 piksellik doku (tek çizim); varsayılan temizleme rengi deniz mavisi; kasabalar 1250 px önden işlenir; karo/gemi/kasaba dokuları
+  açılışta `ResourceLoader.load_threaded_request` ile arka planda yüklenir. Önizlemede hareket halinde 3 karede siyah oranı %0.

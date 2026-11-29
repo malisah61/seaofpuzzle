@@ -1,0 +1,38 @@
+{
+ "_sema": "Yaşayan korsan dünyası (G7) — başlangıç AI korsan kaptanları. id, ad, kisilik (saldirgan|tuccar|temkinli), yelken [r,g,b] ve bayrak [r,g,b] renkleri, altin, un (ün puanı; seviye = 1 + un/60, en çok 10), gemi (gemi_yukseltme.json baslangic şeması), kaptan {saldiri, savunma, hiz, can_max, kusanilan {yuva: esya id}}, kadro (sınıf listesi; mürettebat murettebat.json dusman_sablonlari'ndan kurulur). Dünya simülasyonu (betikler/dunya_sim.gd) bunları rotalarda gezdirir, birbirleriyle savaştırır, limanda alışveriş yaptırır, büyütür; batanların yerine yeni küçük korsanlar doğar. yeni_adlar: doğacak korsanlar için ad havuzu.",
+ "kisilikler": {
+  "saldirgan": {"ad": "Saldırgan", "savas_istegi": 0.85, "harcama": ["silah", "top_sayi", "top_kalite", "mahmuz", "sinif", "murettebat", "zirh"], "kovalama": 1.25},
+  "tuccar": {"ad": "Tüccar", "savas_istegi": 0.35, "harcama": ["ambar", "sinif", "yelken", "sandiklar", "murettebat", "govde"], "kovalama": 0.8},
+  "temkinli": {"ad": "Temkinli", "savas_istegi": 0.5, "harcama": ["zirh", "govde", "zirh_kaplama", "murettebat", "revir_takimi", "sinif", "silah"], "kovalama": 1.0}
+ },
+ "korsanlar": [
+  {"id": "kara_marti", "ad": "Kara Martı", "kisilik": "saldirgan", "yelken": [0.15, 0.15, 0.17], "bayrak": [0.1, 0.1, 0.1], "altin": 120, "un": 20,
+   "gemi": {"sinif": "slup", "govde": 1, "yelken": 1, "top_sayi": 3, "top_kalite": 1, "ambar": 0, "esyalar": []},
+   "kaptan": {"saldiri": 9, "savunma": 7, "hiz": 9, "can_max": 190, "kusanilan": {"silah": "pasli_pala"}}, "kadro": ["topcu", "tayfa"]},
+  {"id": "pasli_capa", "ad": "Paslı Çapa", "kisilik": "temkinli", "yelken": [0.55, 0.35, 0.2], "bayrak": [0.45, 0.25, 0.1], "altin": 200, "un": 30,
+   "gemi": {"sinif": "slup", "govde": 2, "yelken": 1, "top_sayi": 4, "top_kalite": 1, "ambar": 0, "esyalar": ["fener"]},
+   "kaptan": {"saldiri": 8, "savunma": 9, "hiz": 8, "can_max": 200, "kusanilan": {"silah": "pasli_pala", "zirh": "deri_yelek"}}, "kadro": ["kilic_ustasi", "tayfa", "cerrah"]},
+  {"id": "kizil_dalga", "ad": "Kızıl Dalga", "kisilik": "saldirgan", "yelken": [0.8, 0.15, 0.12], "bayrak": [0.7, 0.05, 0.05], "altin": 260, "un": 55,
+   "gemi": {"sinif": "brigantin", "govde": 1, "yelken": 2, "top_sayi": 6, "top_kalite": 1, "ambar": 0, "esyalar": ["sancak"]},
+   "kaptan": {"saldiri": 11, "savunma": 7, "hiz": 10, "can_max": 210, "kusanilan": {"silah": "celik_pala"}}, "kadro": ["topcu", "kilic_ustasi", "casus", "tayfa"]},
+  {"id": "kor_ahtapot", "ad": "Kör Ahtapot", "kisilik": "tuccar", "yelken": [0.5, 0.25, 0.6], "bayrak": [0.35, 0.1, 0.45], "altin": 420, "un": 25,
+   "gemi": {"sinif": "slup", "govde": 1, "yelken": 2, "top_sayi": 2, "top_kalite": 1, "ambar": 1, "esyalar": ["sandiklar"]},
+   "kaptan": {"saldiri": 7, "savunma": 8, "hiz": 11, "can_max": 180, "kusanilan": {}}, "kadro": ["tayfa", "dumenci"]},
+  {"id": "yirtik_sancak", "ad": "Yırtık Sancak", "kisilik": "saldirgan", "yelken": [0.9, 0.85, 0.75], "bayrak": [0.15, 0.15, 0.15], "altin": 90, "un": 12,
+   "gemi": {"sinif": "sandal", "govde": 1, "yelken": 1, "top_sayi": 2, "top_kalite": 1, "ambar": 0, "esyalar": []},
+   "kaptan": {"saldiri": 9, "savunma": 6, "hiz": 10, "can_max": 170, "kusanilan": {"sapka": "kirmizi_bandana"}}, "kadro": ["tayfa"]},
+  {"id": "tuzlu_dis", "ad": "Tuzlu Diş", "kisilik": "temkinli", "yelken": [0.3, 0.6, 0.55], "bayrak": [0.1, 0.35, 0.3], "altin": 180, "un": 35,
+   "gemi": {"sinif": "slup", "govde": 2, "yelken": 1, "top_sayi": 4, "top_kalite": 1, "ambar": 0, "esyalar": ["revir_takimi"]},
+   "kaptan": {"saldiri": 8, "savunma": 10, "hiz": 8, "can_max": 210, "kusanilan": {"zirh": "deri_yelek"}}, "kadro": ["cerrah", "kilic_ustasi", "tayfa"]},
+  {"id": "gece_kopegi", "ad": "Gece Köpeği", "kisilik": "saldirgan", "yelken": [0.12, 0.12, 0.3], "bayrak": [0.05, 0.05, 0.2], "altin": 150, "un": 40,
+   "gemi": {"sinif": "slup", "govde": 1, "yelken": 2, "top_sayi": 5, "top_kalite": 1, "ambar": 0, "esyalar": []},
+   "kaptan": {"saldiri": 10, "savunma": 7, "hiz": 11, "can_max": 190, "kusanilan": {"silah": "celik_pala"}}, "kadro": ["casus", "topcu", "tayfa"]},
+  {"id": "demir_kanca", "ad": "Demir Kanca", "kisilik": "tuccar", "yelken": [0.6, 0.6, 0.62], "bayrak": [0.4, 0.4, 0.45], "altin": 520, "un": 45,
+   "gemi": {"sinif": "brigantin", "govde": 2, "yelken": 1, "top_sayi": 5, "top_kalite": 1, "ambar": 2, "esyalar": ["sandiklar", "fener"]},
+   "kaptan": {"saldiri": 8, "savunma": 9, "hiz": 9, "can_max": 200, "kusanilan": {"ceket": "mavi_ceket"}}, "kadro": ["dumenci", "tayfa", "tayfa", "topcu"]},
+  {"id": "kizil_sakal", "ad": "Kızıl Sakal", "kisilik": "saldirgan", "yelken": [0.85, 0.45, 0.1], "bayrak": [0.75, 0.3, 0.05], "altin": 300, "un": 70,
+   "gemi": {"sinif": "brigantin", "govde": 2, "yelken": 2, "top_sayi": 8, "top_kalite": 2, "ambar": 0, "esyalar": ["sancak", "mahmuz"]},
+   "kaptan": {"saldiri": 12, "savunma": 9, "hiz": 10, "can_max": 230, "kusanilan": {"silah": "celik_pala", "sapka": "uckose_sapka"}}, "kadro": ["topcu", "topcu", "kilic_ustasi", "casus"]}
+ ],
+ "yeni_adlar": ["Deli Poyraz", "Kanlı Mercan", "Sinsi Yengeç", "Altın Diş", "Kara Bayrak", "Fırtına Kızı", "Tek Göz Rıfat", "Paslı Kanca", "Yalın Kılıç", "Sisli Hayalet", "Çatal Kuyruk", "Gümüş Yele"]
+}

@@ -5,6 +5,8 @@ extends Node2D
 signal hasar_aldi(miktar: float)
 
 const V := preload("res://betikler/varlik.gd")
+const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
+const Dukkan := preload("res://betikler/dukkan.gd")
 const OLCEK := 0.85
 const HIZ_TABAN := 175.0
 const DONUS_HIZI := 2.4
@@ -25,6 +27,7 @@ var renk := 4        # oyuncu: mavi yelkenli
 var _iz: Array = []  # [konum, yaş]
 var _iz_sayac := 0.0
 var _zaman := 0.0
+var veri: Dictionary = {}   # oyun.durum.gemi (sınıf, yükseltmeler, eşyalar) — katmanlı çizim ve hız (G6)
 var joy := Vector2.ZERO   # sanal joystick yönü (oyun.gd her karede verir); boşsa dokunulan hedefe gidilir
 
 
@@ -34,7 +37,8 @@ func hedef_ver(p: Vector2) -> void:
 
 
 func hiz_carpani() -> float:
-	return (0.4 + 0.6 * ruzgar / 100.0) * (1.0 - 0.55 * su / 100.0) * (0.6 + 0.4 * govde / 100.0)
+	var sinif_hiz := Dukkan.gemi_harita_hiz(veri) if not veri.is_empty() else 1.0
+	return (0.4 + 0.6 * ruzgar / 100.0) * (1.0 - 0.55 * su / 100.0) * (0.6 + 0.4 * govde / 100.0) * sinif_hiz
 
 
 func jeton_ekle(tur: String, n: int) -> void:
@@ -105,8 +109,12 @@ func _draw() -> void:
 		var yas: float = nokta[1]
 		var p := to_local(nokta[0])
 		draw_circle(p, 6.0 + yas * 14.0, Color(1, 1, 1, 0.35 * (1.0 - yas / 1.6)))
-	# Kenney gemi sprite'ı: pruva aşağı baktığı için -90° döndürülür.
-	# Renk: 0 beyaz, 1 siyah, 2 kırmızı, 3 yeşil, 4 mavi, 5 sarı. Hasar arttıkça görüntü değişir.
+	if not veri.is_empty():
+		# Katmanlı gemi (G6): sınıfa göre boy, top/yelken/direk/bayrak/fener/zırh katmanları; yerel +X = pruva
+		var renk_tonu := Color(1, 1, 1).lerp(Color(0.6, 0.75, 0.95), su / 100.0 * 0.6)
+		GemiGorunum.ciz(self, veri, Vector2.ZERO, 0.0, 1.0, _zaman, (1.0 - govde / 100.0) * 0.7 + (1.0 - renk_tonu.r) * 0.3)
+		return
+	# Eski Kenney gemi sprite'ı (veri yoksa): pruva aşağı baktığı için -90° döndürülür.
 	var seviye := 0
 	if govde < 30.0:
 		seviye = 2
@@ -114,9 +122,9 @@ func _draw() -> void:
 		seviye = 1
 	var t: Texture2D = V.doku("gemiler/gemi_%02d.png" % (renk + 1 + seviye * 6))
 	var sallanma := sin(_zaman * 2.0) * 0.04
-	var renk_tonu := Color(1, 1, 1).lerp(Color(0.6, 0.75, 0.95), su / 100.0 * 0.6)
+	var renk_tonu2 := Color(1, 1, 1).lerp(Color(0.6, 0.75, 0.95), su / 100.0 * 0.6)
 	draw_set_transform(Vector2(4, 6), -PI / 2.0 + sallanma, Vector2(OLCEK, OLCEK))
 	draw_texture(t, -t.get_size() / 2.0, Color(0, 0, 0, 0.22))
 	draw_set_transform(Vector2.ZERO, -PI / 2.0 + sallanma, Vector2(OLCEK, OLCEK))
-	draw_texture(t, -t.get_size() / 2.0, renk_tonu)
+	draw_texture(t, -t.get_size() / 2.0, renk_tonu2)
 	draw_set_transform(Vector2.ZERO)

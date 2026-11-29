@@ -132,6 +132,11 @@ func _yerlestir(m: String) -> String:
 func _kosul_tamam(k: String) -> bool:
 	if k == "" or oyun == null:
 		return true
+	if k.find("&") >= 0:
+		for parca in k.split("&"):
+			if not _kosul_tamam(parca.strip_edges()):
+				return false
+		return true
 	if k.begins_with("gorev:"):
 		var p := k.substr(6).split("=")
 		return oyun.gorev_durumu(p[0]) == p[1]
@@ -145,6 +150,8 @@ func _kosul_tamam(k: String) -> bool:
 				v = oyun.dostluk(npc)
 			elif ad == "altin":
 				v = oyun.altin
+			elif oyun.has_method("kosul_degeri"):
+				v = oyun.kosul_degeri(ad)
 			match op:
 				">=":
 					return v >= deger

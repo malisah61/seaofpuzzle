@@ -18,7 +18,7 @@ static func hamle_sec(motor: RefCounted, durum: Dictionary, rng: RandomNumberGen
 	for h in liste:
 		h.skor = float(h.puan) + renk_istegi(int(h.renk), durum) + rng.randf() * 0.5
 	liste.sort_custom(func(x, y): return x.skor > y.skor)
-	if durum.get("kolay", true) and liste.size() > 1 and rng.randf() < 0.25:
+	if durum.get("kolay", true) and liste.size() > 1 and rng.randf() < 0.15:
 		return liste[1]
 	return liste[0]
 
@@ -41,11 +41,13 @@ static func renk_istegi(r: int, durum: Dictionary) -> float:
 	return b
 
 
-## Bir sonraki hamleye kadar bekleme (sn): 60/APM, kolay modda ±%30 oynama; yavaşlama ve sis uzatır.
+## Bir sonraki hamleye kadar bekleme (sn): 60/APM, kolay modda ±%20 oynama; yavaşlama ve sis uzatır.
+## G2: sayaç AI'nin kendi kademesi çözülürken de işler (düşünme kademe sırasında yapılır), böylece tahta
+## durulur durmaz hamle gelir; "beklemeden hamle".
 static func bekleme(apm: float, rng: RandomNumberGenerator, yavas := false, sisli := false, kolay := true) -> float:
 	var t := 60.0 / maxf(apm, 1.0)
 	if kolay:
-		t *= rng.randf_range(0.7, 1.3)
+		t *= rng.randf_range(0.8, 1.2)
 	if yavas:
 		t *= 1.6
 	if sisli:

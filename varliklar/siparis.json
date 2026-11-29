@@ -1,5 +1,5 @@
 {
- "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: kiyafet' ile ortak gövdeden üretilir (motorsuz): 'kiyafet' = betikler/karakter.gd PALETLER satırı (renkler sRGB 0-1, sapka_tur, alet, sakal, etek, cocuk) → 8 yön × 8 animasyon sayfası varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json. Yeni NPC = PALETLER'e ve buraya bir satır. Canavar/bina gibi özel görseller 'tarif' ile motordan üretilir. 29 Kasım gecesi: m3_* chibi mürettebat (Match-3 savaşı, 64 px'e küçültülerek kondu), lanetli pusula, yılan ve ahtapot teslim alındı; taş seti tarzı tutarsız geldiği için tek tarzda yeniden sipariş edilecek.",
+ "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: kiyafet' ile ortak gövdeden üretilir (motorsuz): 'kiyafet' = betikler/karakter.gd PALETLER satırı (renkler sRGB 0-1, sapka_tur, alet, sakal, etek, cocuk) → 8 yön × 8 animasyon sayfası varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json. Yeni NPC = PALETLER'e ve buraya bir satır. Canavar/bina gibi özel görseller 'tarif' ile motordan üretilir. 29 Kasım gecesi: m3_* chibi mürettebat (Match-3 savaşı, 64 px'e küçültülerek kondu), lanetli pusula, yılan ve ahtapot teslim alındı; taş seti tarzı tutarsız geldiği için tek tarzda yeniden sipariş edilecek. 29 Kasım gecesi (G3/G5/G6): 5 yeni NPC (kıyafet hattı), 4 gemi sınıfı (tepeden, pruva sağa; varliklar/uretilen/gemiler/<sinif>.png gövde katmanının yerine geçer, toplar/yelken/eşya kod katmanı üstüne biner), 8 dükkân eşya ikonu (varliklar/uretilen/esya/<id>.png).",
  "siparisler": [
   {
    "ad": "canavar_ahtapot",
@@ -763,6 +763,357 @@
    "adet": 3,
    "tarif": "one giant sea serpent seen from directly above, top-down view, long S-shaped teal-green scaly body lying flat on the water, a single head pointing to the right, orange fin crest along the back, cartoon game sprite, bold outlines, only one creature, one head, no water, plain flat solid medium gray background",
    "cikti": "varliklar/uretilen/canavarlar/yilan.png"
+  },
+  {
+   "ad": "ferhat",
+   "hat": "kiyafet",
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.72,
+     0.5,
+     0.36
+    ],
+    "sac": [
+     0.08,
+     0.06,
+     0.05
+    ],
+    "gomlek": [
+     0.35,
+     0.3,
+     0.28
+    ],
+    "yelek": [
+     0.25,
+     0.16,
+     0.1
+    ],
+    "pantolon": [
+     0.2,
+     0.18,
+     0.16
+    ],
+    "sapka": [
+     0.55,
+     0.18,
+     0.1
+    ],
+    "sapka_tur": "bandana",
+    "alet": "cekic",
+    "sakal": true
+   },
+   "cikti": "varliklar/uretilen/karakterler/ferhat_sprite_sheet.png"
+  },
+  {
+   "ad": "yusuf",
+   "hat": "kiyafet",
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.86,
+     0.66,
+     0.5
+    ],
+    "sac": [
+     0.85,
+     0.85,
+     0.82
+    ],
+    "gomlek": [
+     0.92,
+     0.9,
+     0.82
+    ],
+    "yelek": [
+     0.12,
+     0.3,
+     0.5
+    ],
+    "pantolon": [
+     0.85,
+     0.82,
+     0.72
+    ],
+    "sapka": [
+     0.12,
+     0.3,
+     0.5
+    ],
+    "sapka_tur": "kaptan",
+    "alet": "durbun",
+    "sakal": true
+   },
+   "cikti": "varliklar/uretilen/karakterler/yusuf_sprite_sheet.png"
+  },
+  {
+   "ad": "nuri",
+   "hat": "kiyafet",
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.9,
+     0.72,
+     0.56
+    ],
+    "sac": [
+     0.4,
+     0.25,
+     0.1
+    ],
+    "gomlek": [
+     0.6,
+     0.55,
+     0.3
+    ],
+    "yelek": [
+     0.35,
+     0.4,
+     0.2
+    ],
+    "pantolon": [
+     0.4,
+     0.3,
+     0.2
+    ],
+    "sapka": [
+     0.45,
+     0.35,
+     0.2
+    ],
+    "sapka_tur": "fes",
+    "alet": "kese",
+    "sakal": false
+   },
+   "cikti": "varliklar/uretilen/karakterler/nuri_sprite_sheet.png"
+  },
+  {
+   "ad": "nazli",
+   "hat": "kiyafet",
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.95,
+     0.78,
+     0.64
+    ],
+    "sac": [
+     0.12,
+     0.08,
+     0.06
+    ],
+    "gomlek": [
+     0.95,
+     0.6,
+     0.7
+    ],
+    "yelek": [
+     0.55,
+     0.15,
+     0.45
+    ],
+    "pantolon": [
+     0.4,
+     0.2,
+     0.55
+    ],
+    "sapka": [
+     0.95,
+     0.85,
+     0.3
+    ],
+    "sapka_tur": "bandana",
+    "alet": "kupa",
+    "sakal": false,
+    "etek": true
+   },
+   "cikti": "varliklar/uretilen/karakterler/nazli_sprite_sheet.png"
+  },
+  {
+   "ad": "sevda",
+   "hat": "kiyafet",
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.88,
+     0.7,
+     0.56
+    ],
+    "sac": [
+     0.5,
+     0.28,
+     0.12
+    ],
+    "gomlek": [
+     0.94,
+     0.94,
+     0.96
+    ],
+    "yelek": [
+     0.2,
+     0.22,
+     0.28
+    ],
+    "pantolon": [
+     0.2,
+     0.22,
+     0.28
+    ],
+    "sapka": [
+     0.2,
+     0.22,
+     0.28
+    ],
+    "sapka_tur": "yok",
+    "alet": "durbun",
+    "sakal": false,
+    "etek": true
+   },
+   "cikti": "varliklar/uretilen/karakterler/sevda_sprite_sheet.png"
+  },
+  {
+   "ad": "gemi_sandal",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 3,
+   "boyut": [
+    768,
+    384
+   ],
+   "tarif": "small wooden pirate rowboat with one tiny mast, seen from directly above, top-down view, bow pointing to the right, wooden deck planks visible, colorful cartoon game sprite, bold dark outlines, saturated colors, light from top-left, single ship, no water, no sails covering the deck, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/gemiler/sandal.png"
+  },
+  {
+   "ad": "gemi_slup",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 3,
+   "boyut": [
+    768,
+    384
+   ],
+   "tarif": "small pirate sloop with one mast, 6 cannon ports, seen from directly above, top-down view, bow pointing to the right, wooden deck planks visible, colorful cartoon game sprite, bold dark outlines, saturated colors, light from top-left, single ship, no water, no sails covering the deck, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/gemiler/slup.png"
+  },
+  {
+   "ad": "gemi_brigantin",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 3,
+   "boyut": [
+    768,
+    384
+   ],
+   "tarif": "medium pirate brigantine with two masts and a raised stern deck, seen from directly above, top-down view, bow pointing to the right, wooden deck planks visible, colorful cartoon game sprite, bold dark outlines, saturated colors, light from top-left, single ship, no water, no sails covering the deck, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/gemiler/brigantin.png"
+  },
+  {
+   "ad": "gemi_kalyon",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 3,
+   "boyut": [
+    768,
+    384
+   ],
+   "tarif": "large ornate pirate galleon with three masts, raised stern castle, gold trim, seen from directly above, top-down view, bow pointing to the right, wooden deck planks visible, colorful cartoon game sprite, bold dark outlines, saturated colors, light from top-left, single ship, no water, no sails covering the deck, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/gemiler/kalyon.png"
+  },
+  {
+   "ad": "esya_celik_pala",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "steel pirate cutlass sword, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/celik_pala.png"
+  },
+  {
+   "ad": "esya_cifte_tabanca",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "pair of flintlock pirate pistols, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/cifte_tabanca.png"
+  },
+  {
+   "ad": "esya_firtina_kilici",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "glowing blue storm sabre, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/firtina_kilici.png"
+  },
+  {
+   "ad": "esya_zincir_zirh",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "chainmail vest, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/zincir_zirh.png"
+  },
+  {
+   "ad": "esya_celik_gogusluk",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "polished steel breastplate, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/celik_gogusluk.png"
+  },
+  {
+   "ad": "esya_tuylu_sapka",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "purple admiral tricorn hat with big white feather, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/tuylu_sapka.png"
+  },
+  {
+   "ad": "esya_sansli_para",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "shiny lucky gold doubloon coin, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/sansli_para.png"
+  },
+  {
+   "ad": "esya_kurukafa_kolye",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "tarif": "skull pendant necklace, game shop item icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/esya/kurukafa_kolye.png"
   }
  ]
 }

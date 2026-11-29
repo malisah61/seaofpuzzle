@@ -1,65 +1,376 @@
 {
-  "_aciklama": "Kasaba adaları. merkez: dünya koordinatı (px). boyut: karo (64 px). Bina/NPC konumları adanın sol üst köşesinden karo cinsinden; bina konumu binanın taban ortasıdır. gorsel: varliklar/kasaba/<gorsel>.png (Kenney Medieval RTS, CC0); Sprite Atölye çıktısı varliklar/uretilen/kasaba/<atolye>.png varsa o kullanılır.",
-  "kasabalar": [
+ "_aciklama": "Kasaba adaları. merkez: dünya koordinatı (px). boyut: karo (64 px). Bina/NPC konumları adanın sol üst köşesinden karo cinsinden; bina konumu binanın taban ortasıdır. gorsel: varliklar/kasaba/<gorsel>.png (Kenney Medieval RTS, CC0); Sprite Atölye çıktısı varliklar/uretilen/kasaba/<atolye>.png varsa o kullanılır.",
+ "kasabalar": [
+  {
+   "ad": "Başlangıç Limanı",
+   "merkez": [
+    1000,
+    3700
+   ],
+   "boyut": [
+    15,
+    11
+   ],
+   "tohum": 11,
+   "yollar": [
+    [
+     1,
+     5,
+     13,
+     1
+    ],
+    [
+     7,
+     2,
+     1,
+     4
+    ],
+    [
+     3,
+     5,
+     1,
+     3
+    ],
+    [
+     10,
+     5,
+     1,
+     3
+    ]
+   ],
+   "meydan": [
+    6,
+    4,
+    3,
+    3
+   ],
+   "binalar": [
     {
-      "ad": "Başlangıç Limanı", "merkez": [1000, 3700], "boyut": [15, 11], "tohum": 11,
-      "yollar": [[1, 5, 13, 1], [7, 2, 1, 4], [3, 5, 1, 3], [10, 5, 1, 3]],
-      "meydan": [6, 4, 3, 3],
-      "binalar": [
-        {"gorsel": "yapi_09", "ad": "Meyhane", "x": 3.5, "y": 4.4, "olcek": 1.25, "atolye": "meyhane"},
-        {"gorsel": "yapi_19", "ad": "Kaptan Köşkü", "x": 7.5, "y": 2.6, "olcek": 1.1, "atolye": "kaptan_kosku"},
-        {"gorsel": "yapi_03", "ad": "Tersane", "x": 12.3, "y": 4.4, "olcek": 1.2, "atolye": "tersane"},
-        {"gorsel": "yapi_12", "ad": "", "x": 7.5, "y": 5.9, "olcek": 0.7},
-        {"gorsel": "yapi_17", "ad": "", "x": 1.8, "y": 9.3, "olcek": 0.95},
-        {"gorsel": "yapi_18", "ad": "", "x": 5.0, "y": 9.6, "olcek": 0.95},
-        {"gorsel": "yapi_10", "ad": "", "x": 8.4, "y": 9.6, "olcek": 0.9},
-        {"gorsel": "yapi_22", "ad": "Tezgâh", "x": 11.6, "y": 8.6, "olcek": 0.9},
-        {"gorsel": "yapi_01", "ad": "", "x": 1.4, "y": 2.4, "olcek": 0.9}
-      ],
-      "npcler": [
-        {"id": "hatice", "x": 3.5, "y": 5.5},
-        {"id": "kaptan", "x": 7.5, "y": 3.6},
-        {"id": "riza", "x": 12.0, "y": 6.6},
-        {"id": "efe", "x": 6.0, "y": 7.4}
-      ],
-      "koylu": 5
+     "gorsel": "yapi_09",
+     "ad": "Meyhane",
+     "x": 3.5,
+     "y": 4.4,
+     "olcek": 1.25,
+     "atolye": "meyhane"
     },
     {
-      "ad": "Mercan Kasabası", "merkez": [5200, 1500], "boyut": [15, 10], "tohum": 22,
-      "yollar": [[1, 5, 13, 1], [5, 2, 1, 3], [9, 6, 1, 3]],
-      "meydan": [7, 4, 3, 3],
-      "binalar": [
-        {"gorsel": "yapi_07", "ad": "Pazar", "x": 8.5, "y": 3.9, "olcek": 1.15, "atolye": "pazar"},
-        {"gorsel": "yapi_23", "ad": "Falcı Evi", "x": 3.0, "y": 4.3, "olcek": 1.1, "atolye": "falci_evi"},
-        {"gorsel": "yapi_20", "ad": "", "x": 12.0, "y": 3.9, "olcek": 1.0},
-        {"gorsel": "yapi_21", "ad": "", "x": 2.6, "y": 9.0, "olcek": 0.95},
-        {"gorsel": "yapi_11", "ad": "", "x": 6.6, "y": 9.0, "olcek": 0.95},
-        {"gorsel": "yapi_17", "ad": "", "x": 12.4, "y": 8.9, "olcek": 0.95},
-        {"gorsel": "zemin_56", "ad": "", "x": 6.0, "y": 2.0, "olcek": 0.9, "zemin": true},
-        {"gorsel": "zemin_55", "ad": "", "x": 11.2, "y": 6.8, "olcek": 0.8, "zemin": true}
-      ],
-      "npcler": [
-        {"id": "selim", "x": 8.5, "y": 5.0},
-        {"id": "falci", "x": 3.0, "y": 5.4}
-      ],
-      "koylu": 6
+     "gorsel": "yapi_19",
+     "ad": "Kaptan Köşkü",
+     "x": 7.5,
+     "y": 2.6,
+     "olcek": 1.1,
+     "atolye": "kaptan_kosku"
     },
     {
-      "ad": "Fırtına Kalesi", "merkez": [8600, 5300], "boyut": [14, 11], "tohum": 33,
-      "yollar": [[1, 5, 12, 1], [6, 2, 1, 4], [6, 6, 1, 3]],
-      "meydan": [5, 6, 3, 2],
-      "binalar": [
-        {"gorsel": "yapi_05", "ad": "Kale", "x": 6.5, "y": 3.0, "olcek": 1.5, "atolye": "kale"},
-        {"gorsel": "yapi_02", "ad": "", "x": 2.8, "y": 2.4, "olcek": 1.1},
-        {"gorsel": "yapi_02", "ad": "", "x": 10.4, "y": 2.4, "olcek": 1.1},
-        {"gorsel": "yapi_01", "ad": "", "x": 1.4, "y": 9.4, "olcek": 0.9},
-        {"gorsel": "yapi_04", "ad": "", "x": 10.3, "y": 9.3, "olcek": 1.0},
-        {"gorsel": "yapi_18", "ad": "", "x": 4.0, "y": 9.5, "olcek": 0.9}
-      ],
-      "npcler": [
-        {"id": "komutan", "x": 6.5, "y": 4.3}
-      ],
-      "koylu": 5
+     "gorsel": "yapi_03",
+     "ad": "Tersane",
+     "x": 12.3,
+     "y": 4.4,
+     "olcek": 1.2,
+     "atolye": "tersane"
+    },
+    {
+     "gorsel": "yapi_12",
+     "ad": "",
+     "x": 7.5,
+     "y": 5.9,
+     "olcek": 0.7
+    },
+    {
+     "gorsel": "yapi_17",
+     "ad": "",
+     "x": 1.8,
+     "y": 9.3,
+     "olcek": 0.95
+    },
+    {
+     "gorsel": "yapi_18",
+     "ad": "",
+     "x": 5.0,
+     "y": 9.6,
+     "olcek": 0.95
+    },
+    {
+     "gorsel": "yapi_10",
+     "ad": "",
+     "x": 8.4,
+     "y": 9.6,
+     "olcek": 0.9
+    },
+    {
+     "gorsel": "yapi_22",
+     "ad": "Tezgâh",
+     "x": 11.6,
+     "y": 8.6,
+     "olcek": 0.9
+    },
+    {
+     "gorsel": "yapi_01",
+     "ad": "",
+     "x": 1.4,
+     "y": 2.4,
+     "olcek": 0.9
+    },
+    {
+     "gorsel": "yapi_22",
+     "ad": "Silahhane",
+     "x": 10.0,
+     "y": 3.8,
+     "olcek": 0.9
     }
-  ]
+   ],
+   "npcler": [
+    {
+     "id": "hatice",
+     "x": 3.5,
+     "y": 5.5
+    },
+    {
+     "id": "kaptan",
+     "x": 7.5,
+     "y": 3.6
+    },
+    {
+     "id": "riza",
+     "x": 12.0,
+     "y": 6.6
+    },
+    {
+     "id": "efe",
+     "x": 6.0,
+     "y": 7.4
+    },
+    {
+     "id": "ferhat",
+     "x": 10.0,
+     "y": 4.9
+    },
+    {
+     "id": "yusuf",
+     "x": 13.4,
+     "y": 6.2
+    },
+    {
+     "id": "nuri",
+     "x": 2.4,
+     "y": 6.9
+    }
+   ],
+   "koylu": 5
+  },
+  {
+   "ad": "Mercan Kasabası",
+   "merkez": [
+    5200,
+    1500
+   ],
+   "boyut": [
+    15,
+    10
+   ],
+   "tohum": 22,
+   "yollar": [
+    [
+     1,
+     5,
+     13,
+     1
+    ],
+    [
+     5,
+     2,
+     1,
+     3
+    ],
+    [
+     9,
+     6,
+     1,
+     3
+    ]
+   ],
+   "meydan": [
+    7,
+    4,
+    3,
+    3
+   ],
+   "binalar": [
+    {
+     "gorsel": "yapi_07",
+     "ad": "Pazar",
+     "x": 8.5,
+     "y": 3.9,
+     "olcek": 1.15,
+     "atolye": "pazar"
+    },
+    {
+     "gorsel": "yapi_23",
+     "ad": "Falcı Evi",
+     "x": 3.0,
+     "y": 4.3,
+     "olcek": 1.1,
+     "atolye": "falci_evi"
+    },
+    {
+     "gorsel": "yapi_20",
+     "ad": "Terzi",
+     "x": 12.0,
+     "y": 3.9,
+     "olcek": 1.0
+    },
+    {
+     "gorsel": "yapi_21",
+     "ad": "",
+     "x": 2.6,
+     "y": 9.0,
+     "olcek": 0.95
+    },
+    {
+     "gorsel": "yapi_11",
+     "ad": "",
+     "x": 6.6,
+     "y": 9.0,
+     "olcek": 0.95
+    },
+    {
+     "gorsel": "yapi_17",
+     "ad": "",
+     "x": 12.4,
+     "y": 8.9,
+     "olcek": 0.95
+    },
+    {
+     "gorsel": "zemin_56",
+     "ad": "",
+     "x": 6.0,
+     "y": 2.0,
+     "olcek": 0.9,
+     "zemin": true
+    },
+    {
+     "gorsel": "zemin_55",
+     "ad": "",
+     "x": 11.2,
+     "y": 6.8,
+     "olcek": 0.8,
+     "zemin": true
+    }
+   ],
+   "npcler": [
+    {
+     "id": "selim",
+     "x": 8.5,
+     "y": 5.0
+    },
+    {
+     "id": "falci",
+     "x": 3.0,
+     "y": 5.4
+    },
+    {
+     "id": "nazli",
+     "x": 12.0,
+     "y": 5.0
+    },
+    {
+     "id": "sevda",
+     "x": 5.6,
+     "y": 5.7
+    }
+   ],
+   "koylu": 6
+  },
+  {
+   "ad": "Fırtına Kalesi",
+   "merkez": [
+    8600,
+    5300
+   ],
+   "boyut": [
+    14,
+    11
+   ],
+   "tohum": 33,
+   "yollar": [
+    [
+     1,
+     5,
+     12,
+     1
+    ],
+    [
+     6,
+     2,
+     1,
+     4
+    ],
+    [
+     6,
+     6,
+     1,
+     3
+    ]
+   ],
+   "meydan": [
+    5,
+    6,
+    3,
+    2
+   ],
+   "binalar": [
+    {
+     "gorsel": "yapi_05",
+     "ad": "Kale",
+     "x": 6.5,
+     "y": 3.0,
+     "olcek": 1.5,
+     "atolye": "kale"
+    },
+    {
+     "gorsel": "yapi_02",
+     "ad": "",
+     "x": 2.8,
+     "y": 2.4,
+     "olcek": 1.1
+    },
+    {
+     "gorsel": "yapi_02",
+     "ad": "",
+     "x": 10.4,
+     "y": 2.4,
+     "olcek": 1.1
+    },
+    {
+     "gorsel": "yapi_01",
+     "ad": "",
+     "x": 1.4,
+     "y": 9.4,
+     "olcek": 0.9
+    },
+    {
+     "gorsel": "yapi_04",
+     "ad": "",
+     "x": 10.3,
+     "y": 9.3,
+     "olcek": 1.0
+    },
+    {
+     "gorsel": "yapi_18",
+     "ad": "",
+     "x": 4.0,
+     "y": 9.5,
+     "olcek": 0.9
+    }
+   ],
+   "npcler": [
+    {
+     "id": "komutan",
+     "x": 6.5,
+     "y": 4.3
+    }
+   ],
+   "koylu": 5
+  }
+ ]
 }
