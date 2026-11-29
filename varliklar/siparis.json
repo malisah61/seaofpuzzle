@@ -1,5 +1,5 @@
 {
- "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: komando' ile 8 yön × animasyon sprite sayfası olur (varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json); binalar varliklar/uretilen/kasaba/<ad>.png. Karakterlere 'ekipman' ile eşya eklenir: tricorn, bandana, cutlass, pistol, hook, sash, spear, hammer (+ helmet, beret, cap).",
+ "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: kiyafet' ile ortak gövdeden üretilir (motorsuz): 'kiyafet' = betikler/karakter.gd PALETLER satırı (renkler sRGB 0-1, sapka_tur, alet, sakal, etek, cocuk) → 8 yön × 8 animasyon sayfası varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json. Yeni NPC = PALETLER'e ve buraya bir satır. Canavar/bina gibi özel görseller 'tarif' ile motordan üretilir.",
  "siparisler": [
   {
    "ad": "canavar_yilan",
@@ -19,106 +19,334 @@
   },
   {
    "ad": "korsan",
-   "tarif": "young pirate captain, black tricorn hat with gold trim, eyepatch, short brown beard, red vest over white shirt, blue trousers, brown boots, cutlass on belt, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
-   "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
+   "hat": "kiyafet",
    "cikti": "varliklar/uretilen/karakterler/korsan_sprite_sheet.png",
-   "ekipman": [
-    "tricorn",
-    "cutlass",
-    "pistol",
-    "sash"
-   ]
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.96,
+     0.78,
+     0.6
+    ],
+    "sac": [
+     0.25,
+     0.15,
+     0.08
+    ],
+    "gomlek": [
+     0.95,
+     0.95,
+     0.9
+    ],
+    "yelek": [
+     0.6,
+     0.15,
+     0.12
+    ],
+    "pantolon": [
+     0.2,
+     0.25,
+     0.45
+    ],
+    "sapka": [
+     0.12,
+     0.1,
+     0.1
+    ],
+    "sapka_tur": "uckose",
+    "alet": "kilic",
+    "sakal": true
+   }
   },
   {
    "ad": "hatice",
-   "tarif": "cheerful tavern keeper woman, red bandana, auburn hair, cream blouse, green apron vest, long red skirt, holding a wooden mug, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
-   "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
+   "hat": "kiyafet",
    "cikti": "varliklar/uretilen/karakterler/hatice_sprite_sheet.png",
-   "ekipman": [
-    "bandana"
-   ]
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.92,
+     0.72,
+     0.55
+    ],
+    "sac": [
+     0.45,
+     0.2,
+     0.08
+    ],
+    "gomlek": [
+     0.95,
+     0.88,
+     0.7
+    ],
+    "yelek": [
+     0.2,
+     0.5,
+     0.3
+    ],
+    "pantolon": [
+     0.55,
+     0.25,
+     0.2
+    ],
+    "sapka": [
+     0.9,
+     0.3,
+     0.3
+    ],
+    "sapka_tur": "bandana",
+    "alet": "kupa",
+    "sakal": false,
+    "etek": true
+   }
   },
   {
    "ad": "riza",
-   "tarif": "old shipwright carpenter, grey hair and beard, brown work shirt, leather apron, holding a hammer, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
-   "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
+   "hat": "kiyafet",
    "cikti": "varliklar/uretilen/karakterler/riza_sprite_sheet.png",
-   "ekipman": [
-    "hammer"
-   ]
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.85,
+     0.62,
+     0.45
+    ],
+    "sac": [
+     0.75,
+     0.75,
+     0.75
+    ],
+    "gomlek": [
+     0.55,
+     0.45,
+     0.3
+    ],
+    "yelek": [
+     0.4,
+     0.28,
+     0.15
+    ],
+    "pantolon": [
+     0.3,
+     0.25,
+     0.2
+    ],
+    "sapka": [
+     0.75,
+     0.75,
+     0.75
+    ],
+    "sapka_tur": "yok",
+    "alet": "cekic",
+    "sakal": true
+   }
   },
   {
    "ad": "kaptan",
-   "tarif": "old harbor captain, white beard, navy blue captain hat and coat with gold buttons, holding a brass spyglass, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
+   "hat": "kiyafet",
+   "cikti": "varliklar/uretilen/karakterler/kaptan_sprite_sheet.png",
    "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/kaptan_sprite_sheet.png"
+   "kiyafet": {
+    "ten": [
+     0.9,
+     0.7,
+     0.55
+    ],
+    "sac": [
+     0.9,
+     0.9,
+     0.88
+    ],
+    "gomlek": [
+     0.95,
+     0.95,
+     0.95
+    ],
+    "yelek": [
+     0.15,
+     0.2,
+     0.45
+    ],
+    "pantolon": [
+     0.15,
+     0.15,
+     0.2
+    ],
+    "sapka": [
+     0.15,
+     0.2,
+     0.45
+    ],
+    "sapka_tur": "kaptan",
+    "alet": "durbun",
+    "sakal": true
+   }
   },
   {
    "ad": "falci",
-   "tarif": "old fortune teller woman, purple robes, golden headscarf, holding a small glowing crystal ball, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
+   "hat": "kiyafet",
+   "cikti": "varliklar/uretilen/karakterler/falci_sprite_sheet.png",
    "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
-   "cikti": "varliklar/uretilen/karakterler/falci_sprite_sheet.png"
+   "kiyafet": {
+    "ten": [
+     0.8,
+     0.6,
+     0.45
+    ],
+    "sac": [
+     0.15,
+     0.1,
+     0.1
+    ],
+    "gomlek": [
+     0.5,
+     0.25,
+     0.6
+    ],
+    "yelek": [
+     0.85,
+     0.7,
+     0.2
+    ],
+    "pantolon": [
+     0.45,
+     0.2,
+     0.5
+    ],
+    "sapka": [
+     0.85,
+     0.7,
+     0.2
+    ],
+    "sapka_tur": "bandana",
+    "alet": "kure",
+    "sakal": false,
+    "etek": true
+   }
   },
   {
    "ad": "selim",
-   "tarif": "friendly merchant man, short black beard, red fez hat, yellow shirt, brown vest, coin pouch on belt, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
-   "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
+   "hat": "kiyafet",
    "cikti": "varliklar/uretilen/karakterler/selim_sprite_sheet.png",
-   "ekipman": [
-    "sash"
-   ]
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.88,
+     0.68,
+     0.5
+    ],
+    "sac": [
+     0.1,
+     0.08,
+     0.05
+    ],
+    "gomlek": [
+     0.95,
+     0.8,
+     0.3
+    ],
+    "yelek": [
+     0.6,
+     0.35,
+     0.15
+    ],
+    "pantolon": [
+     0.35,
+     0.3,
+     0.25
+    ],
+    "sapka": [
+     0.95,
+     0.95,
+     0.9
+    ],
+    "sapka_tur": "fes",
+    "alet": "kese",
+    "sakal": true
+   }
   },
   {
    "ad": "efe",
-   "tarif": "small boy wannabe pirate, messy brown hair, blue shirt, holding a wooden toy sword, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
-   "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
+   "hat": "kiyafet",
    "cikti": "varliklar/uretilen/karakterler/efe_sprite_sheet.png",
-   "ekipman": [
-    "bandana",
-    "cutlass"
-   ]
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.95,
+     0.78,
+     0.62
+    ],
+    "sac": [
+     0.55,
+     0.3,
+     0.1
+    ],
+    "gomlek": [
+     0.4,
+     0.65,
+     0.9
+    ],
+    "yelek": [
+     0.4,
+     0.65,
+     0.9
+    ],
+    "pantolon": [
+     0.6,
+     0.45,
+     0.25
+    ],
+    "sapka": [
+     0.55,
+     0.3,
+     0.1
+    ],
+    "sapka_tur": "yok",
+    "alet": "tahta_kilic",
+    "sakal": false,
+    "cocuk": true
+   }
   },
   {
    "ad": "komutan",
-   "tarif": "fortress commander soldier, steel helmet with red plume, red tabard over grey armor, holding a spear, cute cartoon style, bright saturated colors, thick clean outlines, Puzzle-Pirates-like whimsical look but original design",
-   "tur": "karakter",
-   "stil": "cartoon",
-   "adet": 2,
-   "seed": 61,
-   "hat": "komando",
+   "hat": "kiyafet",
    "cikti": "varliklar/uretilen/karakterler/komutan_sprite_sheet.png",
-   "ekipman": [
-    "helmet",
-    "spear"
-   ]
+   "tur": "karakter",
+   "kiyafet": {
+    "ten": [
+     0.85,
+     0.65,
+     0.5
+    ],
+    "sac": [
+     0.3,
+     0.2,
+     0.1
+    ],
+    "gomlek": [
+     0.7,
+     0.7,
+     0.75
+    ],
+    "yelek": [
+     0.55,
+     0.12,
+     0.12
+    ],
+    "pantolon": [
+     0.25,
+     0.25,
+     0.3
+    ],
+    "sapka": [
+     0.6,
+     0.62,
+     0.68
+    ],
+    "sapka_tur": "migfer",
+    "alet": "mizrak",
+    "sakal": true
+   }
   },
   {
    "ad": "meyhane",
@@ -173,6 +401,47 @@
    "adet": 2,
    "seed": 61,
    "cikti": "varliklar/uretilen/kasaba/kale.png"
+  },
+  {
+   "ad": "dusman",
+   "tur": "karakter",
+   "hat": "kiyafet",
+   "kiyafet": {
+    "ten": [
+     0.9,
+     0.7,
+     0.55
+    ],
+    "sac": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "gomlek": [
+     0.2,
+     0.2,
+     0.22
+    ],
+    "yelek": [
+     0.45,
+     0.1,
+     0.1
+    ],
+    "pantolon": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "sapka": [
+     0.08,
+     0.08,
+     0.08
+    ],
+    "sapka_tur": "uckose",
+    "alet": "kilic",
+    "sakal": true
+   },
+   "cikti": "varliklar/uretilen/karakterler/dusman_sprite_sheet.png"
   }
  ]
 }
