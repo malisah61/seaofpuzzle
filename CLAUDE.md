@@ -9,7 +9,8 @@
 
 ## Görsel yön ve ücretsiz varlıklar
 - Hedef his: Puzzle Pirates gibi renkli, canlı, çizgi film tarzı; puzzle'lar parlak taşlı ve **animasyonlu** (kayan/düşen taşlar, parıltı parçacıkları, "ÇAT! BAM! BUUM!" tarzı çizgi roman patlamaları, ses efektleri). Kullanıcı bunu özellikle istedi.
-- Varlıklar `varliklar/` klasöründe, hepsi **Kenney CC0** (lisans: `varliklar/LISANS.md`). Yükleme `betikler/varlik.gd` ile (`V.doku("gemiler/gemi_05.png")`, `V.karo(70)`, `V.font()`), sesler `betikler/ses.gd` (`ses_cal("eslesme")`).
+- **Sprite Atölye (29 Kasım kararı):** yeni görseller kullanıcının kendi üreticisi Sprite Atölye'den (malisah61/sprite-atolye) sipariş edilir: liste `varliklar/siparis.json`, çıktılar `varliklar/uretilen/`. `V.uretilen(yol)` üretilmiş görseli verir (yoksa null), `V.doku(yol)` aynı yolda üretilmiş görsel varsa onu tercih eder. Görsel yoksa oyun eski çizime/Kenney'e düşer. Atölyenin `modal/` klasörüne dokunulmaz.
+- Temel varlıklar `varliklar/` klasöründe, **Kenney CC0** (lisans: `varliklar/LISANS.md`). Yükleme `betikler/varlik.gd` ile (`V.doku("gemiler/gemi_05.png")`, `V.karo(70)`, `V.font()`), sesler `betikler/ses.gd` (`ses_cal("eslesme")`).
 - Yeni varlık gerekirse önce Kenney aynasına bak: `git clone --depth 1 https://github.com/ETdoFresh/kenney.nl` (opengameart/kenney.nl bu ortamdan erişilemez, github.com erişilebilir). Orada Pirate Pack, Pirate Kit (3D), Puzzle Pack 1-2, Particle/Smoke, UI Pack, Fonts, Impact/Interface/RPG sesleri, Music Jingles, Toon Characters, Modular Characters ve daha fazlası var. Sadece gereken dosyaları kopyala, depoyu şişirme; LISANS.md'yi güncelle.
 - Sadece CC0 (veya açıkça serbest) varlık kullan; Puzzle Pirates/Seafight görselleri asla kullanılmaz.
 - Gemi sprite'ları: `gemi_NN.png`, renk r (0 beyaz,1 siyah,2 kırmızı,3 yeşil,4 mavi,5 sarı) → sağlam r+1, hasarlı r+7, ağır hasarlı r+13, batık r+19. Pruva aşağı bakar (-90° döndür).
