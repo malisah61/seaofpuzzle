@@ -1,8 +1,8 @@
 # Sea of Puzzle
 
-Puzzle Pirates ile Seafight karışımı, açık dünya, online mobil deniz oyunu. Godot 4.3 + GDScript ile yapılıyor; online kısım ileride Nakama sunucusuyla gelecek.
+Korsan temalı deniz fethi ve taktik RPG: Commandos 2 tarzı uzman mürettebat + Puzzle Pirates denizciliği + Candy Crush tarzı **eş zamanlı Match-3 savaş**. Godot 4.3 + GDScript ile yapılıyor; online kısım ileride Nakama sunucusuyla gelecek.
 
-**Tasarım belgesi:** https://claude.ai/artifact/KiGH3z44ZyqLpqGHgjucn1
+**Tasarım:** [`TASARIM.md`](TASARIM.md) (yeni yön, 29 Kasım 2026) · eski belge: https://claude.ai/artifact/KiGH3z44ZyqLpqGHgjucn1
 
 ## Telefona kurmak
 Her `main` güncellemesinde GitHub Actions APK'yı derler. **Releases → "Sea of Puzzle (son sürüm)"** sayfasındaki `SeaOfPuzzle.apk` dosyasına dokunup kur.
@@ -21,19 +21,18 @@ Her `main` güncellemesinde GitHub Actions APK'yı derler. **Releases → "Sea o
 - **Konuş:** NPC'ye yaklaş → **Konuş**. Seçimlerin dostluğu değiştirir (küs → can dostu); dostlar indirim yapar, küsler terslenir. Önemli replikler Türkçe seslendirildi.
 - **İki mini oyun:** Meyhaneci Hatice ile **Taş Eşleştirme** (Candy Crush tarzı), Rıza Usta için **Kereste İstifi** (tetris) → gemin bedava onarılır.
 - **Görev:** Kaptan Tuzsakal'ın "Kara Martı'yı batır" görevi.
-- **Korsan yaklaşınca** konuşma açılır: kılıçla (eşleştirme), toplarla (savaş tahtası) ya da kaç!
+- **Korsan yaklaşınca** konuşma açılır: Bordala (mürettebatla), Kaptan düellosu ya da kaç!
 - Oyun kendini kaydeder.
 
-## Deniz savaşı (2. aşama)
-- Denizde **korsanlar** dolaşır; seni görünce "!" ile kovalar, yaklaşınca savaş başlar.
-- 16x16 tahtada her tur **20 saniye**: 4 adım planla. Sol/İleri/Sağ = Yelken'den gelen hareket jetonu; adım kutusunun kenarına dokun = o bordadan ateş (Top'tan gelen gülle).
-- Rüzgar okları iter, girdaplar döndürür, kayalar gövdeye vurur. Gövden senin canın: savaşta Tamir ve Pompa'yı ihmal etme!
-- **Kanca:** rakibe bitişikken Kanca'ya dokun ve dövüşünü seç. Kazanırsan korsan teslim olur (ganimet x1.5).
-  - **Kılıç Düellosu:** ikili taşlar düşer; YILDIZ taş değdiği aynı renk taşları kırar, kombolar rakibe engel taşı yağdırır.
-  - **Bordalama Baskını:** 8x8 eşleştirme. 4'lü → çizgili, L/T → bomba, 2x2 → martı, 5'li → küre. Denizde aldığın gövde hasarı tahtaya enkaz olarak gelir; düşman zincir, zırh plakası ve geri sayımlı bomba koyar. Tayfa göstergesi dolunca Salvo!
-- **Ganimet paylaşımı:** zaferde %25 bakım payı gemi onarımına gider; görev raporu denizcilik ve dövüş derecesi verir.
-- **Kaçış:** tahtanın kenarından dışarı sür, savaştan kaç.
-- **Deniz canavarları:** Derin Yılanı ve Dev Ahtapot denizde dolaşır, yanına gelince ısırır. Top'ta **Harpun** doldur: canavara 4 kat işler.
+## Savaş: eş zamanlı Match-3 (tek savaş mekaniği)
+- Solda senin, sağda düşman kaptanın 8x8 tahtası. **Sıra yok:** ikiniz aynı anda oynarsınız. Taşı kaydır ya da iki taşa sırayla dokun.
+- **Kırmızı** hasar + zırh kırma · **Mavi** kalkan, 4+ mavi rakibi yavaşlatır · **Yeşil** can, bayılanı kaldırır, zehri siler · **Sarı** mürettebat enerjisi + kritik · **Mor** rakip tahtada taş kilitler, 6+ mor mürekkep sisi.
+- **Özel taşlar:** 4'lü → Çizgili Taş (satır/sütun), L/T → Barut Fıçısı (3x3), 5'li → Lanetli Pusula (takas ettiğin rengin tamamı).
+- **Mürettebat** (Topçu, Dümenci, Cerrah, Casus, Kılıç Ustası): güçleri hasarı ve kalkanı çarpar, enerjileri dolunca kendiliğinden yetenek kullanır. Büyük kombolar ön safa da vurur; bayılan 22 sn içinde yeşille kaldırılmazsa ölür (cerrah varken ölmez).
+- **Bordala** (kadroyla) ya da **Kaptan düellosu** (yalnız kaptanlar). Canavarlar kadrosuzdur ama ısırıkları zehirler.
+- **Rehin:** zaferde bayılan ya da teslim olan düşmanlar (kaptan bile) ambara alınır. Sonraki savaşta **Rehini Göster**: düşman morali ve hızı düşer. Morali kırılan tayfa teslim olur.
+- Kolay mod: düşman dakikada ~14 hamle yapar. Top istasyonunda doldurduğun gülleler savaşa enerji olarak gelir.
+- Eski 16x16 savaş tahtası, Kılıç Düellosu ve Bordalama Baskını savaştan çıkarıldı (baskın tahtası meyhanede dostane oyun olarak duruyor).
 
 ## Görseller
 Tüm görseller, font ve sesler Kenney'nin ücretsiz CC0 paketlerinden (bkz. `varliklar/LISANS.md`). Teşekkürler, [Kenney.nl](https://www.kenney.nl)!

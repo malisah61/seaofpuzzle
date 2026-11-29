@@ -1,0 +1,33 @@
+{
+ "_sema": "Mürettebat NPC: id, ad, sinif (topcu|dumenci|cerrah|casus|kilic_ustasi|tayfa|kaptan), saldiri, savunma, hiz, sadakat (0-100), can_max, can, durum (saglam|yarali|baygin|olu|esir), gorunus (Sprite Atölye sayfa kimliği), palet (karakter.gd PALETLER, sayfa yoksa), ton (0-1 renk tonu kayması). Formüller: TASARIM.md 4.1",
+ "siniflar": {
+  "topcu": {"ad": "Topçu", "renk": "kirmizi", "pasif": "Top salvosu", "aciklama": "Kırmızı+Sarı aynı kademede alan hasarı +%25; enerji dolunca 14×A hasar"},
+  "dumenci": {"ad": "Dümenci", "renk": "mavi", "pasif": "Dümen kırma", "aciklama": "Mavi ile %15 kaçınma; rakip özel taş kurarken uyarır; enerji dolunca kalkan +18×D"},
+  "cerrah": {"ad": "Cerrah", "renk": "yesil", "pasif": "Pansuman", "aciklama": "Yeşil +%50; baygınların ölüm sayacı durur; enerji dolunca kaptan +16×C ve bir baygını kaldırır"},
+  "casus": {"ad": "Casus", "renk": "mor", "pasif": "Sabotaj", "aciklama": "Mor yükü +1; rehin şansı +%25; enerji dolunca rakipte 3 taş kilitler"},
+  "kilic_ustasi": {"ad": "Kılıç Ustası", "renk": "kirmizi", "pasif": "Kılıç hamlesi", "aciklama": "Kaptana gelen hasarın %35'ini üstüne çeker; enerji dolunca 10×A hasar"},
+  "tayfa": {"ad": "Tayfa", "renk": "sari", "pasif": "Bağırış", "aciklama": "Enerji dolunca kaptana +6 kalkan"},
+  "kaptan": {"ad": "Kaptan", "renk": "", "pasif": "", "aciklama": "Kaptanın canı savaşın canıdır"}
+ },
+ "oyuncu_kaptan": {"id": "kaptan", "ad": "Kaptan", "sinif": "kaptan", "saldiri": 10, "savunma": 8, "hiz": 10, "sadakat": 100, "can_max": 240, "can": 240, "durum": "saglam", "gorunus": "m3_kaptan", "palet": "korsan", "ton": 0.0, "ekipman": {"saldiri": 0.1, "savunma": 0.05, "ad": "Paslı Pala"}},
+ "oyuncu_kadro": [
+  {"id": "bora", "ad": "Bora", "sinif": "topcu", "saldiri": 14, "savunma": 6, "hiz": 8, "sadakat": 70, "can_max": 60, "can": 60, "durum": "saglam", "gorunus": "m3_topcu", "palet": "topcu", "ton": 0.0},
+  {"id": "deniz", "ad": "Deniz", "sinif": "dumenci", "saldiri": 7, "savunma": 12, "hiz": 12, "sadakat": 80, "can_max": 55, "can": 55, "durum": "saglam", "gorunus": "m3_dumenci", "palet": "dumenci", "ton": 0.0},
+  {"id": "lokman", "ad": "Lokman", "sinif": "cerrah", "saldiri": 4, "savunma": 9, "hiz": 9, "sadakat": 85, "can_max": 50, "can": 50, "durum": "saglam", "gorunus": "m3_cerrah", "palet": "cerrah", "ton": 0.0},
+  {"id": "golge", "ad": "Gölge", "sinif": "casus", "saldiri": 9, "savunma": 5, "hiz": 15, "sadakat": 60, "can_max": 45, "can": 45, "durum": "saglam", "gorunus": "m3_casus", "palet": "casus", "ton": 0.0},
+  {"id": "tunc", "ad": "Tunç", "sinif": "kilic_ustasi", "saldiri": 12, "savunma": 14, "hiz": 6, "sadakat": 75, "can_max": 80, "can": 80, "durum": "saglam", "gorunus": "m3_kilic_ustasi", "palet": "kilic_ustasi", "ton": 0.0}
+ ],
+ "dusman_sablonlari": {
+  "_aciklama": "Düşman kadrosu korsanın gücüne (1-3) göre bu şablonlardan kurulur; adlar ADLAR'dan, ton rastgele",
+  "kaptan": {"sinif": "kaptan", "saldiri": 9, "savunma": 7, "hiz": 9, "sadakat": 100, "can_max": 200, "gorunus": "m3_dusman_kaptan", "palet": "dusman"},
+  "kadro": [
+   {"sinif": "topcu", "saldiri": 11, "savunma": 5, "hiz": 7, "sadakat": 60, "can_max": 45, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"},
+   {"sinif": "kilic_ustasi", "saldiri": 10, "savunma": 11, "hiz": 6, "sadakat": 60, "can_max": 60, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"},
+   {"sinif": "casus", "saldiri": 8, "savunma": 4, "hiz": 13, "sadakat": 55, "can_max": 40, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"},
+   {"sinif": "tayfa", "saldiri": 7, "savunma": 6, "hiz": 8, "sadakat": 50, "can_max": 40, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"},
+   {"sinif": "cerrah", "saldiri": 3, "savunma": 7, "hiz": 8, "sadakat": 60, "can_max": 40, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"}
+  ],
+  "adlar": ["Sami", "Kel Hasan", "Topal Rüstem", "Çengel", "Cevdet", "Kara Yusuf", "Sinsi Nuri", "Mızrak Ali", "Pire", "Kör Necmi", "Barut Recep", "Tilki"],
+  "canavar": {"sinif": "kaptan", "saldiri": 12, "savunma": 6, "hiz": 8, "sadakat": 100, "can_max": 240, "gorunus": "", "palet": ""}
+ }
+}

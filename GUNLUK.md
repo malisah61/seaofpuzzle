@@ -91,3 +91,28 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 **Sprite Atölye:** `varliklar/siparis.json`'a 14 yeni sipariş eklendi (korsan + 7 NPC "komando" hattıyla 8 yön × animasyon, 6 bina). Bu oturumdan atölye reposunda iş akışı tetiklenemedi (oturumun GitHub izni sadece bu repoda); sipariş çalıştırılınca gelen dosyaları oyun otomatik kullanır (`varliklar/uretilen/karakterler/<id>_sprite_sheet.png/.json`, `varliklar/uretilen/kasaba/<ad>.png`).
 
 **Test:** `--deneme` karaya çıkma, yürüme, konuşma etkileri (altın/dostluk), taş eşleştirme, kereste istifi, kaptan görevi → karşılaşma → baskın → ödül akışını oynatır. `--onizleme` 5 yeni görüntü: `16_kasaba`, `17_diyalog`, `18_tas_esleme`, `19_kereste_istifi`, `20_karsilasma`.
+
+## 2026-11-29 (gece) — YENİ YÖN, Aşama A: eş zamanlı Match-3 savaş (kullanıcı kararı)
+**Yön:** Commandos 2 + Puzzle Pirates + Candy Crush → korsan temalı deniz fethi ve taktik RPG. Tasarım sütunları, formüller, veri şemaları ve A–F yol haritası `TASARIM.md`'de. **Tüm savaşlar artık yalnızca eş zamanlı Match-3 ile.**
+
+**Yeni modüller**
+- `betikler/savas/match3_motoru.gd` (Match3Engine): 8x8, 5 renk, takas, eşleşme grupları, 4'lü → Çizgili Taş, L/T → Barut Fıçısı, 5'li → Lanetli Pusula (pusula+pusula tüm tahta), zincirleme özel taşlar, kademe, yerçekimi/doldurma, 112 takaslık hamle taraması, karıştırma, sabotaj kilidi.
+- `betikler/durum/rpg.gd` (State/RPG): güç çarpanları A/D/C/H (saldırı·savunma·sadakat, yaralı ×0,6), hasar/kalkan/iyileşme/enerji formülleri, baygın → ölüm sayacı (kolay 22 sn; cerrah durdurur; alan hasarı öldürür), savaş sonu tedavi, rehin şansı ve kaydı, moral, APM.
+- `betikler/savas/savas_yoneticisi.gd` (BattleController): solda oyuncu, sağda düşman kaptanı aynı anda oynar. Kırmızı hasar + zırh kırma, Mavi kalkan + 4'lüde rakibi yavaşlatma, Yeşil can + baygın kaldırma + zehir silme, Sarı enerji + kritik, Mor kilit + 6'lıda mürekkep sisi. Büyük vuruşlar ön safa alan hasarı; Kılıç Ustası kaptan hasarının %35'ini çeker; Dümenci %15 kaçınma ve "Gözcü" uyarısı; sınıf pasifleri (Top salvosu, Dümen kırma, Pansuman, Sabotaj, Kılıç hamlesi). Düşman morali (baygın −15, ölü −20) 15'in altına inerse teslim. Zafer kartında ganimet, rehin alınanlar (kaptan dahil), ölenler. "Rehini Göster" kozu (moral −15/−30, APM ×0,85), "Kaç".
+- `betikler/savas/murettebat_ai.gd` (CrewAI): düşman gerçekten tüm takasları dener, 5'li > L/T > 4'lü > özel taş yakalama; duruma göre renk ister; kolay modda %25 ikinci en iyi hamle ve ~14 hamle/dk.
+- `betikler/ses_yoneticisi.gd` (AudioManager): dosya varsa dosya, yoksa 14 prosedürel ses (taş kırılma perdesi kademeyle yükselir, kılıç şakırtısı, top gürlemesi, tahta parçalanması, kalkan darbesi, iksir, enerji, sabotaj, bayılma/rehin uyarısı, zafer/yenilgi, pusula); uyarlanabilir müzik: deniz melodisi ↔ savaş davul+yaylı, 1,2 sn crossfade.
+- `betikler/harita/cizim.gd` (Map/Renderer): her renge ayrı şekil + ikon (kılıç, kalkan, artı, şimşek, kurukafa — renk körü dostu), çizgili/fıçı/pusula/kilit çizimi; izometrik yardımcılar (aşama C/E için).
+- Veri şemaları: `veri/gemiler.json`, `murettebat.json` (sınıflar, oyuncu kadrosu: Bora/Deniz/Lokman/Gölge/Tunç, düşman şablonları), `limanlar.json`, `rehin.json`.
+
+**Savaş akışı:** korsan karşılaşması → "Bordala! (mürettebatla)" / "Kaptanını düelloya çağır! (birebir)" / "Kaç". Canavarlar kadrosuz, ısırıkları zehirler. Eski 16x16 tahta ve Kılıç Düellosu savaştan çıktı (dosyalar arşiv); baskın tahtası meyhanede dostane oyun olarak kaldı.
+
+**İyileştirilen mevcut özellikler**
+1. `karakter.gd`: sprite sayfasında istenen animasyon (attack/hit/death/cheer; tek seferlikler son karede kalır), palet adıyla çizim ve çalışma anında renk tonu kayması (aynı paletten farklı korsanlar); 6 yeni sınıf paleti.
+2. Ses: hibrit yönetici + müzik; Top istasyonunun gülleleri artık savaşa mürettebat enerjisi olarak taşınıyor.
+3. Kayıt ve dinlenme: kadro, rehineler ve moral kayda yazılıyor; kaptan denizde, yaralılar limanda iyileşiyor.
+
+**Sprite Atölye:** chibi hattıyla 8 mürettebat sayfası geldi (Kaptan, Topçu, Dümenci, Cerrah, Casus, Kılıç Ustası, Düşman Kaptanı, iskelet düşman tayfa; KayKit CC0) → telefon belleği için 64 px kareye küçültülüp `varliklar/uretilen/karakterler/m3_*` olarak kondu. Lanetli Pusula ikonu, yeni Derin Yılanı (tek başlı, sağa çevrildi) ve Dev Ahtapot (denizyıldızı ayıklandı) oyunda. Taş seti farklı tarzlarda geldiği için kullanılmadı; tek tarzda yeniden sipariş edildi (Kenney taş + kod ikonu duruyor).
+
+**Test:** `--deneme` 26 Match-3 birim denemesi (eşleşme, 4'lü/L/5'li, düşme/doldurma, pusula, karıştırma, kilit, AI en iyi hamle ve 5'li önceliği, A/D formülü, kademe, baygın→ölüm, cerrah, alan hasarı, rehin, APM, veri) + bot vs AI bordalama, düello, koz, kaçış, canavar ve görevli karşılaşma savaşları. `--onizleme`: 7_match3_savas, 8_ozel_taslar, 9_kombo, 10_zafer_rehin, 12_canavar_savas, 13_kaptan_duellosu.
+
+**Sıradaki (Aşama B):** kadro seçimi ekranı ve ekipman (düello ayrışması), sınıf yeteneklerinin elle tetiklenmesi, AI'nin rakip tahtayı okuması.

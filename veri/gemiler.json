@@ -1,0 +1,10 @@
+{
+ "_sema": "Gemi: id, ad, sinif (slup|brik|firkateyn|kale), govde_max, top_sayisi, ambar (rehin kapasitesi), kadro_kapasitesi (savaşa alınan en çok mürettebat), hiz (çarpan), zirh (gelen hasardan düşen düz puan), fiyat (altın), gorunus (varliklar/ altında doku)",
+ "oyuncu_baslangic": "sloop",
+ "gemiler": [
+  {"id": "sloop", "ad": "Martı Kanadı", "sinif": "slup", "govde_max": 100, "top_sayisi": 6, "ambar": 4, "kadro_kapasitesi": 5, "hiz": 1.0, "zirh": 0, "fiyat": 0, "gorunus": "gemiler/gemi_05.png"},
+  {"id": "brik", "ad": "Fırtına Kuşu", "sinif": "brik", "govde_max": 140, "top_sayisi": 10, "ambar": 6, "kadro_kapasitesi": 6, "hiz": 0.95, "zirh": 1, "fiyat": 900, "gorunus": "gemiler/gemi_03.png"},
+  {"id": "firkateyn", "ad": "Demir Yele", "sinif": "firkateyn", "govde_max": 200, "top_sayisi": 18, "ambar": 10, "kadro_kapasitesi": 8, "hiz": 0.85, "zirh": 2, "fiyat": 2600, "gorunus": "gemiler/gemi_06.png"},
+  {"id": "korsan_slup", "ad": "Korsan Slubu", "sinif": "slup", "govde_max": 90, "top_sayisi": 6, "ambar": 3, "kadro_kapasitesi": 3, "hiz": 1.05, "zirh": 0, "fiyat": 0, "gorunus": "gemiler/gemi_02.png"}
+ ]
+}

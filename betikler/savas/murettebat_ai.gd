@@ -1,0 +1,61 @@
+extends RefCounted
+## MÜRETTEBAT AI (CrewAI) — düşman kaptanın hamle seçimi ve hamle hızı.
+## Rastgele vurmaz: kendi tahtasındaki 112 komşu takasın hepsini motorla dener (Match3 motoru.olasi_hamleler),
+## 5'li > L/T > 4'lü > özel taş yakalayan hamleleri öne alır, duruma göre renk ister (TASARIM.md 4.5).
+## Hamle hızı mürettebat gücünden gelen APM'dir (rpg.apm); kolay modda düşük.
+
+const Motor := preload("res://betikler/savas/match3_motoru.gd")
+
+
+## durum: {can_oran, kalkan, rakip_kalkan, casus, kolay}. gizli: mürekkep sisinin örttüğü hücreler.
+## Dönüş: seçilen hamle {a, b, puan, renk, buyuk, tur} ya da {} (hamle yok).
+static func hamle_sec(motor: RefCounted, durum: Dictionary, rng: RandomNumberGenerator, gizli := {}) -> Dictionary:
+	var liste: Array = motor.olasi_hamleler(gizli)
+	if liste.is_empty() and not gizli.is_empty():
+		liste = motor.olasi_hamleler()   # sis her şeyi örttüyse el yordamıyla
+	if liste.is_empty():
+		return {}
+	for h in liste:
+		h.skor = float(h.puan) + renk_istegi(int(h.renk), durum) + rng.randf() * 0.5
+	liste.sort_custom(func(x, y): return x.skor > y.skor)
+	if durum.get("kolay", true) and liste.size() > 1 and rng.randf() < 0.25:
+		return liste[1]
+	return liste[0]
+
+
+static func renk_istegi(r: int, durum: Dictionary) -> float:
+	var b := 0.0
+	match r:
+		Motor.YESIL:
+			if float(durum.get("can_oran", 1.0)) < 0.5:
+				b += 3.0
+		Motor.MAVI:
+			if float(durum.get("kalkan", 0.0)) < 5.0:
+				b += 2.0
+		Motor.KIRMIZI:
+			if float(durum.get("rakip_kalkan", 0.0)) < 5.0:
+				b += 2.0
+		Motor.MOR:
+			if durum.get("casus", false):
+				b += 1.0
+	return b
+
+
+## Bir sonraki hamleye kadar bekleme (sn): 60/APM, kolay modda ±%30 oynama; yavaşlama ve sis uzatır.
+static func bekleme(apm: float, rng: RandomNumberGenerator, yavas := false, sisli := false, kolay := true) -> float:
+	var t := 60.0 / maxf(apm, 1.0)
+	if kolay:
+		t *= rng.randf_range(0.7, 1.3)
+	if yavas:
+		t *= 1.6
+	if sisli:
+		t *= 1.35
+	return t
+
+
+## Gözcü (Dümenci) uyarısı: rakip şu an özel taş (4'lü, L/T, 5'li) kurabilir mi?
+static func ozel_tehdit(motor: RefCounted) -> bool:
+	for h in motor.olasi_hamleler():
+		if h.buyuk:
+			return true
+	return false

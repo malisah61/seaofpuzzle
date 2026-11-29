@@ -1,0 +1,8 @@
+{
+ "_sema": "Liman: id (kasabalar.json ile aynı), ad, sahip (oyuncu|tarafsiz|korsan|kale), vergi (oyun günü başına altın, sahibi oyuncuysa), tamir_fiyat (gövde puanı başına altın), alim (kiralanabilir sınıflar), garnizon {guc 1-3, kadro şablonu}, hakimiyet_yaricap (px), fidye_carpani (rehin fidye değeri çarpanı). Aşama C'de kullanılacak.",
+ "limanlar": [
+  {"id": "baslangic", "ad": "Başlangıç Limanı", "sahip": "oyuncu", "vergi": 10, "tamir_fiyat": 0, "alim": ["tayfa", "topcu"], "garnizon": {"guc": 1, "kadro": "tayfa"}, "hakimiyet_yaricap": 800, "fidye_carpani": 0.8},
+  {"id": "mercan", "ad": "Mercan Kasabası", "sahip": "tarafsiz", "vergi": 25, "tamir_fiyat": 1, "alim": ["topcu", "cerrah", "dumenci"], "garnizon": {"guc": 2, "kadro": "tayfa"}, "hakimiyet_yaricap": 900, "fidye_carpani": 1.0},
+  {"id": "firtina", "ad": "Fırtına Kalesi", "sahip": "kale", "vergi": 45, "tamir_fiyat": 2, "alim": ["kilic_ustasi", "casus"], "garnizon": {"guc": 3, "kadro": "kilic_ustasi"}, "hakimiyet_yaricap": 1100, "fidye_carpani": 1.4}
+ ]
+}

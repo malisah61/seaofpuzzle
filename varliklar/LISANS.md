@@ -22,3 +22,7 @@ Oyun bir görselin üretilmiş sürümü varsa onu, yoksa Kenney görselini ya d
 
 ## Konuşma sesleri (varliklar/ses/konusma/)
 NPC replikleri bu proje için **Speko** (kullanıcının hesabı) üzerinden Cartesia Türkçe sesleriyle (Aylin, Emre, Aykut, Azra) üretildi; oyuna özgüdür.
+
+## KayKit karakterleri (Sprite Atölye chibi hattı)
+`varliklar/uretilen/karakterler/m3_*` sprite sayfaları Sprite Atölye'nin chibi hattıyla **KayKit Adventurers / Skeletons**
+(Kay Lousberg, CC0 1.0) 3D karakterlerinden giydirilip boyanarak render edildi. CC0: ticari kullanım serbest, isim zorunlu değil.

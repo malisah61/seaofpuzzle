@@ -4,6 +4,8 @@ extends Node2D
 ## Kasaba adalarında gemiden inilir: korsan joystick'le yürür, NPC'lerle konuşur (dallanan diyalog, dostluk, görevler),
 ## eşleştirme (Candy Crush tarzı) ve tetris mini oyunları oynanır. Korsanla karşılaşınca konuşma penceresinden
 ## dövüş türü seçilir. Durum user://kayit.json'a kaydedilir.
+## TÜM SAVAŞLAR eş zamanlı Match-3 dövüşüyle yapılır (betikler/savas/savas_yoneticisi.gd, TASARIM.md):
+## karşılaşmada "Bordala" (kaptan + mürettebat) ya da "Kaptan düellosu" seçilir.
 ## Komut satırı: -- --onizleme=klasor  (ekran görüntüsü alır)  |  -- --deneme  (kısa çalışma testi)
 
 const DUNYA := Vector2(10000, 7500)
@@ -17,11 +19,14 @@ const SisBetik := preload("res://betikler/sis.gd")
 const HazineBetik := preload("res://betikler/hazineler.gd")
 const GemiBetik := preload("res://betikler/gemi.gd")
 const ArayuzBetik := preload("res://betikler/arayuz.gd")
-const SesBetik := preload("res://betikler/ses.gd")
+const SesBetik := preload("res://betikler/ses_yoneticisi.gd")
 const KorsanBetik := preload("res://betikler/korsanlar.gd")
-const SavasBetik := preload("res://betikler/savas.gd")
+const SavasBetik := preload("res://betikler/savas/savas_yoneticisi.gd")
+const Rpg := preload("res://betikler/durum/rpg.gd")
+const Motor := preload("res://betikler/savas/match3_motoru.gd")
+const AI := preload("res://betikler/savas/murettebat_ai.gd")
+const Match3Deneme := preload("res://betikler/savas/match3_deneme.gd")
 const CanavarBetik := preload("res://betikler/canavarlar.gd")
-const DuelloBetik := preload("res://betikler/puzzle/duello.gd")
 const BaskinBetik := preload("res://betikler/puzzle/baskin.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
@@ -48,12 +53,11 @@ var savasta := false
 var _savas_korsan: Dictionary = {}
 var son_savas_sonucu := ""
 var canavarlar: Node2D
-var duello: Control              # rampa düellosu paneli (savaşta kanca tutunca)
-var son_duello_sonucu := 0.0
+var son_savas_raporu := {}
 # Kara, kasaba ve konuşma (çekirdek durum)
 var kasabalar: Array = []
 var diyalog: CanvasLayer
-var durum := {"dostluk": {}, "gorev": {}}
+var durum := {"dostluk": {}, "gorev": {}, "murettebat": {}, "rehineler": [], "moral": 70.0}
 var karada := false
 var korsan_kara := {"p": Vector2.ZERO, "yon": Vector2.DOWN, "adim": 0.0, "yuruyor": false}
 var aktif_kasaba: Node2D
@@ -143,6 +147,7 @@ func _ready() -> void:
 
 	deniz.kesfet(gemi.position)
 	sis.queue_redraw()
+	murettebat_hazirla()
 	arayuz.bildir("Joystick ile yelken aç! Kasabaya yanaşınca karaya çık.")
 
 	var argumanlar := OS.get_cmdline_user_args()
@@ -151,6 +156,7 @@ func _ready() -> void:
 			test_modu = true
 	if not test_modu:
 		kayit_yukle()
+		ses.muzik("deniz")
 	for a in argumanlar:
 		if a.begins_with("--onizleme="):
 			_onizleme(a.trim_prefix("--onizleme="))
@@ -159,12 +165,12 @@ func _ready() -> void:
 
 
 func panel_genisligi() -> float:
-	return 560.0 if acik_istasyon != "" or duello != null or baskin != null else 0.0
+	return 560.0 if acik_istasyon != "" or baskin != null else 0.0
 
 
 func istasyon_ac(ad: String) -> void:
-	if duello != null or baskin != null:
-		return   # düello sürerken istasyon değiştirilemez
+	if savasta or baskin != null:
+		return   # savaş ya da taş oyunu sürerken istasyon değiştirilemez
 	if acik_istasyon == ad:
 		istasyon_kapat()
 		return
@@ -205,98 +211,105 @@ func _katki(tur: String, miktar: float) -> void:
 		"duello":
 			if baskin != null:
 				_baskin_bitti(miktar > 0.0)
-			else:
-				duello_bitti(miktar > 0.0)
 		"tetris_gorev":
 			if _mini_oyun.get("tur", "") == "tetris":
 				_mini_oyun_bitti(true)
 
 
-# --- Savaş (2. aşama) -------------------------------------------------------
+# --- Savaş: eş zamanlı Match-3 dövüş (tek savaş mekaniği) ---------------------------
 
-func savas_baslat(k: Dictionary, tohum := -1) -> void:
+## Oyuncunun kalıcı kaptanı ve kadrosu (durum.murettebat); yoksa veri/murettebat.json'dan.
+func murettebat_hazirla() -> void:
+	if not durum.murettebat.has("kaptan"):
+		durum.murettebat = {"kaptan": Rpg.yeni_kaptan(), "kadro": Rpg.yeni_kadro()}
+
+
+func kaptan() -> Dictionary:
+	return durum.murettebat.kaptan
+
+
+func kadro() -> Array:
+	return durum.murettebat.kadro
+
+
+## k: korsan ya da canavar. mod: "bordalama" (kaptan + kadro) | "duello" (yalnız kaptanlar).
+func savas_baslat(k: Dictionary, tohum := -1, mod := "bordalama") -> void:
 	if savasta or baskin != null:
 		return
 	if diyalog.acik:
 		diyalog.kapat()
+	istasyon_kapat()
+	murettebat_hazirla()
 	savasta = true
 	_savas_korsan = k
 	gemi.hareketli = false
+	gemi.joy = Vector2.ZERO
 	korsanlar.etkin = false
 	canavarlar.etkin = false
 	ses.cal("carpma", -2.0)
+	ses.muzik("savas")
+	# Top istasyonunun gülleleri savaşa mürettebat enerjisi olarak taşınır
+	var gulle := 0
+	for m in gemi.mermi:
+		gulle += int(gemi.mermi[m])
+		gemi.mermi[m] = 0
 	savas = SavasBetik.new()
+	savas.test_modu = test_modu
 	arayuz.add_child(savas)
-	arayuz.move_child(savas, 0)   # puzzle panelleri savaş tahtasının üstünde kalsın
 	arayuz.savas_modu(true)
-	savas.baslat(gemi, k, tohum)
+	savas.kur(self, k, kaptan(), kadro(), mod, tohum, minf(60.0, gulle * 8.0))
 	savas.bitti.connect(savas_bitti)
-	savas.istasyon_istendi.connect(istasyon_ac)
-	savas.duello_istendi.connect(duello_baslat)
-	istasyon_ac("top" if gemi.hareket >= 3 else "yelken")
 
 
-## Kanca tuttu: sağ panelde rampa dövüşü açılır, savaş tahtası bekler.
-## dovus: "blok" = Kılıç Düellosu (düşen bloklar), "baskin" = Bordalama Baskını (8x8 eşleştirme).
-func duello_baslat(ad: String, guc: int, dovus := "blok", tohum := -1) -> void:
-	if duello != null:
-		return
-	istasyon_kapat()
-	duello = BaskinBetik.new() if dovus == "baskin" else DuelloBetik.new()
-	duello.gemi = gemi
-	duello.kur(ad, guc, tohum)
-	duello.katki.connect(_katki)
-	duello.kapat_istendi.connect(func(): duello.teslim())
-	arayuz.add_child(duello)
-	acik_istasyon = ""
-
-
-func duello_bitti(kazandi: bool) -> void:
-	son_duello_sonucu = 1.0 if kazandi else -1.0
-	var rapor := {}
-	if duello != null:
-		rapor = duello.rapor()
-		duello.queue_free()
-		duello = null
-	if savas != null:
-		savas.duello_bitti(kazandi, rapor)
-
-
-func savas_bitti(sonuc: String, ganimet: int) -> void:
+func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 	if not savasta:
 		return
 	savasta = false
 	son_savas_sonucu = sonuc
-	savas.queue_free()
-	savas = null
+	son_savas_raporu = rapor
+	if savas != null:
+		savas.queue_free()
+		savas = null
 	arayuz.savas_modu(false)
+	ses.muzik("deniz")
 	korsanlar.etkin = true
 	canavarlar.etkin = true
-	if duello != null:
-		duello.queue_free()
-		duello = null
-	istasyon_kapat()
 	var canavar_mi: bool = _savas_korsan.get("canavar", false)
+	var olen: Array = rapor.get("olenler", [])
+	durum.moral = clampf(float(durum.moral) + Rpg.moral_degisimi(sonuc == "zafer", olen.size()), 0.0, 100.0)
+	for h in rapor.get("rehineler", []):
+		durum.rehineler.append(h)
 	if sonuc == "zafer":
-		altin += ganimet
+		var brut := int(rapor.get("ganimet", 0))
+		var bakim := int(round(brut * 0.25))   # bakım payı gövde onarımına
+		altin += brut - bakim
+		gemi.govde = minf(100.0, gemi.govde + bakim * 0.2)
+		var ek := ""
+		if not (rapor.get("rehineler", []) as Array).is_empty():
+			ek = ", %d rehin ambarda" % (rapor.rehineler as Array).size()
 		if canavar_mi:
 			canavarlar.avla(_savas_korsan)
-			arayuz.bildir("Canavar avlandı! +" + str(ganimet) + " altın")
+			arayuz.bildir("Canavar avlandı! +%d altın" % (brut - bakim))
 		else:
 			korsanlar.batir(_savas_korsan)
 			_kara_marti_kontrol(_savas_korsan, true)
-			arayuz.bildir("Zafer! Korsan battı, +" + str(ganimet) + " altın")
+			arayuz.bildir("Zafer! +%d altın%s" % [brut - bakim, ek])
 		ses.cal("altin")
 	elif sonuc == "kacis":
 		_savas_korsan.bekleme = 30.0
-		# Kaçan gemi rakipten uzaklaşmış olarak denize döner
 		var uzak: Vector2 = (gemi.position - _savas_korsan.p).normalized()
 		if uzak == Vector2.ZERO:
 			uzak = Vector2.RIGHT
 		gemi.position += uzak * 220.0
+		gemi.govde = maxf(5.0, gemi.govde - 5.0)
 		arayuz.bildir("Kaçtın! " + str(_savas_korsan.ad) + " geride kaldı")
 	else:
 		_savas_korsan.bekleme = 30.0
+		gemi.govde = maxf(5.0, gemi.govde - 15.0)
+		kac(_savas_korsan)
+		arayuz.bildir("Yenildin! Gövde -15, tayfa geri çekildi")
+	if not olen.is_empty():
+		arayuz.bildir("Kaybedilen: " + ", ".join(olen))
 	kayit_yaz()
 
 
@@ -362,6 +375,7 @@ func _process(delta: float) -> void:
 	if limanda:
 		gemi.govde = minf(100.0, gemi.govde + 4.0 * delta)
 		gemi.su = maxf(0.0, gemi.su - 4.0 * delta)
+	_murettebat_dinlen(delta, limanda)
 	if limanda and not _limanda:
 		arayuz.bildir("Limandasın: gemi onarılıyor")
 	_limanda = limanda
@@ -371,6 +385,18 @@ func _process(delta: float) -> void:
 		gemi.govde = 60.0
 		gemi.su = 0.0
 		arayuz.bildir("Gemi ağır hasar aldı, limana çekildi")
+
+
+## Savaş dışında kaptan yavaşça, yaralı mürettebat limanda hızlı iyileşir.
+func _murettebat_dinlen(delta: float, limanda: bool) -> void:
+	if not durum.murettebat.has("kaptan"):
+		return
+	var kp: Dictionary = kaptan()
+	kp.can = minf(float(kp.can_max), float(kp.can) + 1.5 * delta)
+	if limanda:
+		for u in kadro():
+			if Rpg.ayakta(u):
+				Rpg.tedavi(u, 4.0 * delta)
 
 
 # --- Kara: kasabaya çıkma, yürüme, konuşma -----------------------------------
@@ -523,10 +549,10 @@ func _etki(e: String, npc: String) -> void:
 		if k.is_empty():
 			return
 		match e.substr(6):
-			"baskin":
-				hizli_baskin(k)
-			"tahta":
-				savas_baslat(k)
+			"bordalama", "baskin":
+				savas_baslat(k, -1, "bordalama")
+			"duello", "tahta":
+				savas_baslat(k, -1, "duello")
 			"kac":
 				kac(k)
 
@@ -570,8 +596,12 @@ func kac(k: Dictionary) -> void:
 	ses.cal("yelken")
 
 
-## Bordalama Baskını'nı doğrudan açar (savaş tahtası olmadan). dostane: meyhane oyunu.
+## Meyhanedeki dostane taş oyunu (Bordalama Baskını tahtası). Savaş DEĞİLDİR: korsanla
+## karşılaşmalar eş zamanlı Match-3 savaşına gider (savas_baslat).
 func hizli_baskin(k: Dictionary, dostane := false, rakip_ad := "") -> void:
+	if not dostane:
+		savas_baslat(k, -1, "bordalama")
+		return
 	istasyon_kapat()
 	if baskin != null:
 		return
@@ -664,6 +694,7 @@ func kayit_yaz() -> void:
 		"surum": 1, "altin": altin, "dostluk": durum.dostluk, "gorev": durum.gorev,
 		"gemi": {"govde": gemi.govde, "su": gemi.su, "ruzgar": gemi.ruzgar, "hareket": gemi.hareket, "mermi": gemi.mermi,
 			"konum": [gemi.position.x, gemi.position.y]},
+		"murettebat": durum.murettebat, "rehineler": durum.rehineler, "moral": durum.moral,
 	}
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f != null:
@@ -679,6 +710,11 @@ func kayit_yukle() -> void:
 	altin = int(d.get("altin", 0))
 	durum.dostluk = d.get("dostluk", {})
 	durum.gorev = d.get("gorev", {})
+	var mr = d.get("murettebat", {})
+	if mr is Dictionary and mr.has("kaptan") and mr.has("kadro"):
+		durum.murettebat = mr
+	durum.rehineler = d.get("rehineler", [])
+	durum.moral = float(d.get("moral", 70.0))
 	var g: Dictionary = d.get("gemi", {})
 	gemi.govde = float(g.get("govde", 100.0))
 	gemi.su = float(g.get("su", 0.0))
@@ -752,57 +788,47 @@ func _onizleme(klasor: String) -> void:
 	k.bekleme = 0.0
 	await _bekle(0.35)
 	await _goruntu(klasor, "6_korsan")
-	gemi.jeton_ekle("hareket", 8)
-	gemi.jeton_ekle("demir", 4)
-	gemi.jeton_ekle("zincir", 1)
-	gemi.jeton_ekle("ates", 1)
-	savas_baslat(k, 7)
-	istasyon_kapat()
-	await _bekle(1.8)
-	savas.bot_plan()
-	await _bekle(0.2)
-	await _goruntu(klasor, "7_savas")
-	istasyon_ac("top")
-	# Görüntü için rakibi bordaya yakın bir yere koy
-	savas.rakip.p = Vector2i(7, 11)
-	savas.rakip.yon = 0
-	savas.rakip_plan = savas._planla(savas.rakip, savas.oyuncu.p, 4, ["demir", "zincir"])
-	for i in 4:
-		if savas.plan[i].h != "":
-			savas._slot_tikla(i, "orta")
-	savas.hareket_ekle("ileri")
-	savas.secili_mermi = "ates"
-	savas.atis_degistir(0, "sag")
-	savas.sure = 0.0
-	# Gülleler uçarken görüntü al
-	var bekleme := 0.0
-	while bekleme < 12.0 and not (savas.asama == "cozum" and savas._faz == 2 and not savas._toplar.is_empty() and savas._faz_t > 0.45):
-		await _bekle(0.03)
-		bekleme += 0.03
-	await _goruntu(klasor, "8_savas_atis")
-	# Rampa düellosu (kanca)
-	istasyon_kapat()
-	savas.asama = "duello"
-	duello_baslat(str(k.ad), 2, "blok", 5)
-	for i in 4:
-		duello._rakip_hamle()
-	for i in 8:
-		duello.bot_hamle()
-		await _bekle(0.1)
-	await _bekle(0.5)
-	duello.bot_hamle()
-	await _bekle(0.12)
-	await _goruntu(klasor, "9_duello")
-	duello._bitir(true, "Rakibin yığını taştı!")
-	var b2 := 0.0
-	while savas != null and savas.asama != "son" and b2 < 6.0:
+	# Eş zamanlı Match-3 savaşı (bordalama): iki tahta, can/kalkan barları, mürettebat panelleri
+	gemi.jeton_ekle("demir", 3)
+	savas_baslat(k, 7, "bordalama")
+	await _bekle(1.3)
+	for i in 6:
+		savas.bot_hamle()
+		savas.dusman.ai_sayac = minf(savas.dusman.ai_sayac, 0.3)
+		await _bekle(0.45)
+	savas.oyuncu.kalkan = 22.0
+	savas.dusman.kritik = 0.3
+	savas.dusman.sabotaj = 2.0
+	savas.bot_hamle()
+	await _bekle(0.32)
+	await _goruntu(klasor, "7_match3_savas")
+	# Özel taşlar, kilitler, mürekkep sisi ve baygın mürettebat
+	while savas.oyuncu.asama != "bekle":
 		await _bekle(0.05)
-		b2 += 0.05
-	await _bekle(0.6)
-	await _goruntu(klasor, "10_savas_ozet")
-	while savasta:
-		await _bekle(0.1)
-	# Deniz canavarı ve harpun
+	savas.vitrin()
+	savas.dusman.sis = 3.5
+	savas.oyuncu.yavas = 2.0
+	var hedef_u: Dictionary = savas.oyuncu.kadro[1]
+	savas._uye_hasar(savas.oyuncu, hedef_u, 999.0, false)
+	if not savas.dusman.kadro.is_empty():
+		savas._uye_hasar(savas.dusman, savas.dusman.kadro[0], 999.0, false)
+	savas.oyuncu.kritik = 0.45
+	await _bekle(0.5)
+	await _goruntu(klasor, "8_ozel_taslar")
+	# Büyük kombo: patlama yazıları, yüzen sayılar
+	savas._vur(savas.oyuncu, savas.dusman, 26.0, true, "")
+	savas._patlama(savas._sol + Vector2(200, 220), "BUUM!", Color(1, 0.55, 0.2))
+	savas._patlama(savas._sol + Vector2(120, 330), "BAM!", Color(1, 0.78, 0.2), 0.9)
+	savas.takas_dene(savas.oyuncu, 4 * 8 + 4, 4 * 8 + 5)
+	await _bekle(0.22)
+	await _goruntu(klasor, "9_kombo")
+	# Zafer ve rehin: düşman kaptanı bayılır, sonuç kartı
+	savas.dusman.kaptan.can = 0.0
+	await _bekle(0.3)
+	await _goruntu(klasor, "10_zafer_rehin")
+	savas.devam()
+	await _bekle(0.3)
+	# Deniz canavarı
 	gemi.govde = 90.0
 	var c: Dictionary = canavarlar.liste[1]
 	c.p = gemi.position + Vector2(320, 30)
@@ -810,67 +836,30 @@ func _onizleme(klasor: String) -> void:
 	c.bekleme = 8.0
 	await _bekle(0.5)
 	await _goruntu(klasor, "11_canavar")
-	gemi.jeton_ekle("harpun", 4)
-	gemi.jeton_ekle("hareket", 6)
-	savas_baslat(c, 11)
-	istasyon_kapat()
-	await _bekle(1.8)
-	savas.rakip.p = Vector2i(5, 11)
-	savas.rakip.yon = 3
+	savas_baslat(c, 11, "bordalama")
+	await _bekle(1.3)
 	for i in 4:
-		savas.rakip_plan[i] = {"h": "", "sol": "", "sag": ""}
-	for i in 4:
-		if savas.plan[i].h != "":
-			savas._slot_tikla(i, "orta")
-	savas.hareket_ekle("ileri")
-	savas.secili_mermi = "harpun"
-	savas.atis_degistir(0, "sag")
-	savas.sure = 0.0
-	var b3 := 0.0
-	while b3 < 12.0 and not (savas.asama == "cozum" and savas._faz == 2 and not savas._toplar.is_empty() and savas._faz_t > 0.5):
-		await _bekle(0.03)
-		b3 += 0.03
+		savas.bot_hamle()
+		await _bekle(0.5)
+	savas.oyuncu.zehir = 3.0
 	await _goruntu(klasor, "12_canavar_savas")
-	savas_bitti("kacis", 0)
+	savas.kac()
+	savas.devam()
 	await _bekle(0.3)
-	# Kanca seçimi ve Bordalama Baskını (hasar köprüsü: yaralı gövde = enkaz)
-	gemi.govde = 52.0
+	# Kaptan düellosu: mürettebatsız, orta sütunda renk rehberi
 	var k2: Dictionary = korsanlar.liste[2]
-	k2.bekleme = 0.0
-	savas_baslat(k2, 21)
-	istasyon_kapat()
-	await _bekle(1.2)
-	savas.rakip.p = savas.oyuncu.p + Vector2i(1, -1)
-	savas.kanca_at()
+	savas_baslat(k2, 21, "duello")
+	await _bekle(1.3)
+	for i in 3:
+		savas.bot_hamle()
+		await _bekle(0.5)
+	await _goruntu(klasor, "13_kaptan_duellosu")
+	savas.kac()
+	savas.devam()
 	await _bekle(0.3)
-	await _goruntu(klasor, "13_kanca_secim")
-	savas.asama = "plan"
-	savas.kanca_at("baskin")
-	await _bekle(0.4)
-	for i in 5:
-		duello.bot_hamle()
-		var b4 := 0.0
-		while duello.asama != "bekle" and b4 < 3.0:
-			await _bekle(0.05)
-			b4 += 0.05
-	duello._dusman_hamle()
-	for i in range(42, 64):
-		if duello._renk(i) >= 0 and duello.kilit[i] == 0:
-			duello.sayac[i] = 3
-			break
-	duello.bot_hamle()
-	await _bekle(0.3)
-	await _goruntu(klasor, "14_baskin")
-	duello.dusman_can = 0.0
-	duello._bitir(true, "teslim oldu!")
-	var b5 := 0.0
-	while savas != null and savas.asama != "son" and b5 < 6.0:
-		await _bekle(0.05)
-		b5 += 0.05
-	await _bekle(0.6)
-	await _goruntu(klasor, "15_gorev_raporu")
-	while savasta:
-		await _bekle(0.1)
+	# Meyhane taş oyunu (savaş dışı dostane oyun) aşağıda 18_tas_esleme'de
+	await _bekle(0.2)
+	await _goruntu(klasor, "14_deniz_donus")
 	# Kara: kasabaya çık, joystick'le yürü, NPC'lerle konuş, mini oyunlar
 	gemi.govde = 62.0
 	var kb: Node2D = kasabalar[0]
@@ -962,144 +951,91 @@ func _test() -> void:
 		await _bekle(0.8)
 	istasyon_kapat()
 	await _bekle(1.0)
-	# Savaş testi: bot oyuncu korsanla savaşır (zaman 4 kat hızlı)
+	# Match-3 birim denemeleri (motor, formüller, AI, baygın/ölüm, rehin)
+	var m3_tamam: bool = Match3Deneme.calistir()
+	# Ses yöneticisi: dosya yoksa prosedürel
+	var sesler_tamam := true
+	for ad in ses.TARIFLER:
+		if ses.sentez(ad) == null:
+			sesler_tamam = false
+	ses.muzik("savas")
+	print("TEST ses: prosedürel=%s dosya(kilic)=%s müzik=%s" % [str(sesler_tamam), str(ses._akislar.has("kilic")), ses.aktif_muzik])
+	if not sesler_tamam:
+		push_error("Prosedürel ses üretilemedi")
+	# Eş zamanlı Match-3 savaşı: bot oyuncu vs AI (zaman 4 kat hızlı)
+	Engine.time_scale = 4.0
 	var mermi_once: int = gemi.mermi.demir + gemi.mermi.zincir + gemi.mermi.ates
 	print("TEST jetonlar: hareket=%d mermi=%s" % [gemi.hareket, str(gemi.mermi)])
-	Engine.time_scale = 4.0
 	gemi.govde = 100.0
-	var k: Dictionary = korsanlar.liste[0]
-	savas_baslat(k, 3)
-	var tur_sayisi := 0
-	var son_istatistik := {}
-	while savasta and tur_sayisi < 10:
-		await _bekle(0.3)
-		if not savasta:
-			break
-		son_istatistik = savas.istatistik.duplicate()
-		if savas.asama == "plan":
-			_paneller["yelken"].bot_hamle()
-			if not _paneller.has("top"):
-				istasyon_ac("top")
-			_paneller["top"].bot_hamle()
-			_paneller["top"].bot_hamle()
-			for ad in ["tamir", "pompa"]:
-				if _paneller.has(ad):
-					_paneller[ad].bot_hamle()
-			gemi.jeton_ekle("hareket", 3)   # test botu Yelken'de insan kadar hızlı değil
-			savas.bot_plan()
-			savas.sure = 0.0
-			tur_sayisi += 1
-	if savasta:
-		print("TEST savaş 10 turda bitmedi: rakip can=%.0f govde=%.0f atışlar=%s mermi=%s" % [savas.rakip.can, gemi.govde, str(savas.istatistik), str(gemi.mermi)])
-		savas_bitti("kacis", 0)
-	else:
-		print("TEST savaş bitti: sonuç=%s tur=%d altin=%d govde=%.0f atışlar=%s" % [son_savas_sonucu, tur_sayisi, altin, gemi.govde, str(son_istatistik)])
-	# Kaçış testi: kenardan dışarı sürmek savaşı bitirir
-	gemi.govde = 100.0
-	savas_baslat(korsanlar.liste[3], 4)
-	await _bekle(0.3)
-	savas.oyuncu.p = Vector2i(0, 8)
-	savas.oyuncu.yon = 3
-	savas.harita[8 * 16] = 0
-	gemi.jeton_ekle("hareket", 2)
-	savas.hareket_ekle("ileri")
-	savas.sure = 0.0
-	var bekle := 0.0
-	while savasta and bekle < 12.0:
-		await _bekle(0.1)
-		bekle += 0.1
-	print("TEST kaçış: sonuç=%s" % son_savas_sonucu)
-	if son_savas_sonucu != "kacis":
-		push_error("Kaçış çalışmadı")
-	# Rampa düellosu testi: kanca at, bot düello oynar
-	gemi.govde = 100.0
-	savas_baslat(korsanlar.liste[4], 8)
-	await _bekle(0.3)
-	if savas.asama == "plan":
-		savas.rakip.p = savas.oyuncu.p + Vector2i(1, 0)
-		savas.kanca_at("blok")
-	bekle = 0.0
-	var hamle := 0
-	while duello != null and bekle < 60.0:
-		duello.bot_hamle()
-		hamle += 1
-		await _bekle(0.3)
-		bekle += 0.3
-	bekle = 0.0
-	while savasta and son_duello_sonucu > 0.0 and bekle < 8.0:
-		await _bekle(0.1)
-		bekle += 0.1
-	print("TEST düello: sonuç=%s hamle=%d savaş sonucu=%s" % [str(son_duello_sonucu), hamle, son_savas_sonucu if not savasta else "sürüyor"])
-	if son_duello_sonucu == 0.0:
-		push_error("Düello bitmedi")
-	if savasta:
-		savas_bitti("kacis", 0)
-	# Bordalama Baskını testi: yaralı gövde enkaz getirir, bot eşleştirir
-	gemi.govde = 55.0
-	savas_baslat(korsanlar.liste[5], 12)
-	await _bekle(0.3)
-	var baskin_enkaz := -1
-	if savas.asama == "plan":
-		savas.rakip.p = savas.oyuncu.p + Vector2i(0, -1)
-		savas.kanca_at("baskin")
-		if duello != null:
-			baskin_enkaz = duello.enkaz_baslangic
-	bekle = 0.0
-	hamle = 0
-	var baskin_rapor := {}
-	while duello != null and bekle < 120.0:
-		if duello.asama == "bekle":
-			duello.bot_hamle()
-			hamle += 1
-		baskin_rapor = duello.rapor()
-		await _bekle(0.2)
-		bekle += 0.2
-	bekle = 0.0
-	while savasta and son_duello_sonucu > 0.0 and savas != null and savas.asama != "son" and bekle < 8.0:
-		await _bekle(0.1)
-		bekle += 0.1
-	print("TEST baskın: sonuç=%s hamle=%d enkaz=%d rapor=%s" % [str(son_duello_sonucu), hamle, baskin_enkaz, str(baskin_rapor)])
-	if savas != null and savas.asama == "son":
-		print("TEST ganimet paylaşımı: brüt=%d bakım=%d net=%d denizcilik=%s" % [savas.brut_ganimet, savas.bakim_payi, savas.ganimet, savas.denizcilik_derecesi()])
-	while savasta and bekle < 16.0:
-		await _bekle(0.1)
-		bekle += 0.1
-	if savasta:
-		savas_bitti("kacis", 0)
-	# Canavar avı: bot harpunla avlar
-	gemi.govde = 100.0
-	istasyon_ac("top")
-	_paneller["top"].secili = 3
-	for i in 6:
-		_paneller["top"].bot_hamle()
-	istasyon_kapat()
-	print("TEST harpun=%d" % gemi.mermi.harpun)
+	for ad in ["bordalama", "duello"]:
+		var k: Dictionary = korsanlar.liste[0 if ad == "bordalama" else 1]
+		var altin0 := altin
+		savas_baslat(k, 3 if ad == "bordalama" else 4, ad)
+		var enerji0: float = savas.oyuncu.kadro[0].enerji if not savas.oyuncu.kadro.is_empty() else -1.0
+		var bekle := 0.0
+		var hamle := 0
+		while savasta and bekle < 180.0:
+			if savas.asama == "savas" and savas.bot_hamle():
+				hamle += 1
+			if savas.asama == "son":
+				print("TEST %s rapor: %s" % [ad, str(savas.rapor)])
+				savas.devam()
+			await _bekle(0.12)
+			bekle += 0.12
+		if savasta:
+			print("TEST %s bitmedi: oyuncu=%.0f düşman=%.0f" % [ad, savas.oyuncu.kaptan.can, savas.dusman.kaptan.can])
+			savas.kac()
+			savas.devam()
+		print("TEST match3 %s: sonuç=%s hamle=%d altın+%d rehin=%d moral=%.0f enerji0=%.0f kombo=%d" % [ad, son_savas_sonucu, hamle, altin - altin0, durum.rehineler.size(), durum.moral, enerji0, int(son_savas_raporu.get("kombo", 0))])
+		if son_savas_sonucu != "zafer":
+			push_error("Bot %s savaşını kazanamadı" % ad)
+	# Koz: ambardaki rehin düşman moralini düşürür
+	if durum.rehineler.is_empty():
+		durum.rehineler.append(Rpg.rehin_kaydi({"ad": "Deneme Rehin", "sinif": "tayfa", "can_max": 30}, "Deneme", 1))
+	savas_baslat(korsanlar.liste[3], 9, "bordalama")
+	await _bekle(1.5)
+	var moral0: float = savas.dusman.moral
+	var apm0: float = savas._apm()
+	var koz: bool = savas.koz_goster()
+	print("TEST koz: %s moral %.0f->%.0f apm %.1f->%.1f" % [str(koz), moral0, savas.dusman.moral, apm0, savas._apm()])
+	if not koz or savas.dusman.moral >= moral0:
+		push_error("Koz çalışmadı")
+	# Baygın kendi mürettebatı: süre dolunca ölür, kalıcı kayda düşer
+	var kurban: Dictionary = {}
+	for u in savas.oyuncu.kadro:
+		if u.sinif == "topcu":
+			kurban = u
+	savas._uye_hasar(savas.oyuncu, kurban, 999.0, false)
+	var baygin_mi: bool = kurban.durum == "baygin"
+	# Kaçış
+	savas.kac()
+	savas.devam()
+	print("TEST kaçış: sonuç=%s baygın=%s topçu sonrası=%s ölen=%s" % [son_savas_sonucu, str(baygin_mi), kurban.durum, str(son_savas_raporu.get("olenler", []))])
+	if son_savas_sonucu != "kacis" or not baygin_mi:
+		push_error("Kaçış ya da baygınlık çalışmadı")
+	kurban.durum = "saglam"
+	kurban.can = kurban.can_max
+	# Canavar avı (kadrosuz dev, ısırığı zehirler)
 	var cv: Dictionary = canavarlar.liste[0]
 	var altin_once := altin
-	savas_baslat(cv, 6)
-	var ct := 0
-	var cist := {}
-	while savasta and ct < 12:
-		await _bekle(0.3)
-		if not savasta:
-			break
-		cist = savas.istatistik.duplicate()
-		if savas.asama == "plan":
-			_paneller["top"].bot_hamle()
-			for ad in ["tamir", "pompa"]:
-				_paneller[ad].bot_hamle()
-			gemi.jeton_ekle("hareket", 3)
-			gemi.jeton_ekle("harpun", 1)
-			savas.bot_plan()
-			savas.sure = 0.0
-			ct += 1
+	savas_baslat(cv, 6, "bordalama")
+	var cb := 0.0
+	while savasta and cb < 180.0:
+		if savas.asama == "savas":
+			savas.bot_hamle()
+		if savas.asama == "son":
+			savas.devam()
+		await _bekle(0.12)
+		cb += 0.12
 	if savasta:
-		print("TEST canavar 12 turda bitmedi: can=%.0f govde=%.0f atışlar=%s" % [savas.rakip.can, gemi.govde, str(savas.istatistik)])
-		savas_bitti("kacis", 0)
-	else:
-		print("TEST canavar: sonuç=%s tur=%d altın+%d atışlar=%s" % [son_savas_sonucu, ct, altin - altin_once, str(cist)])
+		savas.kac()
+		savas.devam()
+	print("TEST canavar: sonuç=%s altın+%d" % [son_savas_sonucu, altin - altin_once])
 	Engine.time_scale = 1.0
 	print("TEST canavar sayısı=%d" % canavarlar.liste.size())
+	# Eski gemi istasyonları savaş dışında çalışmaya devam eder (Top gülleleri → savaş enerjisi)
+	if not m3_tamam:
+		push_error("Match-3 birim denemeleri başarısız")
 	await _kara_testi()
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
@@ -1167,15 +1103,17 @@ func _kara_testi() -> void:
 	km.batik = 0.0
 	karsilasma(km)
 	var karsilasma_acik: bool = diyalog.acik and diyalog.npc == "korsan"
-	_diyalog_sec("Kılıçlar")
-	var baskin_acildi: bool = baskin != null
+	_diyalog_sec("Bordala")
+	var savas_acildi: bool = savasta
 	bekle = 0.0
-	while baskin != null and bekle < 120.0:
-		if baskin.asama == "bekle":
-			baskin.bot_hamle()
-		await _bekle(0.25)
-		bekle += 0.25
-	print("TEST karşılaşma: konuşma=%s baskın=%s sonuç=%s görev=%s->%s" % [str(karsilasma_acik), str(baskin_acildi), son_mini_sonuc, gorev1, gorev_durumu("kara_marti")])
+	while savasta and bekle < 180.0:
+		if savas.asama == "savas":
+			savas.bot_hamle()
+		elif savas.asama == "son":
+			savas.devam()
+		await _bekle(0.12)
+		bekle += 0.12
+	print("TEST karşılaşma: konuşma=%s match3=%s sonuç=%s görev=%s->%s" % [str(karsilasma_acik), str(savas_acildi), son_savas_sonucu, gorev1, gorev_durumu("kara_marti")])
 	if gorev_durumu("kara_marti") == "batti":
 		var a0 := altin
 		karaya_cik(kb)

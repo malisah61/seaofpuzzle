@@ -1,0 +1,13 @@
+{
+ "_sema": "Rehin: id, ad, sinif, kaynak (yakalandığı geminin adı), kaptan_mi, deger (altın, fidye tabanı), ikna (0-100), sadakat (tayfaya katılınca başlangıç), uyeden (mürettebat kaydının kopyası). Oyuncunun ambarı: durum.rehineler (kayit.json). Formüller: TASARIM.md 4.3",
+ "kurallar": {
+  "deger": {"tayfa": 30, "topcu": 45, "dumenci": 45, "cerrah": 55, "casus": 50, "kilic_ustasi": 55, "kaptan": 150, "guc_basina": 15},
+  "fidye": "deger × liman.fidye_carpani",
+  "takas": "1 rehin = 1 esir mürettebat; rehin kaptansa 2 esir",
+  "ikna": "her liman ziyaretinde +20..35 (cerrah ya da kaptan sadakati yüksekse +10); 100 → tayfaya katılır, sadakat 30",
+  "koz": "savaşta güvertede gösterilir: düşman morali -15 ve APM ×0.85 (kaptan rehinse moral -30)"
+ },
+ "ornek": [
+  {"id": "r_ornek_1", "ad": "Kel Hasan", "sinif": "topcu", "kaynak": "Kızıl Dalga", "kaptan_mi": false, "deger": 60, "ikna": 0, "sadakat": 20}
+ ]
+}

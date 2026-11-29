@@ -24,6 +24,19 @@ const PALETLER := {
 		"pantolon": Color(0.25, 0.25, 0.3), "sapka": Color(0.6, 0.62, 0.68), "sapka_tur": "migfer", "sakal": true, "alet": "mizrak"},
 	"dusman": {"ten": Color(0.9, 0.7, 0.55), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.2, 0.2, 0.22), "yelek": Color(0.45, 0.1, 0.1),
 		"pantolon": Color(0.15, 0.15, 0.15), "sapka": Color(0.08, 0.08, 0.08), "sapka_tur": "uckose", "sakal": true, "alet": "kilic"},
+	# Match-3 savaşı mürettebat sınıfları (Sprite Atölye chibi sayfaları gelene kadar kod çizimi)
+	"topcu": {"ten": Color(0.85, 0.63, 0.48), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.92, 0.9, 0.85), "yelek": Color(0.55, 0.12, 0.12),
+		"pantolon": Color(0.23, 0.23, 0.28), "sapka": Color(0.13, 0.13, 0.13), "sapka_tur": "bandana", "sakal": true, "alet": "cekic"},
+	"dumenci": {"ten": Color(0.95, 0.78, 0.63), "sac": Color(0.78, 0.63, 0.31), "gomlek": Color(0.9, 0.88, 0.78), "yelek": Color(0.11, 0.44, 0.66),
+		"pantolon": Color(0.9, 0.88, 0.78), "sapka": Color(0.23, 0.16, 0.1), "sapka_tur": "uckose", "sakal": false, "alet": "durbun"},
+	"cerrah": {"ten": Color(0.94, 0.78, 0.66), "sac": Color(0.42, 0.29, 0.16), "gomlek": Color(0.95, 0.95, 0.92), "yelek": Color(0.18, 0.54, 0.29),
+		"pantolon": Color(0.18, 0.35, 0.23), "sapka": Color(0.95, 0.95, 0.92), "sapka_tur": "yok", "sakal": false, "alet": "kupa"},
+	"casus": {"ten": Color(0.88, 0.69, 0.56), "sac": Color(0.1, 0.08, 0.12), "gomlek": Color(0.29, 0.16, 0.42), "yelek": Color(0.16, 0.1, 0.23),
+		"pantolon": Color(0.16, 0.16, 0.2), "sapka": Color(0.29, 0.16, 0.42), "sapka_tur": "bandana", "sakal": false, "alet": "kilic"},
+	"kilic_ustasi": {"ten": Color(0.85, 0.66, 0.5), "sac": Color(0.16, 0.1, 0.06), "gomlek": Color(0.48, 0.48, 0.53), "yelek": Color(0.6, 0.6, 0.66),
+		"pantolon": Color(0.23, 0.16, 0.1), "sapka": Color(0.72, 0.72, 0.78), "sapka_tur": "migfer", "sakal": true, "alet": "kilic"},
+	"dusman_tayfa": {"ten": Color(0.8, 0.6, 0.45), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.3, 0.3, 0.32), "yelek": Color(0.5, 0.1, 0.1),
+		"pantolon": Color(0.2, 0.18, 0.15), "sapka": Color(0.6, 0.12, 0.12), "sapka_tur": "bandana", "sakal": true, "alet": "kilic"},
 }
 
 static var _sayfalar := {}   # id -> {doku, bilgi} ya da null
@@ -46,12 +59,16 @@ static func sayfa(id: String) -> Variant:
 
 ## Karakteri çizer. yon: bakış yönü (birim vektör), adim: yürüme fazı (radyan), yuruyor: animasyon açık mı.
 ## olcek 1 ≈ 48 px boy. ci: çizimi yapan CanvasItem (_draw içinden çağrılır).
-static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: float, yuruyor: bool, olcek := 1.0, zaman := 0.0) -> void:
+## anim: sayfada varsa bu animasyon (attack, hit, death, cheer...); zaman o animasyonun başından beri geçen süre.
+## palet: id'nin sayfası yoksa bu palet adıyla kod çizimi. ton: 0-1 renk tonu kayması (aynı paletten farklı korsanlar).
+static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: float, yuruyor: bool, olcek := 1.0, zaman := 0.0, anim := "", palet := "", ton := 0.0) -> void:
 	var s = sayfa(id)
 	if s != null:
-		_sayfa_ciz(ci, s, p, yon, yuruyor, olcek, zaman)
+		_sayfa_ciz(ci, s, p, yon, yuruyor, olcek, zaman, anim)
 		return
-	var pal: Dictionary = PALETLER.get(id, PALETLER["korsan"])
+	var pal: Dictionary = PALETLER.get(palet if palet != "" else id, PALETLER["korsan"])
+	if ton > 0.001:
+		pal = tonla(pal, ton)
 	var k := olcek * (0.8 if pal.get("cocuk", false) else 1.0)
 	var on := yon.y >= -0.3            # yüz kameraya dönük mü (aşağı/yana)
 	var yan := signf(yon.x) if absf(yon.x) > 0.45 else 0.0
@@ -173,17 +190,23 @@ static func _alet_ciz(ci: CanvasItem, alet: String, el: Vector2, k: float, yan: 
 
 
 ## Atölye sayfasından çizim: 8 yön (0 = doğu, saat yönünde 45°), "walk" / "idle" animasyonu.
-static func _sayfa_ciz(ci: CanvasItem, s: Dictionary, p: Vector2, yon: Vector2, yuruyor: bool, olcek: float, zaman: float) -> void:
+static func _sayfa_ciz(ci: CanvasItem, s: Dictionary, p: Vector2, yon: Vector2, yuruyor: bool, olcek: float, zaman: float, anim := "") -> void:
 	var b: Dictionary = s.bilgi
 	var anims: Dictionary = b.anims
 	var ad := "walk" if yuruyor and anims.has("walk") else ("idle" if anims.has("idle") else str(anims.keys()[0]))
+	if anim != "" and anims.has(anim):
+		ad = anim
 	var a: Dictionary = anims[ad]
 	var dirs := int(b.get("directions", 8))
 	var d := posmod(int(round(yon.angle() / (TAU / dirs))), dirs)
 	var slot := int(a.slot) + d
 	var spr := int(b.get("slots_per_row", 1))
 	var slot_genis := int(b.get("slot", a.frames))
-	var kare := int(zaman * float(a.get("fps", 10))) % maxi(1, int(a.frames))
+	var kare := int(zaman * float(a.get("fps", 10)))
+	if a.get("loop", true) or ad in ["idle", "walk", "run"]:
+		kare = kare % maxi(1, int(a.frames))
+	else:
+		kare = mini(kare, int(a.frames) - 1)   # tek seferlik animasyon son karede kalır (ölüm)
 	var F := float(b.get("frame", 128))
 	var src := Rect2(((slot % spr) * slot_genis + kare) * F, (slot / spr) * F, F, F)
 	var pivot: Array = b.get("pivot", [F / 2.0, F * 0.85])
@@ -191,3 +214,21 @@ static func _sayfa_ciz(ci: CanvasItem, s: Dictionary, p: Vector2, yon: Vector2, 
 	var oran := boy / F
 	var hedef := Rect2(p - Vector2(float(pivot[0]), float(pivot[1])) * oran, Vector2(F, F) * oran)
 	ci.draw_texture_rect_region(s.doku, hedef, src)
+
+
+## Paletin kıyafet renklerini ton kadar kaydırır (ten ve saç korunur). Önbellekli.
+static var _tonlu := {}
+
+
+static func tonla(pal: Dictionary, ton: float) -> Dictionary:
+	var anahtar := str(pal.get("yelek", Color.WHITE)) + str(snappedf(ton, 0.05))
+	if _tonlu.has(anahtar):
+		return _tonlu[anahtar]
+	var y := pal.duplicate()
+	for k in ["yelek", "pantolon", "sapka"]:
+		if y.has(k):
+			var c: Color = y[k]
+			c.h = fposmod(c.h + ton * 0.35 - 0.175, 1.0)
+			y[k] = c
+	_tonlu[anahtar] = y
+	return y

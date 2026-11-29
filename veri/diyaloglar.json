@@ -1,5 +1,5 @@
 {
-  "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:baskin|tahta|kac. kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür.",
+  "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür.",
   "hatice": {
     "ad": "Meyhaneci Hatice",
     "kisa": "Hatice",
@@ -187,8 +187,8 @@
     "dugumler": {
       "tehdit": {"metin": "Yelkenleri indir ve ambarını boşalt, yoksa seni balıklara yem ederim!", "ses": "korsan_tehdit", "duygu": "anger",
         "secenekler": [
-          {"metin": "Kılıçlar çekilsin! (Eşleştirme baskını)", "etki": ["savas:baskin"], "git": "son"},
-          {"metin": "Toplara! (Deniz savaşı tahtası)", "etki": ["savas:tahta"], "git": "son"},
+          {"metin": "Bordala! (Mürettebatla Match-3)", "etki": ["savas:bordalama"], "git": "son"},
+          {"metin": "Kaptanını düelloya çağır! (Birebir Match-3)", "etki": ["savas:duello"], "git": "son"},
           {"metin": "Kaç! Rüzgarı arkana al!", "etki": ["savas:kac"], "git": "son"}
         ]}
     }
@@ -199,8 +199,7 @@
     "dugumler": {
       "kabaran": {"metin": "Sular kabarıyor... dev bir gölge gemiye doğru yaklaşıyor!", "duygu": "exclamations",
         "secenekler": [
-          {"metin": "Güvertede karşıla! (Eşleştirme baskını)", "etki": ["savas:baskin"], "git": "son"},
-          {"metin": "Harpunları hazırla! (Deniz savaşı tahtası)", "etki": ["savas:tahta"], "git": "son"},
+          {"metin": "Güvertede karşıla! (Match-3)", "etki": ["savas:bordalama"], "git": "son"},
           {"metin": "Kaç! Tam yol!", "etki": ["savas:kac"], "git": "son"}
         ]}
     }
