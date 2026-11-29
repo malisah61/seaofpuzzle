@@ -19,7 +19,10 @@ Her `main` güncellemesinde GitHub Actions APK'yı derler. **Releases → "Sea o
 - Denizde **korsanlar** dolaşır; seni görünce "!" ile kovalar, yaklaşınca savaş başlar.
 - 16x16 tahtada her tur **20 saniye**: 4 adım planla. Sol/İleri/Sağ = Yelken'den gelen hareket jetonu; adım kutusunun kenarına dokun = o bordadan ateş (Top'tan gelen gülle).
 - Rüzgar okları iter, girdaplar döndürür, kayalar gövdeye vurur. Gövden senin canın: savaşta Tamir ve Pompa'yı ihmal etme!
-- **Kanca:** rakibe bitişikken Kanca'ya dokun → **Rampa Düellosu**. İkili taşlar düşer; YILDIZ taş değdiği aynı renk taşları kırar, kombolar rakibe engel taşı yağdırır. Kazanırsan korsan teslim olur (ganimet x1.5).
+- **Kanca:** rakibe bitişikken Kanca'ya dokun ve dövüşünü seç. Kazanırsan korsan teslim olur (ganimet x1.5).
+  - **Kılıç Düellosu:** ikili taşlar düşer; YILDIZ taş değdiği aynı renk taşları kırar, kombolar rakibe engel taşı yağdırır.
+  - **Bordalama Baskını:** 8x8 eşleştirme. 4'lü → çizgili, L/T → bomba, 2x2 → martı, 5'li → küre. Denizde aldığın gövde hasarı tahtaya enkaz olarak gelir; düşman zincir, zırh plakası ve geri sayımlı bomba koyar. Tayfa göstergesi dolunca Salvo!
+- **Ganimet paylaşımı:** zaferde %25 bakım payı gemi onarımına gider; görev raporu denizcilik ve dövüş derecesi verir.
 - **Kaçış:** tahtanın kenarından dışarı sür, savaştan kaç.
 - **Deniz canavarları:** Derin Yılanı ve Dev Ahtapot denizde dolaşır, yanına gelince ısırır. Top'ta **Harpun** doldur: canavara 4 kat işler.
 
@@ -39,9 +42,13 @@ Tüm görseller, font ve sesler Kenney'nin ücretsiz CC0 paketlerinden (bkz. `va
 |---|---|---|---|
 | ![](onizleme/9_duello.png) | ![](onizleme/10_savas_ozet.png) | ![](onizleme/11_canavar.png) | ![](onizleme/12_canavar_savas.png) |
 
+| Kanca seçimi | Bordalama Baskını | Görev raporu |
+|---|---|---|
+| ![](onizleme/13_kanca_secim.png) | ![](onizleme/14_baskin.png) | ![](onizleme/15_gorev_raporu.png) |
+
 ## Yol haritası
 1. **Prototip** — tek oyunculu deniz + Yelken/Tamir/Pompa ✅ (ilk sürüm)
-2. Savaş ve canavarlar — savaş tahtası ✅, Top puzzle'ı ✅, NPC korsanlar ✅, harpun ve canavarlar ✅, rampa düellosu ✅, kaçış ✅
+2. Savaş ve canavarlar — savaş tahtası ✅, Top puzzle'ı ✅, NPC korsanlar ✅, harpun ve canavarlar ✅, rampa düellosu ✅, bordalama baskını ✅, kaçış ✅
 3. Online deniz — Nakama, ekip, aynı gemide birden çok oyuncu
 4. Ekonomi — pazarlar, dükkânlar, üretim puzzle'ları
 5. Bayraklar, ada kuşatması, Google Play

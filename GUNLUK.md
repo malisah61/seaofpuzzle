@@ -49,3 +49,18 @@
 **Test:** `--deneme` artık kaçışı (sonuç=kacis), kanca + bot düellosunu (zafer → teslim) ve harpunla canavar avını (4 turda zafer) da oynatır. `--onizleme` 4 yeni görüntü: `9_duello`, `10_savas_ozet`, `11_canavar`, `12_canavar_savas`.
 
 **Sırada:** 2. aşamanın kapanışı (düello için tayfa animasyonu, canavarlara özel ganimet/eşya, korsan filoları), ardından 3. aşama: Nakama ile online deniz.
+
+## 2026-11-29 — "Sancak ve Şelale" konseptinden: Bordalama Baskını (kullanıcı isteği)
+Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği + Candy Crush tarzı bordalama dövüşü + RPG ilerleyişi) Sea of Puzzle'a uyan parçalar alındı. Mevcut Rampa Düellosu silinmedi; kanca tutunca artık dövüş türü seçiliyor.
+
+**Alınanlar**
+- **Bordalama Baskını** (`betikler/puzzle/baskin.gd`, `puzzle_taban`'dan türedi, aynı `katki("duello", ±1)` bağlantısı): 8x8 eşleştirme. Taşları kaydır ya da sırayla dokun. Özel taşlar: 4'lü → çizgili (satır/sütun), L/T → bomba (3x3), 2x2 → martı (en tehlikeli hedefe uçar), 5'li → küre (rengin hepsi; küre + özel taş o rengi özel taşa çevirir). Zincirleme düşüşler kademe çarpanıyla vurur. Düşman canı + zırhı var (zırh önce erir), her 3 hamlede bir zincir (kilit), zırh plakası, 5 hamle geri sayımlı bomba koyar ya da morale saldırır. 25 hamle; moral ya da hamle biterse kaybedersin. Tayfa göstergesi özel taşlarla dolar → **Salvo** (bir satırı temizler, zırhı delip 12 vurur). 6 sn hamle yapılmazsa ipucu.
+- **Hasar ve Moral Köprüsü:** denizdeki gövde hasarı (her 15 eksikte 1, en çok 6) tahtaya sadece özel taşların kırabildiği **enkaz** olarak gelir; sintinedeki su başlangıç moralini düşürür; patlayan düşman bombası güverteyi enkaza çevirir.
+- **Kanca seçimi:** savaşta Kanca'ya basınca "Kılıç Düellosu / Bordalama Baskını / Vazgeç" penceresi açılır; kanca atan korsan ikisinden birini rastgele başlatır.
+- **Ganimet paylaşımı ve görev raporu:** zaferde %25 bakım payı ayrılır ve gövde onarımına gider (her 5 altın 1 gövde), net altın oyuncunun. Özet kartında brüt/bakım/net ganimet, isabet oranı ve gövdeden **denizcilik derecesi** (A-D), dövüş türü ve **dövüş derecesi** (baskında moral + kalan hamle; düelloda gönderilen/yenen engel farkı).
+
+**Şimdilik alınmayanlar (sonraki aşamalara):** liman dükkânları (Tersane/Demirci/Eczacı/Meyhane) ve tayfa kiralama → 4. aşama Ekonomi; rom ikmali ve kılıç/gürz sınıfı → tayfa sistemiyle birlikte; çoklu oyuncu ganimet paylaşımı → 3. aşama Online.
+
+**Performans:** ipucu ve çıkmaz kontrolü tüm tahtayı taramadan hücre bazlı yerel puanla yapılıyor (112 takas denemesi telefonda takılmaz).
+
+**Test:** `--deneme` baskını botla oynatır (16 hamlede zafer, derece B) ve ganimet paylaşımını yazdırır. `--onizleme` 3 yeni görüntü: `13_kanca_secim`, `14_baskin`, `15_gorev_raporu`.

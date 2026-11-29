@@ -14,6 +14,7 @@ const KorsanBetik := preload("res://betikler/korsanlar.gd")
 const SavasBetik := preload("res://betikler/savas.gd")
 const CanavarBetik := preload("res://betikler/canavarlar.gd")
 const DuelloBetik := preload("res://betikler/puzzle/duello.gd")
+const BaskinBetik := preload("res://betikler/puzzle/baskin.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
 	"tamir": preload("res://betikler/puzzle/tamir.gd"),
@@ -181,12 +182,13 @@ func savas_baslat(k: Dictionary, tohum := -1) -> void:
 	istasyon_ac("top" if gemi.hareket >= 3 else "yelken")
 
 
-## Kanca tuttu: sağ panelde rampa düellosu açılır, savaş tahtası bekler.
-func duello_baslat(ad: String, guc: int, tohum := -1) -> void:
+## Kanca tuttu: sağ panelde rampa dövüşü açılır, savaş tahtası bekler.
+## dovus: "blok" = Kılıç Düellosu (düşen bloklar), "baskin" = Bordalama Baskını (8x8 eşleştirme).
+func duello_baslat(ad: String, guc: int, dovus := "blok", tohum := -1) -> void:
 	if duello != null:
 		return
 	istasyon_kapat()
-	duello = DuelloBetik.new()
+	duello = BaskinBetik.new() if dovus == "baskin" else DuelloBetik.new()
 	duello.gemi = gemi
 	duello.kur(ad, guc, tohum)
 	duello.katki.connect(_katki)
@@ -197,11 +199,13 @@ func duello_baslat(ad: String, guc: int, tohum := -1) -> void:
 
 func duello_bitti(kazandi: bool) -> void:
 	son_duello_sonucu = 1.0 if kazandi else -1.0
+	var rapor := {}
 	if duello != null:
+		rapor = duello.rapor()
 		duello.queue_free()
 		duello = null
 	if savas != null:
-		savas.duello_bitti(kazandi)
+		savas.duello_bitti(kazandi, rapor)
 
 
 func savas_bitti(sonuc: String, ganimet: int) -> void:
@@ -379,7 +383,7 @@ func _onizleme(klasor: String) -> void:
 	# Rampa düellosu (kanca)
 	istasyon_kapat()
 	savas.asama = "duello"
-	duello_baslat(str(k.ad), 2, 5)
+	duello_baslat(str(k.ad), 2, "blok", 5)
 	for i in 4:
 		duello._rakip_hamle()
 	for i in 8:
@@ -427,6 +431,44 @@ func _onizleme(klasor: String) -> void:
 		await _bekle(0.03)
 		b3 += 0.03
 	await _goruntu(klasor, "12_canavar_savas")
+	savas_bitti("kacis", 0)
+	await _bekle(0.3)
+	# Kanca seçimi ve Bordalama Baskını (hasar köprüsü: yaralı gövde = enkaz)
+	gemi.govde = 52.0
+	var k2: Dictionary = korsanlar.liste[2]
+	k2.bekleme = 0.0
+	savas_baslat(k2, 21)
+	istasyon_kapat()
+	await _bekle(1.2)
+	savas.rakip.p = savas.oyuncu.p + Vector2i(1, -1)
+	savas.kanca_at()
+	await _bekle(0.3)
+	await _goruntu(klasor, "13_kanca_secim")
+	savas.asama = "plan"
+	savas.kanca_at("baskin")
+	await _bekle(0.4)
+	for i in 5:
+		duello.bot_hamle()
+		var b4 := 0.0
+		while duello.asama != "bekle" and b4 < 3.0:
+			await _bekle(0.05)
+			b4 += 0.05
+	duello._dusman_hamle()
+	for i in range(42, 64):
+		if duello._renk(i) >= 0 and duello.kilit[i] == 0:
+			duello.sayac[i] = 3
+			break
+	duello.bot_hamle()
+	await _bekle(0.3)
+	await _goruntu(klasor, "14_baskin")
+	duello.dusman_can = 0.0
+	duello._bitir(true, "teslim oldu!")
+	var b5 := 0.0
+	while savas != null and savas.asama != "son" and b5 < 6.0:
+		await _bekle(0.05)
+		b5 += 0.05
+	await _bekle(0.6)
+	await _goruntu(klasor, "15_gorev_raporu")
 	get_tree().quit()
 
 
@@ -495,7 +537,7 @@ func _test() -> void:
 	await _bekle(0.3)
 	if savas.asama == "plan":
 		savas.rakip.p = savas.oyuncu.p + Vector2i(1, 0)
-		savas.kanca_at()
+		savas.kanca_at("blok")
 	bekle = 0.0
 	var hamle := 0
 	while duello != null and bekle < 60.0:
@@ -510,6 +552,38 @@ func _test() -> void:
 	print("TEST düello: sonuç=%s hamle=%d savaş sonucu=%s" % [str(son_duello_sonucu), hamle, son_savas_sonucu if not savasta else "sürüyor"])
 	if son_duello_sonucu == 0.0:
 		push_error("Düello bitmedi")
+	if savasta:
+		savas_bitti("kacis", 0)
+	# Bordalama Baskını testi: yaralı gövde enkaz getirir, bot eşleştirir
+	gemi.govde = 55.0
+	savas_baslat(korsanlar.liste[5], 12)
+	await _bekle(0.3)
+	var baskin_enkaz := -1
+	if savas.asama == "plan":
+		savas.rakip.p = savas.oyuncu.p + Vector2i(0, -1)
+		savas.kanca_at("baskin")
+		if duello != null:
+			baskin_enkaz = duello.enkaz_baslangic
+	bekle = 0.0
+	hamle = 0
+	var baskin_rapor := {}
+	while duello != null and bekle < 120.0:
+		if duello.asama == "bekle":
+			duello.bot_hamle()
+			hamle += 1
+		baskin_rapor = duello.rapor()
+		await _bekle(0.2)
+		bekle += 0.2
+	bekle = 0.0
+	while savasta and son_duello_sonucu > 0.0 and savas != null and savas.asama != "son" and bekle < 8.0:
+		await _bekle(0.1)
+		bekle += 0.1
+	print("TEST baskın: sonuç=%s hamle=%d enkaz=%d rapor=%s" % [str(son_duello_sonucu), hamle, baskin_enkaz, str(baskin_rapor)])
+	if savas != null and savas.asama == "son":
+		print("TEST ganimet paylaşımı: brüt=%d bakım=%d net=%d denizcilik=%s" % [savas.brut_ganimet, savas.bakim_payi, savas.ganimet, savas.denizcilik_derecesi()])
+	while savasta and bekle < 16.0:
+		await _bekle(0.1)
+		bekle += 0.1
 	if savasta:
 		savas_bitti("kacis", 0)
 	# Canavar avı: bot harpunla avlar

@@ -8,10 +8,12 @@ extends Control
 ## Harpun (Top'ta doldurulur) gemilere zayıf ama deniz canavarlarına 4 kat etkilidir; canavar gülle atmaz, yanına gelince ısırır.
 ## Rakip gemiye bitişikken KANCA atılırsa Rampa Düellosu (blok düellosu) başlar: kazanan savaşı bitirir.
 ## Tahtanın kenarından dışarı sürersen savaştan KAÇARSIN.
+## Kanca tutunca oyuncu dövüş türünü seçer: Kılıç Düellosu (düşen bloklar) ya da Bordalama Baskını (8x8 eşleştirme).
+## Zaferde ganimet paylaşılır: %25 bakım payı gemi onarımına gider, kalan net altın oyuncunun. Görev raporu derece verir.
 
 signal bitti(sonuc: String, ganimet: int)
 signal istasyon_istendi(ad: String)
-signal duello_istendi(ad: String, guc: int)
+signal duello_istendi(ad: String, guc: int, dovus: String)
 
 const V := preload("res://betikler/varlik.gd")
 const N := 16
@@ -66,6 +68,10 @@ var _kacti := false
 var _teslim := false            # rampa düellosu kazanıldı
 var _kanca_tur := 0             # bu turdan önce yeniden kanca atılamaz
 var _sarsinti := 0.0
+const BAKIM_PAYI := 0.25
+var brut_ganimet := 0
+var bakim_payi := 0
+var dovus_rapor := {}           # rampa dövüşünün derecesi (görev raporu)
 
 
 func _ready() -> void:
@@ -198,12 +204,17 @@ func kanca_mumkun() -> bool:
 	return absi(oyuncu.p.x - rakip.p.x) <= 1 and absi(oyuncu.p.y - rakip.p.y) <= 1
 
 
-func kanca_at() -> bool:
+## dovus boşsa seçim penceresi açılır ("blok" = Kılıç Düellosu, "baskin" = Bordalama Baskını).
+func kanca_at(dovus := "") -> bool:
 	if not kanca_mumkun():
 		mesaj("Kanca için rakibe bitişik ol")
 		_ses("hata", -6.0)
 		return false
-	_duello_baslat("KANCA! Rampaya!")
+	if dovus == "":
+		asama = "kanca_sec"
+		_ses("kanca", -6.0)
+		return true
+	_duello_baslat("KANCA! Rampaya!", dovus)
 	return true
 
 
@@ -212,20 +223,21 @@ func _rakip_kanca_dene() -> void:
 	if canavar_mi or int(korsan.get("guc", 1)) < 2 or tur < _kanca_tur:
 		return
 	if absi(oyuncu.p.x - rakip.p.x) <= 1 and absi(oyuncu.p.y - rakip.p.y) <= 1 and _rng.randf() < 0.35:
-		_duello_baslat("Korsanlar kanca attı!")
+		_duello_baslat("Korsanlar kanca attı!", "baskin" if _rng.randf() < 0.5 else "blok")
 
 
-func _duello_baslat(m: String) -> void:
+func _duello_baslat(m: String, dovus: String) -> void:
 	asama = "duello"
 	mesaj(m)
 	_ses("kanca")
-	duello_istendi.emit(str(korsan.get("ad", "Korsan")), int(korsan.get("guc", 1)))
+	duello_istendi.emit(str(korsan.get("ad", "Korsan")), int(korsan.get("guc", 1)), dovus)
 
 
 ## Rampa düellosu bitti: kazanırsan rakip teslim olur, kaybedersen tayfan geri püskürtülür.
-func duello_bitti(kazandi: bool) -> void:
+func duello_bitti(kazandi: bool, rapor := {}) -> void:
 	if asama != "duello":
 		return
+	dovus_rapor = rapor
 	_kanca_tur = tur + 2
 	if kazandi:
 		_teslim = true
@@ -258,6 +270,11 @@ func _tikla(p: Vector2) -> void:
 	if ad == "":
 		return
 	_ses("tik", -8.0)
+	if ad.begins_with("sec_") and asama == "kanca_sec":
+		asama = "plan"
+		if ad != "sec_iptal":
+			kanca_at(ad.substr(4))
+		return
 	if ad.begins_with("ist_"):
 		istasyon_istendi.emit(ad.substr(4))
 	elif ad.begins_with("mermi_"):
@@ -726,6 +743,11 @@ func _bitti_mi() -> bool:
 			ganimet = 120 + 50 * int(korsan.get("guc", 1)) + _rng.randi_range(0, 50)
 		if _teslim:
 			ganimet = int(ganimet * 1.5)   # teslim alınan gemi: ambar da senin
+		# Ganimet paylaşımı: bakım payı gemi onarımına gider
+		brut_ganimet = ganimet
+		bakim_payi = int(round(brut_ganimet * BAKIM_PAYI))
+		ganimet = brut_ganimet - bakim_payi
+		gemi.govde = minf(100.0, gemi.govde + bakim_payi * 0.2)
 		mesaj(("AV TAMAM! +" if canavar_mi else ("TESLİM OLDULAR! +" if _teslim else "ZAFER! +")) + str(ganimet) + " altın")
 		_ses("basari")
 	elif gemi.govde <= 0.0:
@@ -930,7 +952,9 @@ func _draw() -> void:
 	_sol_sutun()
 	_alt_cubuk()
 	_sag_bilgi(ekran)
-	if asama == "son" or asama == "bitti":
+	if asama == "kanca_sec":
+		_kanca_secim_ciz()
+	elif asama == "son" or asama == "bitti":
 		_ozet_ciz()
 	elif _mesaj_sure > 0.0:
 		var a := clampf(_mesaj_sure / 0.4, 0.0, 1.0)
@@ -1055,7 +1079,7 @@ func _sag_bilgi(ekran: Vector2) -> void:
 		"Ok kareleri iter, girdap döndürüp fırlatır,",
 		"kayalar gövdeye zarar verir.",
 		"",
-		"Bitişikken Kanca: rampa düellosu başlar.",
+		"Bitişikken Kanca: düello ya da baskın seç.",
 		"Kenardan dışarı sür: savaştan kaç.",
 		"Harpun canavarlara 4 kat işler.",
 		"",
@@ -1069,7 +1093,7 @@ func _sag_bilgi(ekran: Vector2) -> void:
 
 ## Savaş sonu özet kartı: sonuç, ganimet, atış/isabet ve kalan gövde.
 func _ozet_ciz() -> void:
-	var r := Rect2(TAHTA.x + 62, TAHTA.y + 120, N * C - 124, 300)
+	var r := Rect2(TAHTA.x + 52, TAHTA.y + 78, N * C - 104, 392)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.17, 0.11, 0.07, 0.95)
 	sb.border_color = Color(1, 0.85, 0.4)
@@ -1092,14 +1116,56 @@ func _ozet_ciz() -> void:
 	var oa: int = istatistik.oyuncu_atis
 	var oi: int = istatistik.oyuncu_isabet
 	var satirlar := [
-		["Rakip", str(korsan.get("ad", ""))],
-		["Tur", str(tur)],
+		["Rakip", str(korsan.get("ad", "")) + "  (tur " + str(tur) + ")"],
 		["Atış / isabet", "%d / %d  (%%%d)" % [oa, oi, int(100.0 * oi / maxf(1.0, oa))]],
 		["Aldığın isabet", str(istatistik.rakip_isabet)],
 		["Kalan gövde", str(int(gemi.govde))],
-		["Ganimet", str(ganimet) + " altın"],
+		["Brüt ganimet", str(brut_ganimet) + " altın"],
+		["Bakım payı %25", "-" + str(bakim_payi) + " (onarıma)"],
+		["Net ganimet", str(ganimet) + " altın"],
+		["Denizcilik", denizcilik_derecesi()],
+		["Dövüş", (str(dovus_rapor.get("tur", "")) + " " + str(dovus_rapor.get("derece", ""))) if not dovus_rapor.is_empty() else "-"],
 	]
 	for i in satirlar.size():
-		var y := r.position.y + 100 + i * 31
-		_yazi(Vector2(r.position.x + 30, y), satirlar[i][0], 19, Color(0.85, 0.78, 0.65))
-		_yazi(Vector2(r.position.x + 210, y), satirlar[i][1], 19, Color(1, 0.88, 0.45) if i == 5 else Color(1, 0.95, 0.84))
+		var y := r.position.y + 96 + i * 30
+		_yazi(Vector2(r.position.x + 28, y), satirlar[i][0], 18, Color(0.85, 0.78, 0.65))
+		_yazi(Vector2(r.position.x + 200, y), satirlar[i][1], 18, Color(1, 0.88, 0.45) if i == 6 else Color(1, 0.95, 0.84))
+	if not dovus_rapor.is_empty():
+		_yazi(Vector2(r.position.x + 200, r.position.y + 96 + satirlar.size() * 30 - 6), str(dovus_rapor.get("ayrinti", "")), 14, Color(0.85, 0.78, 0.65))
+
+
+## Görev raporu: isabet oranı ve kalan gövdeden denizcilik derecesi (A-D).
+func denizcilik_derecesi() -> String:
+	var oran := float(istatistik.oyuncu_isabet) / maxf(1.0, float(istatistik.oyuncu_atis))
+	var p: float = oran * 0.6 + gemi.govde / 100.0 * 0.4
+	if p >= 0.6:
+		return "A"
+	if p >= 0.4:
+		return "B"
+	if p >= 0.2:
+		return "C"
+	return "D"
+
+
+## Kanca tuttu: dövüş türü seçimi.
+func _kanca_secim_ciz() -> void:
+	var r := Rect2(TAHTA.x + 40, TAHTA.y + 150, N * C - 80, 260)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.17, 0.11, 0.07, 0.96)
+	sb.border_color = Color(1, 0.85, 0.4)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(16)
+	draw_style_box(sb, r)
+	_yazi_ortala(Rect2(r.position + Vector2(0, 10), Vector2(r.size.x, 40)), "Kanca tuttu! Nasıl saldıralım?", 22, Color(1, 0.85, 0.4))
+	var g := (r.size.x - 60) / 2.0
+	var b1 := Rect2(r.position + Vector2(20, 64), Vector2(g, 120))
+	var b2 := Rect2(r.position + Vector2(40 + g, 64), Vector2(g, 120))
+	_buton(b1, "", "sec_blok", false)
+	_buton(b2, "", "sec_baskin", true)
+	_yazi_ortala(Rect2(b1.position + Vector2(0, 14), Vector2(g, 30)), "Kılıç Düellosu", 20, Color(1, 0.95, 0.84))
+	_yazi_ortala(Rect2(b1.position + Vector2(0, 50), Vector2(g, 24)), "düşen bloklar", 15, Color(0.85, 0.78, 0.65))
+	_yazi_ortala(Rect2(b1.position + Vector2(0, 74), Vector2(g, 24)), "hızlı, refleks", 15, Color(0.85, 0.78, 0.65))
+	_yazi_ortala(Rect2(b2.position + Vector2(0, 14), Vector2(g, 30)), "Bordalama Baskını", 20, Color(1, 0.95, 0.84))
+	_yazi_ortala(Rect2(b2.position + Vector2(0, 50), Vector2(g, 24)), "8x8 eşleştirme", 15, Color(0.95, 0.88, 0.7))
+	_yazi_ortala(Rect2(b2.position + Vector2(0, 74), Vector2(g, 24)), "hamle hamle, taktik", 15, Color(0.95, 0.88, 0.7))
+	_buton(Rect2(r.position + Vector2(r.size.x / 2.0 - 70, 200), Vector2(140, 44)), "Vazgeç", "sec_iptal")

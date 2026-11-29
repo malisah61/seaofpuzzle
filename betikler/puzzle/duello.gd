@@ -186,6 +186,7 @@ var _bitis_bekle := -1.0
 
 
 func baslat() -> void:
+	ses_cal("kilic", -2.0)
 	baslik = "Rampa Düellosu"
 	aciklama = "YILDIZ taş, değdiği aynı renk taşları kırar"
 	_rng.randomize()
@@ -198,7 +199,6 @@ func baslat() -> void:
 func kur(ad: String, rakip_guc: int, tohum := -1) -> void:
 	rakip_ad = ad
 	guc = rakip_guc
-	ses_cal("kilic", -2.0)
 	if tohum >= 0:
 		_rng.seed = tohum
 
@@ -384,6 +384,15 @@ func _bitir(kazandi: bool, neden: String) -> void:
 ## Kapat düğmesi: geri çekilmek düelloyu kaybetmektir.
 func teslim() -> void:
 	_bitir(false, "Geri çekildin")
+
+
+## Görev raporu için dövüş derecesi: gönderilen / alınan engel dengesi.
+func rapor() -> Dictionary:
+	var derece := "D"
+	if float(get_meta("sonuc", -1.0)) > 0.0:
+		var fark := toplam_gonderilen - toplam_alinan
+		derece = "A" if fark >= 8 else ("B" if fark >= 3 else "C")
+	return {"tur": "Kılıç", "derece": derece, "ayrinti": "%d engel yolladın, %d yedin" % [toplam_gonderilen, toplam_alinan]}
 
 
 # --- Akış ---------------------------------------------------------------------
