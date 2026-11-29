@@ -23,6 +23,8 @@ const KENAR := 22.0
 const DUSME_HIZ := 10.0           # hücre/sn
 const KADEME_ARA := 0.1           # kademeler arası bekleme (sn)
 const TAKAS_SURE := 0.13
+const ELLE_SURE := 5.0              # hazır yetenek bu kadar sn dokunulmazsa kendiliğinden çalışır
+const ELLE_BONUS := 1.2             # elle tetiklenen yetenek %20 güçlü
 const KOMBO_SOZU := ["", "", "ÇAT!", "BAM!", "PAT!", "BUUM!", "VUŞŞ!", "BADABUM!"]
 const YAZI := Color(1.0, 0.95, 0.84)
 const SOLUK := Color(0.85, 0.78, 0.65)
@@ -95,7 +97,8 @@ var _gozcu_sayac := 3.0
 var _gozcu_uyari := 0.0
 var koz_kullanildi := false
 var sim_korsan := false
-var talim := false                # karada NPC ile dostane düello: rehin/koz yok           # rakip yaşayan dünyadaki bir AI korsan mı (G7)
+var talim := false
+var elle_sayisi := 0              # elle tetiklenen yetenek sayısı (deneme/rapor)                # karada NPC ile dostane düello: rehin/koz yok           # rakip yaşayan dünyadaki bir AI korsan mı (G7)
 var rakip_seviye := 1
 var oyuncu_gemi: Dictionary = {}  # G6: savaş ekranının altında iki geminin yandan görünüşü (sınıfa göre boy, eşyalar)
 var dusman_gemi: Dictionary = {}
@@ -265,8 +268,15 @@ func _taraf_isle(t: Taraf, r: Taraf, delta: float) -> void:
 			continue
 		u.enerji = float(u.get("enerji", 0.0)) + float(u.hiz) / 10.0 * delta
 		if u.enerji >= 100.0:
-			u.enerji = 0.0
-			_pasif(t, r, u, c)
+			if t.oyuncu:
+				# Aşama B: oyuncu yeteneği kartına dokunarak ELLE tetikler (+%20); dokunmazsa ELLE_SURE sonra kendiliğinden
+				u.enerji = 100.0
+				u.hazir_t = float(u.get("hazir_t", 0.0)) + delta
+				if u.hazir_t >= ELLE_SURE:
+					yetenek_kullan(t, u, false)
+			else:
+				u.enerji = 0.0
+				_pasif(t, r, u, c)
 	for u in Rpg.baygin_isle(t.kadro, delta):
 		_olum(t, u)
 	match t.asama:
@@ -487,6 +497,21 @@ func _olum(r: Taraf, u: Dictionary) -> void:
 		r.moral -= 20.0
 
 
+## Hazır yeteneği kullan (Aşama B). elle: oyuncu kartına dokundu → ×1,2 güç.
+func yetenek_kullan(t: Taraf, u: Dictionary, elle := true) -> bool:
+	if asama != "savas" or not Rpg.ayakta(u) or float(u.get("enerji", 0.0)) < 100.0:
+		return false
+	u.enerji = 0.0
+	u.hazir_t = 0.0
+	var c := t.carpan()
+	if elle:
+		c = {"A": c.A * ELLE_BONUS, "D": c.D * ELLE_BONUS, "C": c.C * ELLE_BONUS, "H": c.H}
+		elle_sayisi += 1
+		_kayan_ekle("Elle: %s!" % u.ad, Color(1, 0.95, 0.4))
+	_pasif(t, _rakip(t), u, c)
+	return true
+
+
 ## Enerjisi dolan mürettebatın pasif yeteneği (TASARIM.md 4.4).
 func _pasif(t: Taraf, r: Taraf, u: Dictionary, c: Dictionary) -> void:
 	t.anim[u.id] = ["attack", _zaman]
@@ -537,6 +562,7 @@ func _ai_isle(delta: float) -> void:
 		return
 	var gizli := _sis_hucreleri() if d.sis > 0.0 else {}
 	var durum := {"can_oran": d.can_oran(), "kalkan": d.kalkan, "rakip_kalkan": oyuncu.kalkan,
+		"rakip_tehdit": oyuncu.asama == "bekle" and AI.ozel_tehdit(oyuncu.motor),   # Aşama B: AI rakip tahtayı okur
 		"casus": Rpg.sinif_ayakta(d.kadro, "casus"), "kolay": Rpg.zorluk == "kolay"}
 	var h := AI.hamle_sec(d.motor, durum, _rng, gizli)
 	if h.is_empty():
@@ -707,6 +733,11 @@ func _tus_bul(p: Vector2) -> String:
 
 func _tus_bas(ad: String) -> void:
 	_ses("tik", -6.0)
+	if ad.begins_with("yetenek:"):
+		var i := int(ad.substr(8))
+		if i >= 0 and i < oyuncu.kadro.size():
+			yetenek_kullan(oyuncu, oyuncu.kadro[i], true)
+		return
 	match ad:
 		"kac":
 			kac()
@@ -983,9 +1014,7 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 		if dur == "baygin" or dur == "olu":
 			fp.x += 14.0 if t.oyuncu else -14.0   # yatan figür panelden taşmasın
 		if dur == "olu" and Karakter.sayfa(str(u.get("gorunus", ""))) == null:
-			draw_set_transform(fp, PI / 2.0 if t.oyuncu else -PI / 2.0, Vector2.ONE)
-			Karakter.ciz(self, str(u.get("gorunus", "")), Vector2(0, 0), Vector2(0, 1), 0.0, false, 0.85, 99.0, "death", str(u.get("palet", "")), float(u.get("ton", 0.0)))
-			draw_set_transform(Vector2.ZERO)
+			Karakter.yatik_ciz(self, fp, str(u.get("palet", "")), 0.9, true)
 		else:
 			Karakter.ciz(self, str(u.get("gorunus", "")), fp, Vector2(1, 0.5) if t.oyuncu else Vector2(-1, 0.5), 0.0, false, 0.95,
 				_zaman - float(an[1]) if anim != "" else _zaman + k, anim, str(u.get("palet", "")), float(u.get("ton", 0.0)))
@@ -1002,6 +1031,12 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 			continue
 		_cubuk(Rect2(tx, satir.position.y + 42, tw, 10), float(u.can) / float(u.can_max), Color(0.85, 0.25, 0.2))
 		_cubuk(Rect2(tx, satir.position.y + 58, tw, 7), float(u.get("enerji", 0.0)) / 100.0, Color(1, 0.82, 0.25))
+		if t.oyuncu and float(u.get("enerji", 0.0)) >= 100.0 and asama == "savas":
+			# Hazır yetenek: kart parlar, dokununca çalışır
+			var parla := 0.55 + 0.45 * sin(_zaman * 9.0)
+			draw_rect(satir.grow(1), Color(1, 0.85, 0.25, parla), false, 3.0)
+			_metin(Vector2(satir.end.x - 66, satir.position.y + 18), "DOKUN!", 13, Color(1, 0.9, 0.35, parla), true)
+			_tuslar.append([satir, "yetenek:%d" % k])
 
 
 ## Renk rehberi (kadrosuz düelloda orta sütunda).

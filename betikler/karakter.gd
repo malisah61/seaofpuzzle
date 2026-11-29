@@ -241,6 +241,23 @@ static func _sayfa_ciz(ci: CanvasItem, s: Dictionary, p: Vector2, yon: Vector2, 
 	ci.draw_texture_rect_region(s.doku, hedef, src)
 
 
+## Yatan figür (yaralı yatakta, ölü/baygın savaş panelinde). draw_set_transform'a dayanmaz (ciz() dönüşümü sıfırlar).
+static func yatik_ciz(ci: CanvasItem, p: Vector2, palet: String, olcek := 1.0, olu := false) -> void:
+	var pal: Dictionary = PALETLER.get(palet, PALETLER["korsan"])
+	var k := olcek
+	var soluk := Color(0.6, 0.6, 0.6) if olu else Color(1, 1, 1)
+	ci.draw_set_transform(p + Vector2(0, -2) * k, 0, Vector2(1.0, 0.35))
+	ci.draw_circle(Vector2.ZERO, 22.0 * k, Color(0, 0, 0, 0.25))
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_line(p + Vector2(-2, -6) * k, p + Vector2(18, -6) * k, pal.pantolon * soluk, 6.0 * k)
+	ci.draw_rect(Rect2(p + Vector2(-16, -12) * k, Vector2(16, 12) * k), pal.gomlek * soluk)
+	ci.draw_rect(Rect2(p + Vector2(-14, -11) * k, Vector2(5, 10) * k), pal.yelek * soluk)
+	ci.draw_circle(p + Vector2(-22, -7) * k, 7.5 * k, pal.ten * soluk)
+	if olu:
+		ci.draw_line(p + Vector2(-25, -10) * k, p + Vector2(-19, -4) * k, Color(0.15, 0.1, 0.1), 1.6 * k)
+		ci.draw_line(p + Vector2(-25, -4) * k, p + Vector2(-19, -10) * k, Color(0.15, 0.1, 0.1), 1.6 * k)
+
+
 ## Paletin kıyafet renklerini ton kadar kaydırır (ten ve saç korunur). Önbellekli.
 static var _tonlu := {}
 

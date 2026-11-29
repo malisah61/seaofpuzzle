@@ -159,6 +159,11 @@ static func calistir() -> bool:
 	_dogrula(is_equal_approx(Rpg.rehin_sansi(false, false, false), 0.55) and is_equal_approx(Rpg.rehin_sansi(false, true, true), 1.0), "rehin şansı")
 	var r := Rpg.rehin_kaydi({"ad": "Kel Hasan", "sinif": "topcu", "can_max": 40}, "Kızıl Dalga", 2)
 	_dogrula(int(r.deger) == 45 + 30 and r.kaynak == "Kızıl Dalga" and r.uyeden.durum == "yarali", "rehin kaydı", str(r.deger))
+	# Aşama B: AI rakibin tahtasını okur — rakip özel taş kurabiliyorsa mor (sabotaj) ve mavi (kalkan) ister
+	var tehditsiz := AI.renk_istegi(Motor.MOR, {"kalkan": 20.0})
+	var tehditli := AI.renk_istegi(Motor.MOR, {"kalkan": 20.0, "rakip_tehdit": true})
+	var mavi_t := AI.renk_istegi(Motor.MAVI, {"kalkan": 20.0, "rakip_tehdit": true})
+	_dogrula(tehditli > tehditsiz and mavi_t > 0.0, "AI rakip tahtayı okur (B)", "mor %.1f->%.1f mavi %.1f" % [tehditsiz, tehditli, mavi_t])
 	# 15) Düşman kadrosu ve APM (kolay mod düşük)
 	var d := Rpg.dusman_kur("Deneme", 2, rng)
 	var apm_kolay := Rpg.apm(d.kadro, 0.0, "kolay")

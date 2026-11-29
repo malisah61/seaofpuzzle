@@ -175,7 +175,7 @@ APM (dakikada hamle) = taban_apm(zorluk) × (1 + Σ (hiz_i × m_i) / 150) × (ko
 - Oyuncu kadrosunun morali: zafer +5, ganimet paylaşımı (bakım payı dışı) +3, ölen her mürettebat −12. Moral < 25 → isyan riski (aşama D).
 
 ### 4.4 Mürettebat sınıfları ve enerji (pasif yetenekler)
-Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar; 100'de yetenek kendiliğinden çalışır:
+Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyuncunun kartı parlar: dokununca yetenek **×1,2** güçle çalışır, 5 sn dokunulmazsa kendiliğinden (düşmanınki hep kendiliğinden). Savaşa girecekler Gemi İçi'nden seçilir (yedekler girmez):
 | Sınıf | Pasif | Ek etki |
 |---|---|---|
 | Topçu/Bombacı | Top salvosu: `14 × A` hasar | Kırmızı+Sarı aynı kademede → `+%25` alan hasarı |
@@ -188,7 +188,8 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar; 100'de yete
 ### 4.5 Düşman AI (CrewAI)
 - Her düşünme anında **tüm 112 komşu takası** dener (tahtayı gerçekten tarar), sisli hücreleri hesaba katmaz.
 - Puan: `taş sayısı + 10 × [5'li] + 7 × [L/T] + 5 × [4'lü] + 4 × (yakalanan özel taş) + renk isteği`.
-  Renk isteği duruma göre: canı < %50 → yeşil +3; kalkansızsa mavi +2; oyuncu kalkansızsa kırmızı +2; casus varsa mor +1.
+  Renk isteği duruma göre: canı < %50 → yeşil +3; kalkansızsa mavi +2; oyuncu kalkansızsa kırmızı +2; casus varsa mor +1;
+  **oyuncunun tahtasında özel taş kurulabiliyorsa** (AI rakip tahtayı tarar) mor +2,5 ve mavi +1,5.
 - Kolay modda AI ara sıra (%15) ikinci en iyi hamleyi seçer ve düşünme süresine ±%20 oynama eklenir (G2).
 - Hamle arası bekleme `60 / APM` saniye; mavi yavaşlatması ve mürekkep sisi bu süreyi uzatır.
 
@@ -208,7 +209,7 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar; 100'de yete
 |---|---|---|
 | **A** | TASARIM.md, veri şemaları, eş zamanlı 8x8 Match-3 dövüş (5 renk, 3 özel taş), güç çarpanları, can/baygın/ölüm, rehin, prosedürel ses; savaş girişi bu ekrana bağlı, eski savaşlar çıkarıldı | **tamam (29 Kasım gecesi)** |
 | G1-G7 | Kullanıcı geri bildirimi (29 Kasım akşamı): harita kararması, düşman hızı, dükkân, kara=düello/gemi=mürettebat, 5 NPC, katmanlı gemi + iç sahne, yaşayan korsan dünyası | **tamam (29 Kasım gecesi 2)** |
-| B | Bordalama ve düello modlarının ayrışması (ekipman, kadro seçimi ekranı), sınıf yeteneklerinin derinleşmesi, AI iyileştirme | sırada |
+| B | Bordalama ve düello modlarının ayrışması (ekipman, kadro seçimi), sınıf yeteneklerinin elle tetiklenmesi, AI'nin rakip tahtayı okuması | **büyük ölçüde tamam (29 Kasım gecesi 3)**; kalan: sınıf yetenek ağacı |
 | C | İzometrik deniz/strateji haritası: adalar, limanlar, rotalar, kaleler; liman ele geçirme, vergi, tamir, mürettebat alımı | |
 | D | Rehin ambarı ve 4 kullanımın arayüzü, moral/sadakat ve isyan | |
 | E | Composite karakter + renk tonu, Sprite Atölye görselleri, Y-sıralı iki katmanlı güverte sahneleri, uyarlanabilir müzik | |

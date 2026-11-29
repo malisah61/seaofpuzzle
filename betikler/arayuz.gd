@@ -81,13 +81,17 @@ class MiniHarita extends Control:
 		for y in dz.sis_h:
 			for x in dz.sis_w:
 				if dz.acik[y * dz.sis_w + x] == 0:
-					draw_rect(Rect2(Vector2(x, y) * hs, hs + Vector2(0.5, 0.5)), Color(0.02, 0.05, 0.09, 0.9))
+					draw_rect(Rect2(Vector2(x, y) * hs, hs + Vector2(0.5, 0.5)), Color(0.72, 0.8, 0.86, 0.55))   # haritadaki gibi açık pus
 		if oyun.korsanlar != null:
 			for k in oyun.korsanlar.liste:
 				if oyun.korsanlar.gorunur_mu(k):
-					draw_circle(k.p * olcek, 4.0, Color(0.95, 0.25, 0.2))
+					# seviyesi büyük korsan daha iri işaret (yaşayan dünya, G7)
+					var sv := float(k.get("seviye", 1))
+					draw_circle(k.p * olcek, 3.0 + minf(4.0, sv * 0.5), Color(0.95, 0.25, 0.2))
+					draw_arc(k.p * olcek, 3.0 + minf(4.0, sv * 0.5), 0, TAU, 10, Color(0.3, 0.05, 0.05), 1.0)
 		var g: Node2D = oyun.gemi
-		draw_circle(g.position * olcek, 4.5, Color(0.3, 1, 0.4))
+		draw_circle(g.position * olcek, 5.5, Color(1, 0.85, 0.3))
+		draw_circle(g.position * olcek, 4.0, Color(0.3, 1, 0.4))
 		if oyun.karada:
 			draw_circle(oyun.korsan_kara.p * olcek, 3.0, Color(1, 1, 0.4))
 		if g.hareketli:

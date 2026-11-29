@@ -275,9 +275,9 @@ func ambar_kapasitesi() -> int:
 	return Dukkan.gemi_ambar(durum.gemi)
 
 
-## Savaşa alınacak kadro: ayaktakiler, gemi sınıfının kadro kapasitesi kadar.
+## Savaşa alınacak kadro: ayaktakiler, yedeğe ayrılmamışlar (Gemi İçi'nden seçilir), gemi sınıfının kadro kapasitesi kadar.
 func savas_kadrosu() -> Array:
-	return kadro().filter(func(u): return Rpg.ayakta(u)).slice(0, Dukkan.gemi_kadro(durum.gemi))
+	return kadro().filter(func(u): return Rpg.ayakta(u) and not u.get("yedek", false)).slice(0, Dukkan.gemi_kadro(durum.gemi))
 
 
 func kaptan() -> Dictionary:
@@ -666,8 +666,9 @@ func _etki(e: String, npc: String) -> void:
 		korsanlar_ac()
 	elif e == "fidye":
 		var top := 0
+		var carpan := liman_fidye_carpani()
 		for r in durum.rehineler:
-			top += int(r.get("deger", 40))
+			top += int(round(float(r.get("deger", 40)) * carpan))
 		durum.rehineler.clear()
 		altin += top
 		arayuz.bildir("Fidye: +%d altın" % top)
@@ -847,6 +848,15 @@ func _dokulari_on_yukle() -> void:
 func _haber(metin: String, onemli: bool) -> void:
 	if onemli and not test_modu and not savasta:
 		arayuz.bildir(metin)
+
+
+## Bulunulan limanın fidye çarpanı (veri/limanlar.json; kasaba adıyla eşleşir). Fırtına Kalesi 1,4, Mercan 1,0, Başlangıç 0,8.
+func liman_fidye_carpani() -> float:
+	var ad := str(aktif_kasaba.veri.ad) if aktif_kasaba != null else ""
+	for l in Rpg.veri("limanlar").get("limanlar", []):
+		if str(l.ad) == ad:
+			return float(l.get("fidye_carpani", 1.0))
+	return 1.0
 
 
 func ekran_acik() -> bool:
@@ -1306,9 +1316,12 @@ func _onizleme_g(klasor: String) -> void:
 	kadro()[1].durum = "baygin"
 	while durum.rehineler.size() < 3:
 		durum.rehineler.append(Rpg.rehin_kaydi({"ad": "Rehin %d" % durum.rehineler.size(), "sinif": "tayfa", "can_max": 40, "palet": "dusman_tayfa", "ton": randf()}, "Deneme", 1))
+	kadro()[4].yedek = true
 	gemi_ici_ac()
+	gemi_ici._secili = kadro()[0].id
 	await _bekle(1.0)
 	await _goruntu(klasor, "25_gemi_ici")
+	kadro()[4].yedek = false
 	kadro()[1].durum = "saglam"
 	ekranlari_kapat()
 	# G7: yaşayan dünya — 30 gün hızlı ilerlet, korsanlar tablosu ve haberler
@@ -1328,6 +1341,8 @@ func _onizleme_g(klasor: String) -> void:
 	for i in 3:
 		savas.bot_hamle()
 		await _bekle(0.45)
+	savas.oyuncu.kadro[0].enerji = 100.0   # hazır yetenek kartı: DOKUN!
+	await _bekle(0.1)
 	await _goruntu(klasor, "27_savas_ai_korsan")
 	savas.kac()
 	savas.devam()
@@ -1723,6 +1738,7 @@ func _g_testleri() -> void:
 	print("TEST G7 sonuç: %s altın+%d korsan batık=%s haber=%s" % [son_savas_sonucu, altin - a0, str(float(hk.batik) > 0.0), str(sim.haberler[0].metin) if not sim.haberler.is_empty() else "-"])
 	_hata(gercek, "G7 gerçek statlarla savaş")
 	await _dunya_denemesi(false)
+	await _b_testleri()
 	Engine.time_scale = 1.0
 
 
@@ -1762,3 +1778,52 @@ func _dunya_denemesi(cik := true) -> void:
 	ds2.free()
 	if cik:
 		get_tree().quit()
+
+
+## Aşama B (30 Kasım gecesi) denemeleri: elle yetenek, kadro seçimi, limana göre fidye.
+func _b_testleri() -> void:
+	Engine.time_scale = 4.0
+	if karada:
+		gemiye_bin()
+	for u in kadro():
+		u.durum = "saglam"
+		u.can = u.can_max
+		u.erase("yedek")
+	# Kadro seçimi: yedeğe ayrılan savaşa girmez
+	var once := savas_kadrosu().size()
+	gemi_ici_ac()
+	var yedek_mi: bool = gemi_ici.yedek_degistir(kadro()[0].id)
+	var sonra := savas_kadrosu().size()
+	var liste_ayni: bool = gemi_ici.savas_listesi().size() == sonra
+	ekranlari_kapat()
+	print("TEST B kadro seçimi: %s yedekte=%s savaş kadrosu %d->%d (gemi içi listesi aynı=%s)" % [kadro()[0].ad, str(yedek_mi), once, sonra, str(liste_ayni)])
+	_hata(yedek_mi and sonra < once and liste_ayni and not savas_kadrosu().has(kadro()[0]), "B kadro seçimi")
+	kadro()[0].yedek = false
+	# Elle yetenek: kartına dokununca çalışır (+%20), dokunulmazsa 5 sn sonra kendiliğinden
+	var k: Dictionary = sim.liste[5]
+	k.batik = 0.0
+	savas_baslat(k, 41)
+	await _bekle(1.4)
+	var u0: Dictionary = savas.oyuncu.kadro[0]
+	var u1: Dictionary = savas.oyuncu.kadro[1]
+	u0.enerji = 100.0
+	u1.enerji = 100.0
+	await _bekle(0.05)
+	savas._tus_bas("yetenek:0")
+	var elle_ok: bool = float(u0.enerji) < 1.0 and savas.elle_sayisi == 1
+	var u1_bekliyor: bool = float(u1.enerji) >= 100.0
+	await _bekle(6.0)
+	var oto_ok: bool = float(u1.enerji) < 100.0 and savas.elle_sayisi == 1
+	print("TEST B elle yetenek: dokununca=%s (elle %d) hazırda bekledi=%s 5 sn sonra kendiliğinden=%s" % [str(elle_ok), savas.elle_sayisi, str(u1_bekliyor), str(oto_ok)])
+	_hata(elle_ok and u1_bekliyor and oto_ok, "B elle yetenek")
+	savas.kac()
+	savas.devam()
+	# Fidye: limana göre çarpan
+	var carpanlar: Array = []
+	for kb in kasabalar:
+		aktif_kasaba = kb
+		carpanlar.append("%s=%.1f" % [kb.veri.ad, liman_fidye_carpani()])
+	print("TEST B fidye çarpanı: %s" % ", ".join(carpanlar))
+	_hata(carpanlar.size() == 3 and carpanlar[2].ends_with("1.4"), "B fidye çarpanı")
+	aktif_kasaba = null
+	Engine.time_scale = 1.0

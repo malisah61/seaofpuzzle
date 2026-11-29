@@ -308,6 +308,7 @@ class GemiIc extends Control:
 	var _secili := ""
 	var _yerler := {}          # id -> {p, istasyon, kat, faz}
 	var _kapat_r := Rect2()
+	var _yedek_r := Rect2()      # seçili mürettebat için "Yedeğe al / Savaşa al" tuşu (Aşama B kadro seçimi)
 	var _govde_r := Rect2()
 	var cizilen_karakter := 0  # deneme: son karede çizilen karakter sayısı
 
@@ -397,6 +398,9 @@ class GemiIc extends Control:
 			accept_event()
 			if _kapat_r.has_point(e.position):
 				kapandi.emit()
+				return
+			if _secili != "" and _yedek_r.has_point(e.position):
+				yedek_degistir(_secili)
 				return
 			_secili = ""
 			for id in _yerler:
@@ -504,21 +508,46 @@ class GemiIc extends Control:
 				draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(0.3, 0.18, 0.09, saydam), 2.0)
 		# Başlık, seçili kişi, kapat
 		var s := Dk.sinif(str(gemi.get("sinif", "slup")))
-		var baslik := "%s — %s  ·  Mürettebat %d/%d  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Gemi İçi", _ayakta(), Dk.gemi_kadro(gemi), rehineler.size(), Dk.gemi_ambar(gemi)]
+		var baslik := "%s — %s  ·  Savaş kadrosu %d/%d (ayakta %d)  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Gemi İçi", savas_listesi().size(), Dk.gemi_kadro(gemi), _ayakta(), rehineler.size(), Dk.gemi_ambar(gemi)]
+		draw_rect(Rect2(12, 12, f.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 28, 74), Color(0.08, 0.05, 0.03, 0.72))
 		draw_string_outline(f, Vector2(24, 48), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 7, Color(0.1, 0.06, 0.03))
 		draw_string(f, Vector2(24, 48), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.9, 0.6))
 		draw_string_outline(f, Vector2(24, 76), "Kişiye dokun: adı ve durumu", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0.1, 0.06, 0.03))
-		draw_string(f, Vector2(24, 76), "Kişiye dokun: adı ve durumu", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
+		draw_string(f, Vector2(24, 76), "Kişiye dokun: adı, durumu; savaş kadrosuna al ya da yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
+		# Yedekler: başlarında "YEDEK" rozeti
+		for u in kadro:
+			if u.get("yedek", false) and _yerler.has(u.id):
+				var yp2: Vector2 = _yerler[u.id].p + Vector2(-22, -66)
+				draw_rect(Rect2(yp2, Vector2(46, 18)), Color(0.2, 0.2, 0.25, 0.9))
+				draw_string(f, yp2 + Vector2(4, 14), "YEDEK", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.85, 0.95))
 		draw_rect(_kapat_r, Color(0.45, 0.2, 0.12, 0.95))
 		draw_rect(_kapat_r, Color(1, 0.85, 0.45), false, 2.0)
 		draw_string(f, _kapat_r.position + Vector2(36, 36), "Kapat", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.95, 0.85))
 		if _secili != "" and _yerler.has(_secili):
 			var u := _uye(_secili)
 			var yp: Vector2 = _yerler[_secili].p + Vector2(-90, -110)
-			var satir := "%s · %s · Can %d/%d · %s" % [str(u.get("ad", "Kaptan")), RpgS.sinif_adi(str(u.get("sinif", "kaptan"))), int(u.get("can", 0)), int(u.get("can_max", 0)), str(u.get("durum", "saglam"))]
+			var satir := "%s · %s · Can %d/%d · %s" % [str(u.get("ad", "Kaptan")), RpgS.sinif_adi(str(u.get("sinif", "kaptan"))), int(u.get("can", 0)), int(u.get("can_max", 0)), {"saglam": "Sağlam", "yarali": "Yaralı", "baygin": "Baygın", "olu": "Ölü"}.get(str(u.get("durum", "saglam")), "")]
 			var w := f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20
 			draw_rect(Rect2(yp, Vector2(w, 30)), Color(0.1, 0.06, 0.03, 0.9))
 			draw_string(f, yp + Vector2(10, 21), satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.92, 0.7))
+			_yedek_r = Rect2()
+			if _secili != "kaptan" and RpgS.ayakta(u):
+				_yedek_r = Rect2(yp + Vector2(0, 34), Vector2(150, 36))
+				draw_rect(_yedek_r, Color(0.2, 0.35, 0.5, 0.95))
+				draw_rect(_yedek_r, Color(1, 0.85, 0.45), false, 2.0)
+				draw_string(f, _yedek_r.position + Vector2(12, 25), "Savaşa al" if u.get("yedek", false) else "Yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.85))
+
+	## Kadro seçimi: üye savaşa girer mi (yedek değilse ve kapasite içindeyse). Dönüş: yeni yedek durumu.
+	func yedek_degistir(id: String) -> bool:
+		var u := _uye(id)
+		if u.is_empty() or id == "kaptan":
+			return false
+		u.yedek = not u.get("yedek", false)
+		return u.yedek
+
+	## Savaşa girecekler (oyun.savas_kadrosu ile aynı kural): ayakta, yedek değil, ilk kapasite kadar.
+	func savas_listesi() -> Array:
+		return kadro.filter(func(u): return RpgS.ayakta(u) and not u.get("yedek", false)).slice(0, Dk.gemi_kadro(gemi))
 
 	func _ayakta() -> int:
 		return kadro.filter(func(u): return RpgS.ayakta(u)).size()

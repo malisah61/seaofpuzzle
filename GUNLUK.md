@@ -129,3 +129,19 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 **Sprite Atölye (etiket `ggece`, 17 sipariş, hepsi tamamlandı):** 8 dükkân eşya ikonu iyi geldi → 128 px'e küçültülüp `varliklar/uretilen/esya/` altına kondu (dükkân kartlarında görünüyor). 4 gemi sınıfı tepeden değil yandan/eğik açıyla geldi → tepeden gövde katmanına uymadığı için kullanılmadı (katmanlı kod çizimi duruyor; tarif 'strict orthographic top-down' ve referans görselle yenilenmeli). 5 NPC kıyafet hattı sayfası ince, gerçekçi gövdeyle geldi; kasabadaki tombul çizgi film karakterlerle uyumsuz ve 2048x4096 (telefon belleği) → kullanılmadı, NPC'ler composite kod çiziminde.
 **Test:** `--deneme` G1-G7 denemeleri dahil "TEST TAMAM"; `--onizleme` 30 görüntü.
 **Sıradaki:** Aşama B (kadro seçimi ekranı, sınıf yeteneklerinin elle tetiklenmesi), sonra C (liman ele geçirme; AI korsanlar da).
+
+## 2026-11-29 (gece, 3. tur — devam zinciri 1/6) — G1-G7 bitti; Aşama B'den 3 yeni + 3 iyileştirme
+**Durum:** G1: bitti · G2: bitti · G3: bitti · G4: bitti · G5: bitti · G6: (a)(b)(c) bitti · G7: bitti. Zincir durduruldu (kalan G maddesi yok).
+
+**Yeni (Aşama B)**
+1. **Yeteneği elle tetikleme:** mürettebatın enerjisi dolunca kartı parlar ("DOKUN!"); dokununca yetenek %20 güçlü çalışır; 5 sn dokunulmazsa kendiliğinden çalışır (eski davranış). Düşman yetenekleri kendiliğinden.
+2. **Kadro seçimi:** Gemi İçi'nde kişiye dokun → "Yedeğe ayır / Savaşa al". Yedekler savaşa girmez (başlarında YEDEK rozeti); başlıkta "Savaş kadrosu n/kapasite". `oyun.savas_kadrosu()` ile aynı kural.
+3. **AI rakip tahtayı okur:** düşman, oyuncunun tahtasında özel taş (4'lü, L/T, 5'li) kurulabildiğini görürse mor (kilit/sabotaj, +2,5) ve mavi (kalkan, +1,5) taşları tercih eder.
+
+**İyileştirme**
+1. Savaşta ölen mürettebat (sprite sayfası olmayanlar) yanlış yerde çiziliyordu (döndürme `Karakter.ciz` içinde sıfırlanıyordu) → `Karakter.yatik_ciz` ile yatan figür.
+2. Mini harita: sis haritadaki gibi açık pus; AI korsan işareti seviyesiyle büyüyor; oyuncu gemisi altın halkalı.
+3. Fidye artık limanın `fidye_carpani` ile (Başlangıç 0,8, Mercan 1,0, Fırtına 1,4). Gemi İçi başlığı okunur zeminli, durum Türkçe.
+
+**Test:** `--deneme` yeni B denemeleriyle "TEST TAMAM"; önizlemede 25 (yedek rozeti + kadro tuşu) ve 27 (DOKUN! kartı) yenilendi; G1 siyah oranı 0.
+**Sıradaki:** Aşama C — liman ele geçirme, vergi, liman tamiri/mürettebat alımı; AI korsanların da liman ele geçirmesi.
