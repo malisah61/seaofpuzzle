@@ -14,7 +14,8 @@ const DiyalogBetik := preload("res://betikler/diyalog.gd")
 const KAYIT := "user://kayit.json"
 const KORSAN_HIZ := 165.0
 const VARSAYILAN_DOSTLUK := {"hatice": 45.0, "riza": 40.0, "kaptan": 50.0, "falci": 40.0, "selim": 35.0, "efe": 55.0, "komutan": 30.0,
-	"ferhat": 40.0, "yusuf": 45.0, "nuri": 40.0, "nazli": 40.0, "sevda": 35.0}
+	"ferhat": 40.0, "yusuf": 45.0, "nuri": 40.0, "nazli": 40.0, "sevda": 35.0,
+	"piri": 45.0, "leyla": 50.0, "hizir": 40.0, "kemal": 45.0, "zeki": 35.0}
 const DenizBetik := preload("res://betikler/deniz.gd")
 const SisBetik := preload("res://betikler/sis.gd")
 const HazineBetik := preload("res://betikler/hazineler.gd")
@@ -73,6 +74,7 @@ var korsan_tablosu: Control
 var _savas_npc := ""             # karada NPC ile düello (talim) sonrası konuşmaya dönülür
 var _rng := RandomNumberGenerator.new()
 var savas_dusman_kadrosu: Array = []
+var son_ipucu := Vector2.ZERO
 var karada := false
 var korsan_kara := {"p": Vector2.ZERO, "yon": Vector2.DOWN, "adim": 0.0, "yuruyor": false}
 var aktif_kasaba: Node2D
@@ -367,6 +369,9 @@ func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 			ek = ", %d rehin ambarda" % (rapor.rehineler as Array).size()
 		if canavar_mi:
 			canavarlar.avla(_savas_korsan)
+			if gorev_durumu("canavar_av") == "aktif":
+				durum.gorev["canavar_av"] = "avlandi"
+				ek += ", Balıkçı Kemal'e dön!"
 			arayuz.bildir("Canavar avlandı! +%d altın" % (brut - bakim))
 		else:
 			if sim_k:
@@ -615,6 +620,8 @@ func npc_isaretli(id: String) -> bool:
 			return gorev_durumu("kara_marti") in ["yok", "batti"]
 		"riza":
 			return gemi.govde < 70.0
+		"kemal":
+			return gorev_durumu("canavar_av") in ["yok", "avlandi"]
 		"sevda":
 			return gorev_durumu("rehin_kaptan") == "yok" or (gorev_durumu("rehin_kaptan") == "aktif" and kosul_degeri("kaptan_rehin") >= 1.0)
 	return false
@@ -661,6 +668,26 @@ func _etki(e: String, npc: String) -> void:
 		var p := e.substr(7).split(":")
 		diyalog.kapat()
 		dukkan_ac(p[0], p[1] if p.size() > 1 else "Dükkân")
+	elif e == "harita_ipucu":
+		# Rastgele bir hazinenin çevresi haritada açılır (Piri Dede)
+		if not deniz.hazineler.is_empty():
+			var h: Vector2 = deniz.hazineler[_rng.randi() % deniz.hazineler.size()]
+			deniz.alan_ac(Rect2(h - Vector2(300, 300), Vector2(600, 600)))
+			sis.yenile()
+			son_ipucu = h
+			arayuz.bildir("Hazine işaretlendi: %s yönünde" % _yon_adi(h - gemi.position))
+	elif e == "sifa":
+		kaptan().can = float(kaptan().can_max)
+		for u in kadro():
+			if str(u.durum) in ["yarali", "baygin", "saglam"]:
+				u.durum = "saglam"
+				u.can = float(u.can_max)
+		durum.moral = minf(100.0, float(durum.moral) + 5.0)
+		arayuz.bildir("Tayfa iyileşti!")
+		ses.cal("iksir", -4.0)
+	elif e == "ziyafet":
+		durum.moral = minf(100.0, float(durum.moral) + 15.0)
+		arayuz.bildir("Ziyafet! Moral %d" % int(durum.moral))
 	elif e == "korsanlar":
 		diyalog.kapat()
 		korsanlar_ac()
@@ -857,6 +884,11 @@ func liman_fidye_carpani() -> float:
 		if str(l.ad) == ad:
 			return float(l.get("fidye_carpani", 1.0))
 	return 1.0
+
+
+func _yon_adi(d: Vector2) -> String:
+	var adlar := ["doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı", "kuzey", "kuzeydoğu"]
+	return adlar[posmod(int(round(d.angle() / (TAU / 8.0))), 8)]
 
 
 func ekran_acik() -> bool:
@@ -1321,6 +1353,9 @@ func _onizleme_g(klasor: String) -> void:
 	gemi_ici._secili = kadro()[0].id
 	await _bekle(1.0)
 	await _goruntu(klasor, "25_gemi_ici")
+	gemi_ici.kat_degistir()
+	await _bekle(0.8)
+	await _goruntu(klasor, "25b_gemi_alt_kat")
 	kadro()[4].yedek = false
 	kadro()[1].durum = "saglam"
 	ekranlari_kapat()
@@ -1369,6 +1404,21 @@ func _onizleme_g(klasor: String) -> void:
 	savas.kac()
 	savas.devam()
 	await _bekle(0.3)
+	diyalog.kapat()
+	gemiye_bin()
+	# Yeni NPC'ler (3. tur): Mercan Kasabası'nda Şifacı Leyla ve Kumarbaz Zeki
+	var km: Node2D = kasabalar[1]
+	gemi.position = yanasma_noktasi(km)
+	kamera.reset_smoothing()
+	karaya_cik(km)
+	korsan_kara.p = (km.ada.rect as Rect2).position + Vector2(5.0, 7.0) * 64.0
+	kamera.reset_smoothing()
+	await _bekle(0.5)
+	await _goruntu(klasor, "31_mercan_npcler")
+	konus("leyla")
+	await _bekle(2.4)
+	await _goruntu(klasor, "32_npc_leyla")
+	diyalog.kapat()
 
 
 ## Test yardımcısı: metninde parça geçen seçeneği seçer.
@@ -1739,6 +1789,7 @@ func _g_testleri() -> void:
 	_hata(gercek, "G7 gerçek statlarla savaş")
 	await _dunya_denemesi(false)
 	await _b_testleri()
+	await _npc_testleri()
 	Engine.time_scale = 1.0
 
 
@@ -1826,4 +1877,83 @@ func _b_testleri() -> void:
 	print("TEST B fidye çarpanı: %s" % ", ".join(carpanlar))
 	_hata(carpanlar.size() == 3 and carpanlar[2].ends_with("1.4"), "B fidye çarpanı")
 	aktif_kasaba = null
+	Engine.time_scale = 1.0
+
+
+## 29 Kasım 3. tur: 5 yeni NPC (Piri Dede, Şifacı Leyla, Tayfa Başı Hızır, Balıkçı Kemal, Kumarbaz Zeki), ek konuşmalar, sesler.
+func _npc_testleri() -> void:
+	Engine.time_scale = 4.0
+	var sesli := 0
+	var toplam := 0
+	for id in diyalog.veri:
+		if not diyalog.veri[id] is Dictionary:
+			continue
+		for dg in diyalog.veri[id].get("dugumler", {}).values():
+			if dg.has("ses"):
+				toplam += 1
+				if ResourceLoader.exists("res://varliklar/ses/konusma/%s.ogg" % dg.ses):
+					sesli += 1
+	var ok := 0
+	for kb_i in [0, 1, 2]:
+		var kb: Node2D = kasabalar[kb_i]
+		for n in kb.npcler:
+			if n.id in ["piri", "leyla", "hizir", "kemal", "zeki"]:
+				konus(n.id)
+				var a: bool = diyalog.acik and diyalog._secenekler.size() >= 3
+				print("TEST NPC %s (%s, %s): açık=%s seçenek=%d" % [n.id, npc_adi(n.id), kb.veri.ad, str(a), diyalog._secenekler.size()])
+				if a:
+					ok += 1
+				diyalog.kapat()
+	print("TEST NPC sesler: %d/%d replik seslendirilmiş" % [sesli, toplam])
+	_hata(ok == 5 and sesli == toplam, "yeni NPC'ler ve sesler")
+	# Etkiler: Piri ipucu, Leyla şifa, Hızır ziyafet
+	altin = 500
+	var acik0 := 0
+	for i in deniz.acik.size():
+		acik0 += deniz.acik[i]
+	konus("piri")
+	_diyalog_sec("ipucu")
+	diyalog.kapat()
+	var acik1 := 0
+	for i in deniz.acik.size():
+		acik1 += deniz.acik[i]
+	kadro()[0].durum = "yarali"
+	kadro()[0].can = 5.0
+	konus("leyla")
+	_diyalog_sec("iyileştir")
+	diyalog.kapat()
+	var moral0 := float(durum.moral)
+	durum.moral = 40.0
+	konus("hizir")
+	_diyalog_sec("ziyafet")
+	diyalog.kapat()
+	print("TEST NPC etkiler: ipucu açılan hücre +%d, şifa=%s, ziyafet moral 40->%d, altın=%d" % [acik1 - acik0, kadro()[0].durum, int(durum.moral), altin])
+	_hata(acik1 >= acik0 and kadro()[0].durum == "saglam" and durum.moral >= 55.0 and altin == 500 - 25 - 20 - 40, "NPC etkileri")
+	durum.moral = moral0
+	# Balıkçı Kemal: canavar avı görevi → av → ödül
+	konus("kemal")
+	_diyalog_sec("avlarım")
+	diyalog.kapat()
+	var g0 := gorev_durumu("canavar_av")
+	var karadaydi := karada
+	if karada:
+		gemiye_bin()
+	var cv: Dictionary = canavarlar.liste[2]
+	savas_baslat(cv, 77)
+	var bekle := 0.0
+	while savasta and bekle < 180.0:
+		if savas.asama == "savas":
+			savas.bot_hamle()
+		elif savas.asama == "son":
+			savas.devam()
+		await _bekle(0.12)
+		bekle += 0.12
+	var g1 := gorev_durumu("canavar_av")
+	var a0 := altin
+	konus("kemal")
+	diyalog.kapat()
+	print("TEST NPC Kemal görevi: %s -> %s -> %s, ödül +%d" % [g0, g1, gorev_durumu("canavar_av"), altin - a0])
+	_hata(g0 == "aktif" and g1 == "avlandi" and gorev_durumu("canavar_av") == "bitti", "Kemal görevi")
+	if karadaydi:
+		pass
 	Engine.time_scale = 1.0

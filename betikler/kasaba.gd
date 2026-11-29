@@ -251,7 +251,8 @@ func _draw() -> void:
 				var s := 1.0 + sin(_zaman * 1.3 + d.p.x) * 0.015
 				draw_texture_rect(t, Rect2(d.p - Vector2(d.boy * 0.5 * s, d.boy * 0.85), Vector2(d.boy * s, d.boy)), false)
 			2:
-				Karakter.ciz(self, d.id, d.p, d.yon, d.adim, d.yuruyor, 1.0, _zaman)
+				# chibi sayfası (büyük kafalı, tombul) kod çizimiyle aynı boyda görünsün
+				Karakter.ciz(self, d.id, d.p, d.yon, d.adim, d.yuruyor, 1.55 if Karakter.sayfa(d.id) != null else 1.0, _zaman)
 			3:
 				var t: Texture2D = d.doku
 				var zipla := absf(sin(d.adim)) * 2.0

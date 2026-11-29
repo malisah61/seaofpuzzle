@@ -145,3 +145,12 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 
 **Test:** `--deneme` yeni B denemeleriyle "TEST TAMAM"; önizlemede 25 (yedek rozeti + kadro tuşu) ve 27 (DOKUN! kartı) yenilendi; G1 siyah oranı 0.
 **Sıradaki:** Aşama C — liman ele geçirme, vergi, liman tamiri/mürettebat alımı; AI korsanların da liman ele geçirmesi.
+
+## 2026-11-29 (akşam, kullanıcı isteği) — Tombul büyük kafalı karakterler, izometrik güverte, 5 yeni NPC, daha çok konuşma ve ses
+**İstek:** "tombul olsun kafası büyük olanlardan; geminin içi dediğim böyle olsun (Puzzle Pirates güverte görüntüsü); 5 yeni NPC daha, diyalogları ve konuşma seslerini artır."
+- **Karakterler:** kod çizimi (`karakter.gd`) Puzzle Pirates oranlarına geçti: büyük baş (×1,5), tombul fıçı gövde ve göbek, kısa kalın bacak, iri sevimli gözler, yanak. 17 kasaba NPC'si Sprite Atölye **chibi hattından** (KayKit CC0, büyük başlı) sipariş edildi ve geldi → 64 px kareye küçültülüp `varliklar/uretilen/karakterler/<id>_sprite_sheet.*` (idle, walk, interact; 8 yön); kasabada oyuncu boyunda çiziliyor. (Kıyafet hattının ince gövdeli sayfaları kullanılmadı.)
+- **Gemi içi = izometrik güverte:** yan kesit kaldırıldı; gemi çapraz üstten görünür (kıç sol altta, pruva sağ üstte), ahşap tahtalar, kırmızı küpeşte, gülle yığınlı toplar, dümen, direkler + halatlar + bayrak, hazine sandığı, ambar kapağı/merdiven. "Alt Kata İn" ile alt kat: kaptan kamarası, revir yatakları, ambar ve rehine kafesi, barut fıçıları. Tayfa görev yerinde gezinir, adları başında; yedek/savaş seçimi aynı.
+- **5 yeni NPC:** Haritacı Piri Dede ve Tayfa Başı Hızır (Fırtına Kalesi), Şifacı Leyla ve Kumarbaz Zeki (Mercan), Balıkçı Kemal (Başlangıç). Yeni etkiler: hazine ipucu (haritada hazinenin çevresi açılır), tüm tayfayı iyileştirme, ziyafet (moral +15); Kemal'in canavar avı görevi (harpun verir, canavar avlanınca 120 altın); Zeki ile 30 altınına iddialı taş eşleştirme.
+- **Ek konuşmalar:** Hatice (meyhane dedikodusu), Rıza (gemi büyütme → Yusuf), Kaptan Tuzsakal (korsanlar), Selim (gemi eşyası dükkânı), Falcı Nine (hazine falı → Piri), Komutan (kale), Efe (hayali).
+- **Sesler:** 21 yeni Speko replik (toplam 40, hepsi seslendirilmiş).
+- **Test:** `--deneme` yeni NPC/etki/görev denemeleriyle "TEST TAMAM"; önizleme 25 (güverte), 25b (alt kat), 28 ve 31-32 (chibi NPC'ler).

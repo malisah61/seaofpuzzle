@@ -35,6 +35,16 @@ const PALETLER := {
 		"pantolon": Color(0.4, 0.2, 0.55), "sapka": Color(0.95, 0.85, 0.3), "sapka_tur": "bandana", "sakal": false, "alet": "kupa", "etek": true},
 	"sevda": {"ten": Color(0.88, 0.7, 0.56), "sac": Color(0.5, 0.28, 0.12), "gomlek": Color(0.94, 0.94, 0.96), "yelek": Color(0.2, 0.22, 0.28),
 		"pantolon": Color(0.2, 0.22, 0.28), "sapka": Color(0.2, 0.22, 0.28), "sapka_tur": "yok", "sakal": false, "alet": "durbun", "etek": true},
+	"piri": {"ten": Color(0.86, 0.68, 0.52), "sac": Color(0.95, 0.95, 0.95), "gomlek": Color(0.85, 0.8, 0.65), "yelek": Color(0.4, 0.3, 0.55),
+		"pantolon": Color(0.35, 0.28, 0.22), "sapka": Color(0.9, 0.88, 0.8), "sapka_tur": "fes", "sakal": true, "alet": "durbun"},
+	"leyla": {"ten": Color(0.9, 0.72, 0.58), "sac": Color(0.2, 0.1, 0.05), "gomlek": Color(0.92, 0.95, 0.88), "yelek": Color(0.25, 0.6, 0.35),
+		"pantolon": Color(0.3, 0.5, 0.35), "sapka": Color(0.25, 0.6, 0.35), "sapka_tur": "bandana", "sakal": false, "alet": "kupa", "etek": true},
+	"hizir": {"ten": Color(0.75, 0.55, 0.4), "sac": Color(0.2, 0.15, 0.1), "gomlek": Color(0.9, 0.85, 0.75), "yelek": Color(0.6, 0.3, 0.1),
+		"pantolon": Color(0.25, 0.3, 0.45), "sapka": Color(0.15, 0.15, 0.15), "sapka_tur": "uckose", "sakal": true, "alet": "kese"},
+	"kemal": {"ten": Color(0.82, 0.6, 0.44), "sac": Color(0.5, 0.5, 0.5), "gomlek": Color(0.35, 0.5, 0.7), "yelek": Color(0.85, 0.7, 0.3),
+		"pantolon": Color(0.3, 0.3, 0.35), "sapka": Color(0.85, 0.7, 0.3), "sapka_tur": "kaptan", "sakal": true, "alet": "mizrak"},
+	"zeki": {"ten": Color(0.92, 0.74, 0.58), "sac": Color(0.1, 0.08, 0.06), "gomlek": Color(0.95, 0.95, 0.95), "yelek": Color(0.1, 0.1, 0.12),
+		"pantolon": Color(0.12, 0.12, 0.15), "sapka": Color(0.12, 0.12, 0.15), "sapka_tur": "uckose", "sakal": false, "alet": "kese"},
 	# Match-3 savaşı mürettebat sınıfları (Sprite Atölye chibi sayfaları gelene kadar kod çizimi)
 	"topcu": {"ten": Color(0.85, 0.63, 0.48), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.92, 0.9, 0.85), "yelek": Color(0.55, 0.12, 0.12),
 		"pantolon": Color(0.23, 0.23, 0.28), "sapka": Color(0.13, 0.13, 0.13), "sapka_tur": "bandana", "sakal": true, "alet": "cekic"},
@@ -95,86 +105,93 @@ static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: floa
 	ci.draw_set_transform(p + Vector2(0, 1), 0, Vector2(1.0, 0.4))
 	ci.draw_circle(Vector2.ZERO, 13.0 * k, Color(0, 0, 0, 0.28))
 	ci.draw_set_transform(Vector2.ZERO)
-	# Bacaklar (yürürken sırayla öne/arkaya)
+	# PUZZLE PIRATES ORANLARI (kullanıcı isteği, 29 Kasım): tombul gövde, kısa kalın bacak, büyük baş (hk = baş ölçeği)
+	# Bacaklar (kısa ve kalın; yürürken sırayla öne/arkaya)
 	var pant: Color = pal.pantolon
 	for b in [-1.0, 1.0]:
-		var oyna: float = salla * b * 4.0 * k
-		var bx: float = b * 4.5 * k
+		var oyna: float = salla * b * 3.5 * k
+		var bx: float = b * 5.0 * k
 		if yan != 0.0:
-			bx = b * 2.0 * k + oyna * 0.8 * yan
-		var ust := o + Vector2(bx, -14.0 * k)
-		var alt := o + Vector2(bx, -2.0 * k + (oyna if yan == 0.0 else 0.0) * 0.4)
-		ci.draw_line(ust, alt, pant, 6.0 * k)
-		ci.draw_circle(alt + Vector2(0, 1.0 * k), 3.4 * k, Color(0.18, 0.12, 0.08))
-	# Gövde: etek ya da gömlek + yelek
-	var govde := Rect2(o + Vector2(-9, -30) * k, Vector2(18, 18) * k)
+			bx = b * 2.5 * k + oyna * 0.8 * yan
+		var ust := o + Vector2(bx, -11.0 * k)
+		var alt := o + Vector2(bx, -2.5 * k + (oyna if yan == 0.0 else 0.0) * 0.35)
+		ci.draw_line(ust, alt, pant, 7.5 * k)
+		ci.draw_set_transform(alt + Vector2(yan * 1.5 * k, 1.0 * k), 0, Vector2(1.35, 0.8))
+		ci.draw_circle(Vector2.ZERO, 3.8 * k, Color(0.18, 0.12, 0.08))
+		ci.draw_set_transform(Vector2.ZERO)
+	# Gövde: tombul fıçı (etek varsa geniş etek) + yelek + kemer
+	var govde := Rect2(o + Vector2(-12, -27) * k, Vector2(24, 18) * k)
 	if pal.get("etek", false):
-		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(-8, -24) * k, o + Vector2(8, -24) * k, o + Vector2(12, -9) * k, o + Vector2(-12, -9) * k]), pal.pantolon)
-	_yuvarlak_dikdortgen(ci, govde, 5.0 * k, pal.gomlek)
+		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(-11, -20) * k, o + Vector2(11, -20) * k, o + Vector2(15, -6) * k, o + Vector2(0, -4) * k, o + Vector2(-15, -6) * k]), pal.pantolon)
+	_yuvarlak_dikdortgen(ci, govde, 8.0 * k, pal.gomlek)
+	ci.draw_circle(o + Vector2(0, -17) * k, 11.0 * k, pal.gomlek)                 # göbek
 	if on:
-		ci.draw_rect(Rect2(govde.position + Vector2(0, 2 * k), Vector2(5 * k, govde.size.y - 3 * k)), pal.yelek)
-		ci.draw_rect(Rect2(govde.position + Vector2(govde.size.x - 5 * k, 2 * k), Vector2(5 * k, govde.size.y - 3 * k)), pal.yelek)
+		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(-12, -24) * k, o + Vector2(-5, -26) * k, o + Vector2(-4, -11) * k, o + Vector2(-11, -11) * k]), pal.yelek)
+		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(12, -24) * k, o + Vector2(5, -26) * k, o + Vector2(4, -11) * k, o + Vector2(11, -11) * k]), pal.yelek)
 	else:
-		ci.draw_rect(Rect2(govde.position + Vector2(1, 2) * k, govde.size - Vector2(2, 3) * k), pal.yelek)
-	ci.draw_rect(Rect2(o + Vector2(-9, -15) * k, Vector2(18, 3) * k), Color(0.25, 0.15, 0.08))
-	ci.draw_rect(Rect2(o + Vector2(-2, -15.5) * k, Vector2(4, 4) * k), Color(0.95, 0.8, 0.3))
-	# Kollar
+		_yuvarlak_dikdortgen(ci, Rect2(govde.position + Vector2(1, 1) * k, govde.size - Vector2(2, 2) * k), 7.0 * k, pal.yelek)
+	ci.draw_rect(Rect2(o + Vector2(-12, -13) * k, Vector2(24, 3.5) * k), Color(0.25, 0.15, 0.08))
+	ci.draw_rect(Rect2(o + Vector2(-2.5, -13.5) * k, Vector2(5, 4.5) * k), Color(0.95, 0.8, 0.3))
+	# Kollar (kısa, tombul, yumru eller)
 	for b in [-1.0, 1.0]:
-		var omuz := o + Vector2(b * 9.0, -27.0) * k
-		var el := omuz + Vector2(b * 2.5, 11.0 - salla * b * 2.0) * k
-		ci.draw_line(omuz, el, pal.gomlek.darkened(0.08), 5.0 * k)
-		ci.draw_circle(el, 2.8 * k, pal.ten)
+		var omuz := o + Vector2(b * 12.0, -23.0) * k
+		var el := omuz + Vector2(b * 3.0, 9.0 - salla * b * 2.5) * k
+		ci.draw_line(omuz, el, pal.gomlek.darkened(0.08), 6.5 * k)
+		ci.draw_circle(el, 3.6 * k, pal.ten)
 		if b > 0.0:
 			_alet_ciz(ci, str(pal.get("alet", "")), el, k, yan)
+	var hk := k * 1.5
 	# Baş
 	var bas := o + Vector2(0, -38.0 * k)
-	ci.draw_circle(bas, 10.0 * k, pal.ten)
+	ci.draw_circle(bas, 10.0 * hk, pal.ten)
 	# Saç ve yüz
 	if on:
-		ci.draw_arc(bas, 9.5 * k, PI * 1.05, PI * 1.95, 10, pal.sac, 4.0 * k)
-		var gx := yan * 3.0 * k
+		ci.draw_arc(bas, 9.5 * hk, PI * 1.05, PI * 1.95, 10, pal.sac, 4.0 * hk)
+		var gx := yan * 3.0 * hk
 		for b in [-1.0, 1.0]:
 			if yan != 0.0 and b == -yan:
 				continue
-			ci.draw_circle(bas + Vector2(gx + b * 3.6 * k, 0.5 * k), 1.6 * k, Color(0.1, 0.07, 0.05))
+			ci.draw_circle(bas + Vector2(gx + b * 3.6 * hk, 0.5 * hk), 2.1 * hk, Color(1, 1, 1))
+			ci.draw_circle(bas + Vector2(gx + b * 3.6 * hk + yan * 0.5 * hk, 0.8 * hk), 1.3 * hk, Color(0.1, 0.07, 0.05))
+			ci.draw_circle(bas + Vector2(gx + b * 5.2 * hk, 3.6 * hk), 1.5 * hk, Color(1, 0.5, 0.45, 0.35))
 		if pal.get("sakal", false):
-			ci.draw_arc(bas + Vector2(gx, 2.0 * k), 7.0 * k, 0.15 * PI, 0.85 * PI, 10, pal.sac, 4.0 * k)
+			ci.draw_arc(bas + Vector2(gx, 2.0 * hk), 7.0 * hk, 0.15 * PI, 0.85 * PI, 10, pal.sac, 4.0 * hk)
 		else:
-			ci.draw_arc(bas + Vector2(gx, 3.0 * k), 3.0 * k, 0.2 * PI, 0.8 * PI, 6, Color(0.6, 0.25, 0.2), 1.4 * k)
+			ci.draw_arc(bas + Vector2(gx, 3.0 * hk), 3.0 * hk, 0.2 * PI, 0.8 * PI, 6, Color(0.6, 0.25, 0.2), 1.4 * hk)
 		if pal.get("sakal", false) and id == "korsan":
 			# Göz bandı
-			ci.draw_line(bas + Vector2(-9, -5) * k, bas + Vector2(9, 3) * k, Color(0.1, 0.08, 0.06), 1.5 * k)
-			ci.draw_circle(bas + Vector2(gx + 3.6 * k, 0.5 * k), 2.6 * k, Color(0.1, 0.08, 0.06))
+			ci.draw_line(bas + Vector2(-9, -5) * hk, bas + Vector2(9, 3) * hk, Color(0.1, 0.08, 0.06), 1.5 * hk)
+			ci.draw_circle(bas + Vector2(gx + 3.6 * hk, 0.5 * hk), 2.6 * hk, Color(0.1, 0.08, 0.06))
 	else:
-		ci.draw_circle(bas + Vector2(0, -1 * k), 9.0 * k, pal.sac)
+		ci.draw_circle(bas + Vector2(0, -1 * hk), 9.0 * hk, pal.sac)
 	# Şapka
 	var sp: Color = pal.sapka
 	match str(pal.get("sapka_tur", "yok")):
 		"uckose":
-			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-15, -4) * k, bas + Vector2(0, -13) * k, bas + Vector2(15, -4) * k, bas + Vector2(0, -9) * k]), sp)
-			ci.draw_circle(bas + Vector2(0, -10) * k, 7.5 * k, sp)
-			ci.draw_line(bas + Vector2(-14, -4) * k, bas + Vector2(14, -4) * k, Color(0.9, 0.75, 0.3), 1.5 * k)
+			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-15, -4) * hk, bas + Vector2(0, -13) * hk, bas + Vector2(15, -4) * hk, bas + Vector2(0, -9) * hk]), sp)
+			ci.draw_circle(bas + Vector2(0, -10) * hk, 7.5 * hk, sp)
+			ci.draw_line(bas + Vector2(-14, -4) * hk, bas + Vector2(14, -4) * hk, Color(0.9, 0.75, 0.3), 1.5 * hk)
 			if on:
-				ci.draw_circle(bas + Vector2(0, -11) * k, 2.2 * k, Color(0.95, 0.95, 0.9))
+				ci.draw_circle(bas + Vector2(0, -11) * hk, 2.2 * hk, Color(0.95, 0.95, 0.9))
 		"bandana":
-			ci.draw_arc(bas + Vector2(0, -1) * k, 9.5 * k, PI * 1.0, PI * 2.0, 12, sp, 6.0 * k)
-			ci.draw_circle(bas + Vector2(-9, -3) * k, 2.5 * k, sp)
+			ci.draw_arc(bas + Vector2(0, -1) * hk, 9.5 * hk, PI * 1.0, PI * 2.0, 12, sp, 6.0 * hk)
+			ci.draw_circle(bas + Vector2(-9, -3) * hk, 2.5 * hk, sp)
 		"kaptan":
-			ci.draw_rect(Rect2(bas + Vector2(-11, -12) * k, Vector2(22, 7) * k), sp)
-			ci.draw_rect(Rect2(bas + Vector2(-12, -6) * k, Vector2(24, 2.5) * k), Color(0.1, 0.1, 0.1))
-			ci.draw_circle(bas + Vector2(0, -9) * k, 2.2 * k, Color(0.95, 0.8, 0.3))
+			ci.draw_rect(Rect2(bas + Vector2(-11, -12) * hk, Vector2(22, 7) * hk), sp)
+			ci.draw_rect(Rect2(bas + Vector2(-12, -6) * hk, Vector2(24, 2.5) * hk), Color(0.1, 0.1, 0.1))
+			ci.draw_circle(bas + Vector2(0, -9) * hk, 2.2 * hk, Color(0.95, 0.8, 0.3))
 		"fes":
-			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-7, -6) * k, bas + Vector2(7, -6) * k, bas + Vector2(5, -16) * k, bas + Vector2(-5, -16) * k]), Color(0.75, 0.12, 0.12))
-			ci.draw_line(bas + Vector2(0, -16) * k, bas + Vector2(4, -10) * k, Color(0.1, 0.1, 0.1), 1.5 * k)
+			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-7, -6) * hk, bas + Vector2(7, -6) * hk, bas + Vector2(5, -16) * hk, bas + Vector2(-5, -16) * hk]), Color(0.75, 0.12, 0.12))
+			ci.draw_line(bas + Vector2(0, -16) * hk, bas + Vector2(4, -10) * hk, Color(0.1, 0.1, 0.1), 1.5 * hk)
 		"tuylu":
-			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-16, -4) * k, bas + Vector2(0, -12) * k, bas + Vector2(16, -4) * k, bas + Vector2(0, -8) * k]), sp)
-			ci.draw_circle(bas + Vector2(0, -10) * k, 7.5 * k, sp)
-			ci.draw_line(bas + Vector2(-15, -4) * k, bas + Vector2(15, -4) * k, Color(0.95, 0.8, 0.3), 2.0 * k)
+			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-16, -4) * hk, bas + Vector2(0, -12) * hk, bas + Vector2(16, -4) * hk, bas + Vector2(0, -8) * hk]), sp)
+			ci.draw_circle(bas + Vector2(0, -10) * hk, 7.5 * hk, sp)
+			ci.draw_line(bas + Vector2(-15, -4) * hk, bas + Vector2(15, -4) * hk, Color(0.95, 0.8, 0.3), 2.0 * hk)
 			for i in 3:
-				ci.draw_line(bas + Vector2(2 + i * 2, -12) * k, bas + Vector2(-10 + i * 3, -26 + i * 2) * k, Color(0.98, 0.95, 0.9), 2.5 * k)
+				ci.draw_line(bas + Vector2(2 + i * 2, -12) * hk, bas + Vector2(-10 + i * 3, -26 + i * 2) * hk, Color(0.98, 0.95, 0.9), 2.5 * hk)
 		"migfer":
-			ci.draw_arc(bas + Vector2(0, -1) * k, 10.0 * k, PI, TAU, 12, sp, 7.0 * k)
-			ci.draw_line(bas + Vector2(0, -15) * k, bas + Vector2(0, -6) * k, Color(0.8, 0.2, 0.2), 3.0 * k)
+			ci.draw_arc(bas + Vector2(0, -1) * hk, 10.0 * hk, PI, TAU, 12, sp, 7.0 * hk)
+			ci.draw_line(bas + Vector2(0, -15) * hk, bas + Vector2(0, -6) * hk, Color(0.8, 0.2, 0.2), 3.0 * hk)
 
 
 static func _yuvarlak_dikdortgen(ci: CanvasItem, r: Rect2, yaricap: float, renk: Color) -> void:

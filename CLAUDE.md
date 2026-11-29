@@ -30,6 +30,7 @@
 - Kara katmanı: `kasaba.gd` (veri: `veri/kasabalar.json`; Y-sıralı çizim, yürünebilirlik), `karakter.gd` (parçalı, paletle renklenen karakter; `varliklar/uretilen/karakterler/<id>_sprite_sheet.png/.json` varsa Sprite Atölye sayfası), `joystick.gd`, `diyalog.gd` (veri: `veri/diyaloglar.json`; etki/koşul dili dosyanın başında). Durum (`oyun.durum`: dostluk, görev) `user://kayit.json`'a yazılır; test modlarında kayıt kapalı.
 - NPC replikleri Speko (Cartesia Türkçe sesleri) ile üretilir → `varliklar/ses/konusma/<ad>.ogg`, JSON'da `"ses": "<ad>"`.
 - Kolay mod (kullanıcı isteği, 29 Kasım): mini oyunlar şimdilik zorlaştırılmaz; Match-3 düşmanı kolayda da sıkmayacak hızda (G2: taban APM kolay 26 / normal 36 / zor 48), AI korsanlar kolayda biraz yavaş büyür (`Rpg.zorluk = "kolay"`).
+- **Karakter tarzı (kullanıcı kararı, 29 Kasım akşamı): tombul, büyük kafalı (Puzzle Pirates oranları).** Kod çizimi bu oranlarda; NPC görselleri Sprite Atölye chibi hattından (kıyafet hattının ince gövdesi kullanılmaz). Gemi içi = izometrik güverte (`GemiIc`, üst güverte + alt kat).
 - Mürettebat görselleri: Sprite Atölye chibi hattı (`m3_*` sayfaları, telefon belleği için 64 px kareye küçültülür); yoksa `karakter.gd` PALETLER ile kod çizimi.
 
 ## Test (göndermeden önce mutlaka)

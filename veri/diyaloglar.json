@@ -1,5 +1,5 @@
 {
- "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür. G3-G5 (29 Kasım gecesi): dukkan:<sekme>:<başlık> dükkân ekranını açar (sekme: silah|kiyafet|gemi|gemi_esya|tayfa); korsanlar: Korsanlar/ün tablosu; fidye: ambardaki rehineleri limanda fidyeye satar; rehin_kaptan_teslim: bir rehin kaptanı kâtibe teslim eder; savas:talim karada kaptan düellosu açar (G4: karada teke tek, gemide mürettebatla). kosul ad: dostluk, altin, rehin, kaptan_rehin; birden çok koşul '&' ile. {haber}, {en_guclu}: söylentici için dünya simülasyonundan.",
+ "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür. G3-G5 (29 Kasım gecesi): dukkan:<sekme>:<başlık> dükkân ekranını açar (sekme: silah|kiyafet|gemi|gemi_esya|tayfa); korsanlar: Korsanlar/ün tablosu; fidye: ambardaki rehineleri limanda fidyeye satar; rehin_kaptan_teslim: bir rehin kaptanı kâtibe teslim eder; savas:talim karada kaptan düellosu açar (G4: karada teke tek, gemide mürettebatla). kosul ad: dostluk, altin, rehin, kaptan_rehin; birden çok koşul '&' ile. {haber}, {en_guclu}: söylentici için dünya simülasyonundan. Yeni etkiler (29 Kasım 3. tur): harita_ipucu (bir hazinenin çevresi haritada açılır), sifa (tüm tayfa ve kaptan iyileşir), ziyafet (moral +15).",
  "hatice": {
   "ad": "Meyhaneci Hatice",
   "kisa": "Hatice",
@@ -46,6 +46,10 @@
        "dostluk-20"
       ],
       "git": "kirildi"
+     },
+     {
+      "metin": "Meyhanede neler konuşuluyor?",
+      "git": "dedikodu"
      },
      {
       "metin": "Hoşça kal",
@@ -180,6 +184,24 @@
       "git": "son"
      }
     ]
+   },
+   "dedikodu": {
+    "metin": "Denizciler korsan kaptanlardan başka bir şey konuşmuyor! Kulak Nuri iskelede bekler, ondan dinle. Bir de Balıkçı Kemal deniz canavarı gördüğüne yemin ediyor.",
+    "ses": "hatice_dedikodu",
+    "duygu": "dots3",
+    "secenekler": [
+     {
+      "metin": "Kim en güçlü korsan?",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sağ ol Hatice",
+      "git": "son"
+     }
+    ]
    }
   }
  },
@@ -219,6 +241,10 @@
        "dostluk+3"
       ],
       "git": "onarildi"
+     },
+     {
+      "metin": "Gemimi büyütebilir misin?",
+      "git": "buyut"
      },
      {
       "metin": "Gemim gayet iyi, sağ ol.",
@@ -296,6 +322,24 @@
       "git": "son"
      }
     ]
+   },
+   "buyut": {
+    "metin": "Ben yamacıyım evlat, yeni gemi Yusuf Reis'in işi. Onun tersanesi hemen yanımda; söyle de sana iyi fiyat versin.",
+    "ses": "riza_buyut",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Yusuf Reis'in tersanesine bakayım",
+      "etki": [
+       "dukkan:gemi:Yusuf Reis'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Tamam usta",
+      "git": "son"
+     }
+    ]
    }
   }
  },
@@ -344,6 +388,10 @@
       "git": "nerede"
      },
      {
+      "metin": "Bu sularda kimler var?",
+      "git": "korsanlar"
+     },
+     {
       "metin": "Benim işim değil.",
       "etki": [
        "dostluk-3"
@@ -385,6 +433,10 @@
     "duygu": "dots3",
     "secenekler": [
      {
+      "metin": "Bu sularda kimler var?",
+      "git": "korsanlar"
+     },
+     {
       "metin": "Hemen gidiyorum",
       "git": "son"
      }
@@ -411,7 +463,29 @@
     "duygu": "heart",
     "secenekler": [
      {
+      "metin": "Bu sularda kimler var?",
+      "git": "korsanlar"
+     },
+     {
       "metin": "Sağ olun",
+      "git": "son"
+     }
+    ]
+   },
+   "korsanlar": {
+    "metin": "Kızıl Sakal'dan, Kızıl Dalga'dan uzak dur; gemileri her ay büyüyor. Ama hepsi yenilir, yeter ki tayfan iyi ve topların dolu olsun.",
+    "ses": "kaptan_korsanlar",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Aklımda",
       "git": "son"
      }
     ]
@@ -454,6 +528,10 @@
       "git": "inanmaz"
      },
      {
+      "metin": "Geleceğimde hazine var mı?",
+      "git": "hazine"
+     },
+     {
       "metin": "Sonra nine",
       "git": "son"
      }
@@ -475,6 +553,20 @@
     "secenekler": [
      {
       "metin": "...",
+      "git": "son"
+     }
+    ]
+   },
+   "hazine": {
+    "metin": "Kürem bir harita gösteriyor... Fırtına Kalesi'nde yaşlı bir haritacı var, Piri Dede. Hazinenin yolu ondan geçer.",
+    "ses": "falci_hazine",
+    "duygu": "stars",
+    "secenekler": [
+     {
+      "metin": "Teşekkürler nine",
+      "etki": [
+       "dostluk+2"
+      ],
       "git": "son"
      }
     ]
@@ -536,6 +628,13 @@
        "dostluk-2"
       ],
       "git": "pazarlik"
+     },
+     {
+      "metin": "Gemime takılacak eşyan var mı?",
+      "etki": [
+       "dukkan:gemi_esya:Tüccar Selim'in Pazarı"
+      ],
+      "git": "son"
      },
      {
       "metin": "Hoşça kal",
@@ -601,6 +700,10 @@
        "dostluk-5"
       ],
       "git": "uzuldu"
+     },
+     {
+      "metin": "Büyüyünce ne olacaksın?",
+      "git": "hayal"
      }
     ]
    },
@@ -620,6 +723,20 @@
     "secenekler": [
      {
       "metin": "...",
+      "git": "son"
+     }
+    ]
+   },
+   "hayal": {
+    "metin": "Kalyon kaptanı! On altı topum, sırmalı şapkam olacak. Bir de papağanım!",
+    "ses": "efe_hayal",
+    "duygu": "hearts",
+    "secenekler": [
+     {
+      "metin": "Olursun Efe!",
+      "etki": [
+       "dostluk+4"
+      ],
       "git": "son"
      }
     ]
@@ -653,6 +770,10 @@
       "git": "erzak"
      },
      {
+      "metin": "Kale nasıl korunuyor?",
+      "git": "kale"
+     },
+     {
       "metin": "Yoluma devam edeyim",
       "git": "son"
      }
@@ -681,6 +802,17 @@
     "secenekler": [
      {
       "metin": "Onur duydum",
+      "git": "son"
+     }
+    ]
+   },
+   "kale": {
+    "metin": "Surlarda kırk top, içeride yüz asker. Ama asıl güç tayfadır; Tayfa Başı Hızır sana iyi adamlar bulur.",
+    "ses": "komutan_kale",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Hızır'a uğrarım",
       "git": "son"
      }
     ]
@@ -1302,6 +1434,519 @@
     "secenekler": [
      {
       "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "piri": {
+  "ad": "Haritacı Piri Dede",
+  "kisa": "Piri Dede",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Her haritanın bir sırrı vardır.",
+   "Pusulam hiç yanılmaz!",
+   "Mürekkep kurumadan dokunma!"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Gel evlat, gel. Piri Dede bu denizlerin her koyunu çizdi. Hazine mi arıyorsun?",
+    "ses": "piri_selam",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Bir hazine ipucu ver (25 altın)",
+      "kosul": "altin>=25",
+      "etki": [
+       "altin-25",
+       "harita_ipucu",
+       "dostluk+3"
+      ],
+      "git": "ipucu"
+     },
+     {
+      "metin": "Bu denizlerin hikâyesi ne?",
+      "git": "hikaye"
+     },
+     {
+      "metin": "Sis neden kalkmıyor?",
+      "git": "sis"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "ipucu": {
+    "metin": "Haritanda işaretledim. Oraya git, kumda parıltı göreceksin. Ama dikkat, korsanlar da bu haritaların peşinde!",
+    "ses": "piri_ipucu",
+    "duygu": "stars",
+    "secenekler": [
+     {
+      "metin": "Sağ ol dede!",
+      "git": "veda"
+     }
+    ]
+   },
+   "hikaye": {
+    "metin": "Eskiden bu sularda tek bir korsan vardı, şimdi onlarca. Her biri limanlarda gemisini büyütüyor, birbirini batırıyor. Deniz hiç boş kalmaz.",
+    "ses": "piri_hikaye",
+    "duygu": "dots3",
+    "secenekler": [
+     {
+      "metin": "Ya canavarlar?",
+      "git": "canavar"
+     },
+     {
+      "metin": "Anladım",
+      "git": "selam"
+     }
+    ]
+   },
+   "canavar": {
+    "metin": "Derin yılanı ve dev ahtapot... Harpun taşımadan onlara yaklaşma. Balıkçı Kemal bilir.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Aklımda",
+      "git": "selam"
+     }
+    ]
+   },
+   "sis": {
+    "metin": "Sis, gidilmemiş yerdir. Yelken açtıkça çekilir. Gemi ne kadar uzağa giderse harita o kadar büyür.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Peki",
+      "git": "selam"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Pusulan şaşmasın!",
+    "secenekler": [
+     {
+      "metin": "...",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "leyla": {
+  "ad": "Şifacı Leyla",
+  "kisa": "Şifacı Leyla",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Bu merhem her yarayı kapatır.",
+   "Otlar taze, demlik sıcak.",
+   "Yaralı var mı?"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Hoş geldin kaptan. Tayfanın yaraları varsa bana getir; otlarım ve merhemlerim hazır.",
+    "ses": "leyla_selam",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Bütün tayfamı iyileştir (20 altın)",
+      "kosul": "altin>=20",
+      "etki": [
+       "altin-20",
+       "sifa",
+       "dostluk+3"
+      ],
+      "git": "sifa"
+     },
+     {
+      "metin": "Baygın bir tayfa ne kadar dayanır?",
+      "git": "bilgi"
+     },
+     {
+      "metin": "Cerrahım var, gerek yok",
+      "git": "cerrah"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "sifa": {
+    "metin": "İşte! Hepsi turp gibi. Bir dahaki savaşta yeşil taşları unutma.",
+    "ses": "leyla_sifa",
+    "duygu": "hearts",
+    "secenekler": [
+     {
+      "metin": "Sağ ol Leyla",
+      "git": "veda"
+     }
+    ]
+   },
+   "bilgi": {
+    "metin": "Savaşta bayılan tayfa yeşil taşla kalkar. Kimse onu kaldırmazsa ve cerrahın da yoksa, can verir. Revir takımı da işe yarar.",
+    "ses": "leyla_bilgi",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "git": "selam"
+     }
+    ]
+   },
+   "cerrah": {
+    "metin": "İyi bir cerrah altından değerlidir. Ona iyi bak, sadakatini kaybetme.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Bakarım",
+      "git": "veda"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Sağlıcakla kal!",
+    "secenekler": [
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "hizir": {
+  "ad": "Tayfa Başı Hızır",
+  "kisa": "Tayfa Başı Hızır",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "İyi tayfa iyi kaptan bulur!",
+   "Kim gemiye yazılmak ister?",
+   "Maaşı veren düdüğü çalar!"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Tayfa Başı Hızır benim! Topçu da bulurum, casus da. Altının varsa adamın hazır.",
+    "ses": "hizir_selam",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Tayfa kiralayayım",
+      "etki": [
+       "dukkan:tayfa:Hızır'ın Tayfa Pazarı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Tayfama ziyafet çek (40 altın, moral +15)",
+      "kosul": "altin>=40",
+      "etki": [
+       "altin-40",
+       "ziyafet",
+       "dostluk+3"
+      ],
+      "git": "ziyafet"
+     },
+     {
+      "metin": "Hangi sınıf ne işe yarar?",
+      "git": "siniflar"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "ziyafet": {
+    "metin": "Rom akar, et kızarır! Tayfanın morali tavan yaptı kaptan.",
+    "ses": "hizir_ziyafet",
+    "duygu": "music",
+    "secenekler": [
+     {
+      "metin": "Şerefe!",
+      "git": "veda"
+     }
+    ]
+   },
+   "siniflar": {
+    "metin": "Topçu kırmızıyla vurur, dümenci maviyle korur, cerrah yeşille iyileştirir, casus morla kilitler, kılıç ustası kaptanını korur.",
+    "ses": "hizir_siniflar",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Moral neden önemli?",
+      "git": "moral"
+     },
+     {
+      "metin": "Anladım",
+      "git": "selam"
+     }
+    ]
+   },
+   "moral": {
+    "metin": "Morali düşen tayfa isyan eder, gemiyi terk eder. Ganimeti paylaş, ziyafet çek, ölüleri unutma.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Tamam",
+      "git": "selam"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Rüzgâr arkanda olsun kaptan!",
+    "secenekler": [
+     {
+      "metin": "...",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "kemal": {
+  "ad": "Balıkçı Kemal",
+  "kisa": "Balıkçı Kemal",
+  "giris": [
+   {
+    "kosul": "gorev:canavar_av=avlandi",
+    "git": "odul"
+   },
+   {
+    "kosul": "gorev:canavar_av=aktif",
+    "git": "bekliyor"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Ağlar boş, deniz huysuz...",
+   "Dün gece suyun altında bir göz gördüm!",
+   "Taze balık, taze!"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Ah kaptan! Ağlarımı bir canavar parçaladı. Dev bir şey, kocaman gözleri var!",
+    "ses": "kemal_selam",
+    "duygu": "exclamations",
+    "secenekler": [
+     {
+      "metin": "O canavarı ben avlarım!",
+      "kosul": "gorev:canavar_av=yok",
+      "etki": [
+       "gorev:canavar_av=aktif",
+       "jeton:harpun+2"
+      ],
+      "git": "kabul"
+     },
+     {
+      "metin": "Harpun satar mısın? (15 altın)",
+      "kosul": "altin>=15",
+      "etki": [
+       "altin-15",
+       "jeton:harpun+2"
+      ],
+      "git": "harpun"
+     },
+     {
+      "metin": "Balık tutmak zor mu?",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "kabul": {
+    "metin": "Al şu iki harpunu, işine yarar. Canavarı avlarsan sana yüz yirmi altın veririm!",
+    "ses": "kemal_kabul",
+    "duygu": "stars",
+    "secenekler": [
+     {
+      "metin": "Anlaştık",
+      "git": "veda"
+     }
+    ]
+   },
+   "bekliyor": {
+    "metin": "Canavar hâlâ ortalıkta mı? Denizde sis gibi gölge görürsen, odur!",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Peşindeyim",
+      "git": "veda"
+     }
+    ]
+   },
+   "odul": {
+    "metin": "Avladın mı? Bütün köy sana minnettar! İşte söz verdiğim altın.",
+    "ses": "kemal_odul",
+    "duygu": "hearts",
+    "etki": [
+     "altin+120",
+     "gorev:canavar_av=bitti",
+     "dostluk+12"
+    ],
+    "secenekler": [
+     {
+      "metin": "Ağların bol olsun",
+      "git": "veda"
+     }
+    ]
+   },
+   "harpun": {
+    "metin": "İki harpun, keskin mi keskin! Canavarlara karşı topundan iyidir.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Sağ ol",
+      "git": "veda"
+     }
+    ]
+   },
+   "sohbet": {
+    "metin": "Sabır işi. Deniz insana sabrı öğretir. Sen de savaşta acele etme; en büyük kombo bekleyene gelir.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Güzel söz",
+      "git": "selam"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Rastgele kaptan!",
+    "secenekler": [
+     {
+      "metin": "Rastgele",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "zeki": {
+  "ad": "Kumarbaz Zeki",
+  "kisa": "Kumarbaz Zeki",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Şans cesurdan yanadır!",
+   "Bir el daha?",
+   "Taşlar kimseyi kandırmaz... ya da kandırır."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Hey kaptan! Şansına güveniyor musun? Otuz altınına taş eşleştirmede iddiaya girelim.",
+    "ses": "zeki_selam",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "İddiaya varım! (30 altın)",
+      "kosul": "altin>=30",
+      "etki": [
+       "altin-30"
+      ],
+      "git": "oyun"
+     },
+     {
+      "metin": "Hiç kaybettin mi?",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Kumar bana göre değil",
+      "git": "veda"
+     }
+    ]
+   },
+   "oyun": {
+    "oyun": {
+     "tur": "candy",
+     "rakip": "Zeki",
+     "kazan": "kazandin",
+     "kaybet": "kaybettin"
+    }
+   },
+   "kazandin": {
+    "metin": "Vay canına! Al bakalım yetmiş altın. Bir dahakine ben kazanırım!",
+    "ses": "zeki_kazandin",
+    "duygu": "faceSad",
+    "etki": [
+     "altin+70",
+     "dostluk+5"
+    ],
+    "secenekler": [
+     {
+      "metin": "Bir daha!",
+      "kosul": "altin>=30",
+      "etki": [
+       "altin-30"
+      ],
+      "git": "oyun"
+     },
+     {
+      "metin": "Bu kadar yeter",
+      "git": "veda"
+     }
+    ]
+   },
+   "kaybettin": {
+    "metin": "Hah! Şans bugün benden yana. Otuz altın kesemde!",
+    "ses": "zeki_kaybettin",
+    "duygu": "laugh",
+    "etki": [
+     "dostluk+2"
+    ],
+    "secenekler": [
+     {
+      "metin": "Rövanş! (30 altın)",
+      "kosul": "altin>=30",
+      "etki": [
+       "altin-30"
+      ],
+      "git": "oyun"
+     },
+     {
+      "metin": "Yeter",
+      "git": "veda"
+     }
+    ]
+   },
+   "sohbet": {
+    "metin": "Bir kere, Kızıl Sakal'a. Gemimi kaybettim, o yüzden karadayım. Ama bir gün yeniden yelken açacağım!",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Umarım",
+      "git": "selam"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Şansın açık olsun!",
+    "secenekler": [
+     {
+      "metin": "...",
       "git": "son"
      }
     ]

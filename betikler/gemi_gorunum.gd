@@ -293,30 +293,41 @@ static func istasyonlar(kadro: Array) -> Dictionary:
 
 
 class GemiIc extends Control:
+	## İZOMETRİK GÜVERTE (kullanıcı isteği, 29 Kasım: "geminin içi böyle olsun" — Puzzle Pirates güverte görünümü).
+	## Gemi çapraz üstten görülür: kıç sol altta, pruva sağ üstte. İki kat: ÜST GÜVERTE (dümen, direkler, toplar ve
+	## topçular, sandıklar, kaptan, tayfa, pruvada kılıç ustası, direk tepesinde gözcü) ve ALT KAT (kaptan kamarası,
+	## revir yatakları, ambar ve rehine kafesi). İki katman: zemin (gövde, tahtalar, küpeşte) bir kez; nesneler ve
+	## karakterler ekran Y'sine göre sıralı. Kişiler görev yerlerinde dolaşır (basit boşta animasyonu).
 	const GG := preload("res://betikler/gemi_gorunum.gd")
 	const Kar := preload("res://betikler/karakter.gd")
 	const Dk := preload("res://betikler/dukkan.gd")
 	const RpgS := preload("res://betikler/durum/rpg.gd")
+	const UZUNLUK := [520.0, 680.0, 840.0, 1000.0]
+	const GENISLIK := [200.0, 240.0, 280.0, 320.0]
 	signal kapandi
 
 	var gemi: Dictionary = {}
 	var kaptan: Dictionary = {}
 	var kadro: Array = []
 	var rehineler: Array = []
-	var saydam := 1.0          # dış kaplama saydamlığı (açılışta 1 → 0.12: üst kat/borda saydamlaşır)
+	var kat := 0                 # 0 = üst güverte, 1 = alt kat
+	var saydam := 1.0            # geçiş: kat değişince kısa kararma
 	var _zaman := 0.0
 	var _secili := ""
-	var _yerler := {}          # id -> {p, istasyon, kat, faz}
+	var _yerler := {}            # id -> {uv, ev, hedef, istasyon, kat, faz, bekle}
 	var _kapat_r := Rect2()
-	var _yedek_r := Rect2()      # seçili mürettebat için "Yedeğe al / Savaşa al" tuşu (Aşama B kadro seçimi)
-	var _govde_r := Rect2()
-	var cizilen_karakter := 0  # deneme: son karede çizilen karakter sayısı
+	var _kat_r := Rect2()
+	var _yedek_r := Rect2()
+	var _L := 680.0
+	var _W := 240.0
+	var _olcek := 1.0
+	var _merkez := Vector2(640, 410)
+	var cizilen_karakter := 0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	## Kadro/rehine değişince çağrılır: istasyonlar yeniden dağıtılır.
 	func kur(g: Dictionary, kp: Dictionary, kd: Array, rh: Array) -> void:
 		gemi = g
 		kaptan = kp
@@ -324,220 +335,78 @@ class GemiIc extends Control:
 		rehineler = rh
 		_yerlesim()
 
+	## Gemi koordinatı (u: kıçtan pruvaya 0..L, v: iskele -W/2 .. sancak +W/2) → ekran (izometrik).
+	func iso(u: float, v: float, z := 0.0) -> Vector2:
+		var x := u - _L * 0.5
+		return _merkez + Vector2((x + v) * 0.866, (-x + v) * 0.5) * _olcek - Vector2(0, z * _olcek)
+
+	## Güverte kenarının u'daki yarı genişliği (pruvada daralır).
+	func _yari(u: float) -> float:
+		var t := u / _L
+		if t < 0.06:
+			return _W * 0.5 * (0.82 + 3.0 * t)
+		if t > 0.68:
+			return _W * 0.5 * maxf(0.0, 1.0 - pow((t - 0.68) / 0.32, 1.6))
+		return _W * 0.5
+
 	func _yerlesim() -> void:
 		var ekran := size if size.x > 100 else Vector2(1280, 720)
-		var sira := int(Dk.sinif(str(gemi.get("sinif", "slup"))).get("sira", 1))
-		var L: float = [560.0, 760.0, 920.0, 1060.0][clampi(sira, 0, 3)]
-		L = minf(L, ekran.x - 80)
-		var H := 360.0 + 40.0 * sira
-		_govde_r = Rect2(Vector2((ekran.x - L) / 2.0, ekran.y - H - 40), Vector2(L, H))
+		var sira := clampi(int(Dk.sinif(str(gemi.get("sinif", "slup"))).get("sira", 1)), 0, 3)
+		_L = UZUNLUK[sira]
+		_W = GENISLIK[sira]
+		_olcek = minf(1.0, minf((ekran.x - 80.0) / ((_L + _W) * 0.866), (ekran.y - 150.0) / ((_L + _W) * 0.5 + 70.0)))
+		_merkez = Vector2(ekran.x * 0.5, ekran.y * 0.5 + 45.0)
+		_kapat_r = Rect2(Vector2(ekran.x - 170, 20), Vector2(150, 54))
+		_kat_r = Rect2(Vector2(ekran.x - 380, 20), Vector2(196, 54))
 		_yerler.clear()
 		var ist := GG.istasyonlar(kadro)
-		var r := _govde_r
-		var ust_y := r.position.y + r.size.y * 0.2
-		var top_y := r.position.y + r.size.y * 0.52
-		var alt_y := r.position.y + r.size.y * 0.84
 		var tn := maxi(1, int(ceil(int(gemi.get("top_sayi", 2)) / 2.0)))
+		var yatak := 0
 		for u in kadro:
 			if not ist.has(u.id):
 				continue
-			var s: String = ist[u.id]
-			var p := Vector2.ZERO
-			var kat := 0
-			if s.begins_with("top:"):
-				var i := int(s.substr(4)) % tn
-				p = Vector2(r.position.x + r.size.x * (0.3 + 0.5 * (i + 0.5) / tn) - 26, top_y)
-				kat = 1
-			elif s == "dumen":
-				p = Vector2(r.position.x + r.size.x * 0.13, ust_y)
-			elif s == "gozcu":
-				p = Vector2(r.position.x + r.size.x * 0.55, r.position.y - 150.0 - 20.0 * sira)
-				kat = -1
-			elif s == "revir" or s == "revir_yatak":
-				var yatak := 0
-				for v in _yerler.values():
-					if v.istasyon == "revir_yatak":
-						yatak += 1
-				p = Vector2(r.position.x + r.size.x * (0.4 + (0.07 * yatak if s == "revir_yatak" else -0.04)), alt_y)
-				kat = 2
-			elif s == "ambar":
-				p = Vector2(r.position.x + r.size.x * 0.66, alt_y)
-				kat = 2
-			elif s == "pruva":
-				p = Vector2(r.position.x + r.size.x * 0.82, ust_y)
+			var st: String = ist[u.id]
+			var uv := Vector2(_L * 0.4, 0)
+			var k := 0
+			if st.begins_with("top:"):
+				var i := int(st.substr(4))
+				var yan := -1.0 if i % 2 == 0 else 1.0
+				var sira_i := (i / 2) % tn
+				uv = Vector2(_L * (0.22 + 0.46 * (sira_i + 0.5) / tn), yan * _W * 0.24)
+			elif st == "dumen":
+				uv = Vector2(_L * 0.11, 0)
+			elif st == "gozcu":
+				uv = Vector2(_L * (0.5 if _direk_sayisi() == 1 else 0.6), 0)
+			elif st == "pruva":
+				uv = Vector2(_L * 0.8, 0)
+			elif st == "revir":
+				uv = Vector2(_L * 0.42, -_W * 0.1)
+				k = 1
+			elif st == "revir_yatak":
+				uv = Vector2(_L * (0.33 + 0.08 * yatak), _W * 0.28)
+				yatak += 1
+				k = 1
+			elif st == "ambar":
+				uv = Vector2(_L * 0.62, _W * 0.05)
+				k = 1
 			else:
-				var i := int(s.substr(8))
-				p = Vector2(r.position.x + r.size.x * (0.32 + 0.11 * (i % 5)), ust_y + 6.0 * (i % 2))
-			_yerler[u.id] = {"p": p, "ev": p, "istasyon": s, "kat": kat, "faz": randf() * TAU, "hedef": p, "bekle": randf_range(0.5, 3.0)}
-		_yerler["kaptan"] = {"p": Vector2(r.position.x + r.size.x * 0.2, alt_y), "ev": Vector2(r.position.x + r.size.x * 0.2, alt_y), "istasyon": "kamara", "kat": 2, "faz": 0.0,
-			"hedef": Vector2(r.position.x + r.size.x * 0.2, alt_y), "bekle": 2.0}
-		_kapat_r = Rect2(Vector2(ekran.x - 170, 20), Vector2(150, 54))
+				var i := int(st.substr(8))
+				uv = Vector2(_L * (0.3 + 0.08 * (i % 5)), (_W * 0.08) * (1.0 if i % 2 == 0 else -1.0))
+			_yerler[u.id] = {"uv": uv, "ev": uv, "hedef": uv, "istasyon": st, "kat": k, "faz": randf() * TAU, "bekle": randf_range(0.5, 3.0)}
+		var kuv := Vector2(_L * 0.17, _W * 0.22)
+		_yerler["kaptan"] = {"uv": kuv, "ev": kuv, "hedef": kuv, "istasyon": "kaptan", "kat": 0, "faz": 0.0, "bekle": 2.0}
 
-	## Üyenin şu anki istasyonu ("" yoksa). Deneme ve önizleme için.
+	func _direk_sayisi() -> int:
+		return int(Dk.sinif(str(gemi.get("sinif", "slup"))).get("direk", 1))
+
 	func istasyon(id: String) -> String:
 		return str(_yerler.get(id, {}).get("istasyon", ""))
 
-	func _process(delta: float) -> void:
-		_zaman += delta
-		saydam = move_toward(saydam, 0.12, delta * 1.6)
-		# Basit boşta animasyonu: istasyon çevresinde kısa dolaşma (yatanlar ve gözcü yerinde kalır)
-		for id in _yerler:
-			var y: Dictionary = _yerler[id]
-			if y.istasyon in ["revir_yatak", "gozcu"]:
-				continue
-			y.bekle -= delta
-			if y.bekle <= 0.0:
-				var men := 26.0 if y.istasyon.begins_with("guverte") or y.istasyon == "kamara" else 10.0
-				y.hedef = y.ev + Vector2(randf_range(-men, men), 0)
-				y.bekle = randf_range(1.5, 4.0)
-			y.p = y.p.move_toward(y.hedef, delta * 28.0)
-		queue_redraw()
+	func kat_degistir() -> void:
+		kat = 1 - kat
+		saydam = 0.0
+		_secili = ""
 
-	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
-			if _kapat_r.has_point(e.position):
-				kapandi.emit()
-				return
-			if _secili != "" and _yedek_r.has_point(e.position):
-				yedek_degistir(_secili)
-				return
-			_secili = ""
-			for id in _yerler:
-				if (_yerler[id].p as Vector2).distance_to(e.position + Vector2(0, 24)) < 30.0:
-					_secili = id
-
-	func _draw() -> void:
-		var ekran := size
-		var f := ThemeDB.fallback_font
-		# Gökyüzü + deniz
-		draw_rect(Rect2(Vector2.ZERO, ekran), Color(0.55, 0.78, 0.92))
-		draw_rect(Rect2(0, ekran.y * 0.55, ekran.x, ekran.y * 0.45), Color(0.2, 0.45, 0.66))
-		var r := _govde_r
-		var sira := int(Dk.sinif(str(gemi.get("sinif", "slup"))).get("sira", 1))
-		# --- ZEMİN KATMANI: kesit gövde, katlar, odalar, direkler ---
-		var govde := PackedVector2Array([r.position, Vector2(r.end.x + 40, r.position.y - 10), Vector2(r.end.x - 30, r.end.y - 40),
-			Vector2(r.position.x + 60, r.end.y), Vector2(r.position.x - 10, r.position.y + r.size.y * 0.5)])
-		draw_colored_polygon(govde, Color(0.24, 0.15, 0.08))
-		var ic := PackedVector2Array()
-		var mrk := r.get_center()
-		for v in govde:
-			ic.append(mrk + (v - mrk) * 0.94)
-		draw_colored_polygon(ic, Color(0.42, 0.28, 0.16))
-		var katlar := [0.2, 0.52, 0.84]
-		for k in katlar.size():
-			var y: float = r.position.y + r.size.y * katlar[k]
-			draw_rect(Rect2(r.position.x + 10, y, r.size.x - 20, 10), Color(0.62, 0.45, 0.26))
-			draw_rect(Rect2(r.position.x + 10, y + 10, r.size.x - 20, 4), Color(0.2, 0.12, 0.06))
-		for i in 7:
-			var x := r.position.x + r.size.x * (0.08 + 0.14 * i)
-			draw_line(Vector2(x, r.position.y + r.size.y * 0.24), Vector2(x, r.end.y - 30), Color(0.3, 0.19, 0.1, 0.6), 4.0)
-		# Odalar (alt kat): kaptan kamarası | revir | ambar | barut/erzak
-		var alt_ust := r.position.y + r.size.y * 0.56
-		var alt_h := r.size.y * 0.28
-		var odalar := [["Kaptan Kamarası", 0.06, 0.28, Color(0.5, 0.2, 0.18, 0.35)], ["Revir", 0.3, 0.56, Color(0.85, 0.9, 0.85, 0.22)],
-			["Ambar", 0.58, 0.86, Color(0.3, 0.22, 0.12, 0.4)], ["Barut", 0.88, 0.97, Color(0.15, 0.12, 0.1, 0.4)]]
-		for o in odalar:
-			var orr := Rect2(r.position.x + r.size.x * o[1], alt_ust, r.size.x * (o[2] - o[1]), alt_h)
-			draw_rect(orr, o[3])
-			draw_line(Vector2(orr.end.x, orr.position.y), Vector2(orr.end.x, orr.end.y), Color(0.25, 0.15, 0.07), 5.0)
-			draw_string_outline(f, orr.position + Vector2(8, 20), o[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.7))
-			draw_string(f, orr.position + Vector2(8, 20), o[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.92, 0.75))
-		draw_string_outline(f, Vector2(r.position.x + 18, r.position.y + r.size.y * 0.52 - 8), "Top Güvertesi", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.7))
-		draw_string(f, Vector2(r.position.x + 18, r.position.y + r.size.y * 0.52 - 8), "Top Güvertesi", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.92, 0.75))
-		# Direkler (üst güverteden yukarı) ve yelkenler
-		var dn := int(Dk.sinif(str(gemi.get("sinif", "slup"))).get("direk", 1))
-		var yl := clampi(int(gemi.get("yelken", 1)) - 1, 0, 3)
-		for i in dn:
-			var mx := r.position.x + r.size.x * (0.55 if dn == 1 else (0.3 + 0.5 * float(i) / float(dn - 1)))
-			var tepe := r.position.y - 200.0 - 20.0 * sira
-			draw_line(Vector2(mx, r.position.y + r.size.y * 0.2), Vector2(mx, tepe), Color(0.3, 0.18, 0.08), 9.0)
-			var sw := r.size.x * (0.3 if dn == 1 else 0.2)
-			for kat in 2:
-				var y0 := tepe + 30 + kat * 80
-				draw_rect(Rect2(mx - sw / 2.0, y0, sw * (1.0 - 0.2 * kat), 62), GG.YELKEN_RENK[yl] * Color(1, 1, 1, 0.9))
-			if i == 0 and (GG.esyali(gemi, "gozcu_sepeti") or _yerler.values().any(func(v): return v.istasyon == "gozcu")):
-				draw_rect(Rect2(Vector2(mx - 28, tepe + 12), Vector2(56, 22)), Color(0.45, 0.28, 0.12))
-		# Bayrak
-		var bx := r.position.x + r.size.x * (0.55 if dn == 1 else 0.3)
-		var bty := r.position.y - 200.0 - 20.0 * sira
-		draw_colored_polygon(PackedVector2Array([Vector2(bx, bty), Vector2(bx - 70, bty + sin(_zaman * 5) * 6), Vector2(bx - 70, bty + 40), Vector2(bx, bty + 40)]),
-			GG._renk(gemi.get("bayrak"), Color(0.1, 0.1, 0.12)))
-		# --- NESNE KATMANI (Y-sıralı): toplar, dümen, yataklar, kafes, sandıklar, karakterler ---
-		var nesneler: Array = []
-		var top_y := r.position.y + r.size.y * 0.52
-		var tn := maxi(1, int(ceil(int(gemi.get("top_sayi", 2)) / 2.0)))
-		var kr: Color = GG.KALITE_RENK[clampi(int(gemi.get("top_kalite", 1)) - 1, 0, 2)]
-		for i in tn:
-			nesneler.append([top_y - 1, "top", Vector2(r.position.x + r.size.x * (0.3 + 0.5 * (i + 0.5) / tn), top_y), kr])
-		nesneler.append([r.position.y + r.size.y * 0.2 - 1, "dumen", Vector2(r.position.x + r.size.x * 0.1, r.position.y + r.size.y * 0.2)])
-		var alt_y := r.position.y + r.size.y * 0.84
-		for i in 3:
-			nesneler.append([alt_y - 2, "yatak", Vector2(r.position.x + r.size.x * (0.4 + 0.07 * i), alt_y)])
-		nesneler.append([alt_y - 2, "kafes", Vector2(r.position.x + r.size.x * 0.76, alt_y)])
-		nesneler.append([alt_y - 2, "masa", Vector2(r.position.x + r.size.x * 0.13, alt_y)])
-		var sandik := 2 + (3 if GG.esyali(gemi, "sandiklar") else 0) + int(gemi.get("ambar", 0))
-		for i in sandik:
-			nesneler.append([alt_y - 3, "sandik", Vector2(r.position.x + r.size.x * (0.6 + 0.03 * (i % 4)) , alt_y - 22 * (i / 4))])
-		if GG.esyali(gemi, "fener"):
-			nesneler.append([r.position.y, "fener", Vector2(r.position.x + 6, r.position.y + 6)])
-		for id in _yerler:
-			var y: Dictionary = _yerler[id]
-			nesneler.append([(y.p as Vector2).y, "kisi", id])
-		nesneler.sort_custom(func(a, b): return a[0] < b[0])
-		cizilen_karakter = 0
-		for n in nesneler:
-			_nesne_ciz(n)
-		# Rehineler ambarda kafeste / zincirli
-		for i in rehineler.size():
-			var rp := Vector2(r.position.x + r.size.x * 0.73 + 22 * (i % 3), alt_y - 2 - 6 * (i / 3))
-			var rh: Dictionary = rehineler[i].get("uyeden", {})
-			Kar.ciz(self, "", rp, Vector2(-0.3, 1), 0.0, false, 0.85, _zaman + i, "", str(rh.get("palet", "dusman_tayfa")), float(rh.get("ton", 0.2)))
-			cizilen_karakter += 1
-			draw_line(rp + Vector2(-6, -14), rp + Vector2(6, -14), Color(0.6, 0.6, 0.65), 2.0)
-		# Kafes parmaklıkları rehinelerin önünde
-		var kp := Vector2(r.position.x + r.size.x * 0.76, alt_y)
-		for i in 7:
-			draw_line(kp + Vector2(-60 + i * 20, -70), kp + Vector2(-60 + i * 20, 4), Color(0.35, 0.35, 0.4), 3.0)
-		draw_rect(Rect2(kp + Vector2(-64, -74), Vector2(128, 6)), Color(0.35, 0.35, 0.4))
-		# Dış borda kaplaması: açılışta opak, sonra saydamlaşır (üst kat kalkar, içerisi görünür)
-		if saydam > 0.13:
-			draw_colored_polygon(ic, Color(0.5, 0.32, 0.18, saydam))
-			for i in 8:
-				var y := r.position.y + r.size.y * (0.1 + 0.11 * i)
-				draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(0.3, 0.18, 0.09, saydam), 2.0)
-		# Başlık, seçili kişi, kapat
-		var s := Dk.sinif(str(gemi.get("sinif", "slup")))
-		var baslik := "%s — %s  ·  Savaş kadrosu %d/%d (ayakta %d)  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Gemi İçi", savas_listesi().size(), Dk.gemi_kadro(gemi), _ayakta(), rehineler.size(), Dk.gemi_ambar(gemi)]
-		draw_rect(Rect2(12, 12, f.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 28, 74), Color(0.08, 0.05, 0.03, 0.72))
-		draw_string_outline(f, Vector2(24, 48), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 7, Color(0.1, 0.06, 0.03))
-		draw_string(f, Vector2(24, 48), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.9, 0.6))
-		draw_string_outline(f, Vector2(24, 76), "Kişiye dokun: adı ve durumu", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0.1, 0.06, 0.03))
-		draw_string(f, Vector2(24, 76), "Kişiye dokun: adı, durumu; savaş kadrosuna al ya da yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
-		# Yedekler: başlarında "YEDEK" rozeti
-		for u in kadro:
-			if u.get("yedek", false) and _yerler.has(u.id):
-				var yp2: Vector2 = _yerler[u.id].p + Vector2(-22, -66)
-				draw_rect(Rect2(yp2, Vector2(46, 18)), Color(0.2, 0.2, 0.25, 0.9))
-				draw_string(f, yp2 + Vector2(4, 14), "YEDEK", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.85, 0.95))
-		draw_rect(_kapat_r, Color(0.45, 0.2, 0.12, 0.95))
-		draw_rect(_kapat_r, Color(1, 0.85, 0.45), false, 2.0)
-		draw_string(f, _kapat_r.position + Vector2(36, 36), "Kapat", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.95, 0.85))
-		if _secili != "" and _yerler.has(_secili):
-			var u := _uye(_secili)
-			var yp: Vector2 = _yerler[_secili].p + Vector2(-90, -110)
-			var satir := "%s · %s · Can %d/%d · %s" % [str(u.get("ad", "Kaptan")), RpgS.sinif_adi(str(u.get("sinif", "kaptan"))), int(u.get("can", 0)), int(u.get("can_max", 0)), {"saglam": "Sağlam", "yarali": "Yaralı", "baygin": "Baygın", "olu": "Ölü"}.get(str(u.get("durum", "saglam")), "")]
-			var w := f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20
-			draw_rect(Rect2(yp, Vector2(w, 30)), Color(0.1, 0.06, 0.03, 0.9))
-			draw_string(f, yp + Vector2(10, 21), satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.92, 0.7))
-			_yedek_r = Rect2()
-			if _secili != "kaptan" and RpgS.ayakta(u):
-				_yedek_r = Rect2(yp + Vector2(0, 34), Vector2(150, 36))
-				draw_rect(_yedek_r, Color(0.2, 0.35, 0.5, 0.95))
-				draw_rect(_yedek_r, Color(1, 0.85, 0.45), false, 2.0)
-				draw_string(f, _yedek_r.position + Vector2(12, 25), "Savaşa al" if u.get("yedek", false) else "Yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.85))
-
-	## Kadro seçimi: üye savaşa girer mi (yedek değilse ve kapasite içindeyse). Dönüş: yeni yedek durumu.
 	func yedek_degistir(id: String) -> bool:
 		var u := _uye(id)
 		if u.is_empty() or id == "kaptan":
@@ -545,7 +414,6 @@ class GemiIc extends Control:
 		u.yedek = not u.get("yedek", false)
 		return u.yedek
 
-	## Savaşa girecekler (oyun.savas_kadrosu ile aynı kural): ayakta, yedek değil, ilk kapasite kadar.
 	func savas_listesi() -> Array:
 		return kadro.filter(func(u): return RpgS.ayakta(u) and not u.get("yedek", false)).slice(0, Dk.gemi_kadro(gemi))
 
@@ -560,73 +428,331 @@ class GemiIc extends Control:
 				return u
 		return {}
 
+	func _process(delta: float) -> void:
+		_zaman += delta
+		saydam = move_toward(saydam, 1.0, delta * 3.0)
+		for id in _yerler:
+			var y: Dictionary = _yerler[id]
+			if y.kat != kat or y.istasyon in ["revir_yatak", "gozcu"]:
+				continue
+			y.bekle -= delta
+			if y.bekle <= 0.0:
+				var men := 40.0 if y.istasyon.begins_with("guverte") or y.istasyon == "kaptan" else 14.0
+				var h: Vector2 = y.ev + Vector2(randf_range(-men, men), randf_range(-men, men) * 0.6)
+				h.y = clampf(h.y, -_yari(h.x) * 0.8, _yari(h.x) * 0.8)
+				y.hedef = h
+				y.bekle = randf_range(1.5, 4.0)
+			y.uv = (y.uv as Vector2).move_toward(y.hedef, delta * 32.0)
+		queue_redraw()
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			if _kapat_r.has_point(e.position):
+				kapandi.emit()
+				return
+			if _kat_r.has_point(e.position):
+				kat_degistir()
+				return
+			if _secili != "" and _yedek_r.has_point(e.position):
+				yedek_degistir(_secili)
+				return
+			_secili = ""
+			for id in _yerler:
+				var y: Dictionary = _yerler[id]
+				if y.kat == kat and _ekran(y).distance_to(e.position + Vector2(0, 30)) < 34.0:
+					_secili = id
+
+	func _ekran(y: Dictionary) -> Vector2:
+		if y.istasyon == "gozcu":
+			return iso(y.uv.x, y.uv.y, 300.0 + 30.0 * _direk_sayisi())
+		return iso(y.uv.x, y.uv.y)
+
+	# --- Çizim ---------------------------------------------------------------------------
+	func _guverte_noktalari(z: float) -> PackedVector2Array:
+		var p := PackedVector2Array()
+		var n := 24
+		for i in n + 1:
+			var u := _L * float(i) / n
+			p.append(iso(u, -_yari(u), z))
+		for i in range(n, -1, -1):
+			var u := _L * float(i) / n
+			p.append(iso(u, _yari(u), z))
+		return p
+
+	func _draw() -> void:
+		var ekran := size
+		var f := ThemeDB.fallback_font
+		# Deniz (alt kattaysa karanlık ambar havası)
+		draw_rect(Rect2(Vector2.ZERO, ekran), Color(0.2, 0.47, 0.68) if kat == 0 else Color(0.08, 0.06, 0.05))
+		if kat == 0:
+			for i in 14:
+				var y0 := fmod(i * 61.0 + _zaman * 12.0, ekran.y)
+				draw_line(Vector2(fmod(i * 173.0, ekran.x), y0), Vector2(fmod(i * 173.0, ekran.x) + 40, y0 - 10), Color(1, 1, 1, 0.18), 2.0)
+		var renk: Color = GG._renk(gemi.get("renk"), Color(0.7, 0.15, 0.12))
+		# --- ZEMİN KATMANI: gövde yanları (izleyiciye bakan sancak ve kıç), güverte tahtaları, küpeşte ---
+		var H := 46.0
+		var n := 24
+		for i in n:
+			var u0 := _L * float(i) / n
+			var u1 := _L * float(i + 1) / n
+			var q := PackedVector2Array([iso(u0, _yari(u0)), iso(u1, _yari(u1)), iso(u1, _yari(u1), -H), iso(u0, _yari(u0), -H)])
+			draw_colored_polygon(q, Color(0.42, 0.24, 0.12))
+			draw_line(q[3], q[2], renk.darkened(0.2), 5.0 * _olcek)
+		var kic := PackedVector2Array([iso(0, -_yari(0)), iso(0, _yari(0)), iso(0, _yari(0), -H), iso(0, -_yari(0), -H)])
+		draw_colored_polygon(kic, Color(0.36, 0.2, 0.1))
+		for i in 3:
+			var fp := iso(0, -_yari(0) * 0.5 + _yari(0) * 0.5 * i, -H * 0.45)
+			draw_rect(Rect2(fp - Vector2(9, 8) * _olcek, Vector2(18, 14) * _olcek), Color(1, 0.85, 0.45, 0.8))   # kıç pencereleri
+		var guverte := _guverte_noktalari(0.0)
+		draw_colored_polygon(guverte, Color(0.86, 0.7, 0.5) if kat == 0 else Color(0.5, 0.38, 0.26))
+		# Tahta çizgileri (boylamasına)
+		for j in range(-6, 7):
+			var v := _W * 0.5 * j / 6.5
+			var pts := PackedVector2Array()
+			for i in n + 1:
+				var u := _L * float(i) / n
+				if absf(v) <= _yari(u) - 2.0:
+					pts.append(iso(u, v))
+			if pts.size() > 1:
+				draw_polyline(pts, Color(0.55, 0.4, 0.26, 0.55), 1.2)
+		for i in range(1, 16):
+			var u := _L * i / 16.0
+			var yy := _yari(u) - 2.0
+			if yy > 10.0:
+				draw_line(iso(u, -yy if i % 2 == 0 else 0.0), iso(u, yy if i % 2 == 0 else 0.0), Color(0.55, 0.4, 0.26, 0.35), 1.0)
+		if kat == 1:
+			_alt_kat_zemin(f)
+		# --- NESNE KATMANI: Y-sıralı ---
+		var nesneler: Array = []
+		var tn := maxi(1, int(ceil(int(gemi.get("top_sayi", 2)) / 2.0)))
+		var kr: Color = GG.KALITE_RENK[clampi(int(gemi.get("top_kalite", 1)) - 1, 0, 2)]
+		if kat == 0:
+			for i in tn:
+				for yan in [-1.0, 1.0]:
+					var u := _L * (0.22 + 0.46 * (i + 0.5) / tn)
+					var p := iso(u, yan * _yari(u) * 0.78)
+					nesneler.append([p.y, "top", p, kr, yan])
+			nesneler.append([iso(_L * 0.08, 0).y, "dumen", iso(_L * 0.08, 0)])
+			for i in _direk_sayisi():
+				var mu := _L * (0.5 if _direk_sayisi() == 1 else (0.3 + 0.32 * float(i) / float(_direk_sayisi() - 1)))
+				nesneler.append([iso(mu, 0).y, "direk", mu, i])
+			nesneler.append([iso(_L * 0.14, -_W * 0.3).y, "hazine", iso(_L * 0.14, -_W * 0.3)])
+			nesneler.append([iso(_L * 0.38, -_W * 0.06).y, "ambar_kapagi", iso(_L * 0.38, -_W * 0.06)])
+			var sandik := 2 + (3 if GG.esyali(gemi, "sandiklar") else 0)
+			for i in sandik:
+				var sp := iso(_L * (0.06 + 0.05 * (i % 3)), _W * (0.3 - 0.11 * (i / 3)))
+				nesneler.append([sp.y, "sandik", sp])
+			if GG.esyali(gemi, "fener"):
+				nesneler.append([iso(0, 0).y, "fener", iso(_L * 0.01, 0, H * 0.1)])
+		else:
+			for i in 3:
+				var yp := iso(_L * (0.33 + 0.08 * i), _W * 0.28)
+				nesneler.append([yp.y - 1, "yatak", yp])
+			nesneler.append([iso(_L * 0.72, _W * 0.1).y - 2, "kafes", iso(_L * 0.72, _W * 0.1)])
+			nesneler.append([iso(_L * 0.13, 0).y, "masa", iso(_L * 0.13, 0)])
+			for i in 4 + int(gemi.get("ambar", 0)):
+				var sp := iso(_L * (0.56 + 0.04 * (i % 3)), -_W * (0.25 - 0.1 * (i / 3)))
+				nesneler.append([sp.y, "sandik", sp])
+			for i in 3:
+				var bp := iso(_L * (0.8 + 0.04 * i), -_W * 0.05)
+				nesneler.append([bp.y, "fici", bp])
+		for id in _yerler:
+			var y: Dictionary = _yerler[id]
+			if y.kat == kat:
+				nesneler.append([_ekran(y).y if y.istasyon != "gozcu" else 0.0, "kisi", id])
+		if kat == 1:
+			for i in rehineler.size():
+				var rp := iso(_L * (0.69 + 0.03 * (i % 3)), _W * (0.05 + 0.08 * (i / 3)))
+				nesneler.append([rp.y, "rehine", rp, i])
+		nesneler.sort_custom(func(a, b): return a[0] < b[0])
+		cizilen_karakter = 0
+		for o in nesneler:
+			_nesne_ciz(o)
+		# Küpeşte (izleyiciye yakın taraf) en önde: kırmızı korkuluk ve babalar
+		if kat == 0:
+			var ray := PackedVector2Array()
+			for i in n + 1:
+				var u := _L * float(i) / n
+				ray.append(iso(u, _yari(u), 22.0))
+				if i % 2 == 0:
+					draw_line(iso(u, _yari(u)), iso(u, _yari(u), 22.0), Color(0.55, 0.12, 0.08), 3.0 * _olcek)
+			draw_polyline(ray, renk, 5.0 * _olcek)
+		if saydam < 1.0:
+			draw_rect(Rect2(Vector2.ZERO, ekran), Color(0, 0, 0, 1.0 - saydam))
+		_ust_bilgi(f)
+
+	func _alt_kat_zemin(f: Font) -> void:
+		# Bölmeler: kaptan kamarası | revir | ambar | barut
+		for bol in [[0.25, "Kaptan Kamarası", 0.12], [0.52, "Revir", 0.38], [0.78, "Ambar", 0.64], [1.0, "Barut", 0.86]]:
+			var u: float = _L * bol[0]
+			if bol[0] < 1.0:
+				var y := _yari(u)
+				draw_line(iso(u, -y), iso(u, y), Color(0.3, 0.18, 0.09), 6.0 * _olcek)
+			var tp := iso(_L * bol[2], -_yari(_L * bol[2]) * 0.82) + Vector2(10, 0)
+			draw_string_outline(f, tp + Vector2(-40, -6), bol[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.8))
+			draw_string(f, tp + Vector2(-40, -6), bol[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.9, 0.7))
+		for i in 6:
+			var lp := iso(_L * (0.1 + 0.16 * i), 0, 0)
+			draw_circle(lp, 60.0 * _olcek, Color(1, 0.8, 0.4, 0.07 + 0.02 * sin(_zaman * 3.0 + i)))   # fener ışığı
+
+	func _ust_bilgi(f: Font) -> void:
+		var s := Dk.sinif(str(gemi.get("sinif", "slup")))
+		var baslik := "%s — %s  ·  Savaş kadrosu %d/%d (ayakta %d)  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Üst Güverte" if kat == 0 else "Alt Kat",
+			savas_listesi().size(), Dk.gemi_kadro(gemi), _ayakta(), rehineler.size(), Dk.gemi_ambar(gemi)]
+		draw_rect(Rect2(12, 12, f.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 28, 72), Color(0.08, 0.05, 0.03, 0.78))
+		draw_string(f, Vector2(24, 46), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.9, 0.6))
+		draw_string(f, Vector2(24, 72), "Kişiye dokun: adı, durumu; savaş kadrosuna al ya da yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.85))
+		for r in [[_kat_r, "Alt Kata İn" if kat == 0 else "Güverteye Çık", Color(0.2, 0.35, 0.5)], [_kapat_r, "Kapat", Color(0.45, 0.2, 0.12)]]:
+			draw_rect(r[0], r[2])
+			draw_rect(r[0], Color(1, 0.85, 0.45), false, 2.0)
+			var w := f.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			draw_string(f, (r[0] as Rect2).position + Vector2(((r[0] as Rect2).size.x - w) / 2.0, 36), r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.95, 0.85))
+		_yedek_r = Rect2()
+		if _secili != "" and _yerler.has(_secili):
+			var u := _uye(_secili)
+			var yp: Vector2 = _ekran(_yerler[_secili]) + Vector2(-100, -130)
+			yp.x = clampf(yp.x, 10, size.x - 330)
+			yp.y = maxf(yp.y, 90)
+			var dur: String = {"saglam": "Sağlam", "yarali": "Yaralı", "baygin": "Baygın", "olu": "Ölü"}.get(str(u.get("durum", "saglam")), "")
+			var satir := "%s · %s · Can %d/%d · %s" % [str(u.get("ad", "Kaptan")), RpgS.sinif_adi(str(u.get("sinif", "kaptan"))), int(u.get("can", 0)), int(u.get("can_max", 0)), dur]
+			var w := f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20
+			draw_rect(Rect2(yp, Vector2(w, 30)), Color(0.1, 0.06, 0.03, 0.92))
+			draw_string(f, yp + Vector2(10, 21), satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.92, 0.7))
+			if _secili != "kaptan" and RpgS.ayakta(u):
+				_yedek_r = Rect2(yp + Vector2(0, 34), Vector2(150, 36))
+				draw_rect(_yedek_r, Color(0.2, 0.35, 0.5, 0.95))
+				draw_rect(_yedek_r, Color(1, 0.85, 0.45), false, 2.0)
+				draw_string(f, _yedek_r.position + Vector2(12, 25), "Savaşa al" if u.get("yedek", false) else "Yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.85))
+
 	func _nesne_ciz(n: Array) -> void:
+		var k := _olcek
 		match n[1]:
 			"top":
 				var p: Vector2 = n[2]
-				draw_rect(Rect2(p + Vector2(-22, -14), Vector2(36, 14)), Color(0.4, 0.25, 0.12))
-				draw_circle(p + Vector2(-14, -2), 6, Color(0.2, 0.12, 0.06))
-				draw_circle(p + Vector2(8, -2), 6, Color(0.2, 0.12, 0.06))
-				draw_line(p + Vector2(-16, -18), p + Vector2(30, -20), n[3], 11.0)
-				draw_circle(p + Vector2(-18, -18), 7, n[3])
+				var yan: float = n[4]
+				var dis := (iso(0, yan * 40.0) - iso(0, 0)).normalized()
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-16, -2) * k, p + Vector2(16, -10) * k, p + Vector2(20, 2) * k, p + Vector2(-12, 10) * k]), Color(0.45, 0.28, 0.13))
+				draw_circle(p + Vector2(-10, 6) * k, 5.0 * k, Color(0.25, 0.15, 0.07))
+				draw_circle(p + Vector2(12, -2) * k, 5.0 * k, Color(0.25, 0.15, 0.07))
+				draw_line(p - dis * 14.0 * k + Vector2(0, -8) * k, p + dis * 30.0 * k + Vector2(0, -8) * k, n[3], 13.0 * k)
+				draw_circle(p - dis * 16.0 * k + Vector2(0, -8) * k, 7.0 * k, n[3])
+				draw_line(p - dis * 10.0 * k + Vector2(0, -12) * k, p + dis * 26.0 * k + Vector2(0, -12) * k, Color(1, 1, 1, 0.25), 3.0 * k)
+				for g in 3:
+					draw_circle(p - dis * 26.0 * k + Vector2(g * 7 - 7, 10) * k, 3.5 * k, Color(0.15, 0.15, 0.17))   # gülle yığını
 			"dumen":
 				var p: Vector2 = n[2]
-				draw_line(p, p + Vector2(0, -34), Color(0.35, 0.2, 0.1), 6.0)
-				draw_arc(p + Vector2(0, -44), 18, 0, TAU, 16, Color(0.5, 0.3, 0.12), 4.0)
+				draw_line(p, p + Vector2(0, -34) * k, Color(0.45, 0.25, 0.1), 7.0 * k)
+				var m := p + Vector2(0, -46) * k
+				draw_arc(m, 20 * k, 0, TAU, 18, Color(0.6, 0.15, 0.1), 5.0 * k)
 				for i in 8:
-					var a := TAU * i / 8.0 + _zaman * 0.3
-					draw_line(p + Vector2(0, -44), p + Vector2(0, -44) + Vector2.from_angle(a) * 24, Color(0.5, 0.3, 0.12), 2.5)
-			"yatak":
+					var a := TAU * i / 8.0 + sin(_zaman * 0.6) * 0.3
+					draw_line(m, m + Vector2.from_angle(a) * 27 * k, Color(0.62, 0.35, 0.14), 3.0 * k)
+					draw_circle(m + Vector2.from_angle(a) * 28 * k, 3.0 * k, Color(0.62, 0.35, 0.14))
+				draw_circle(m, 5 * k, Color(0.85, 0.7, 0.3))
+			"direk":
+				var mu: float = n[2]
+				var dib := iso(mu, 0)
+				var tepe := iso(mu, 0, 320.0 + 30.0 * _direk_sayisi())
+				draw_line(dib + Vector2(6, 2) * k, tepe + Vector2(6, 2) * k, Color(0, 0, 0, 0.2), 16.0 * k)
+				draw_line(dib, tepe, Color(0.55, 0.35, 0.16), 16.0 * k)
+				draw_line(dib + Vector2(-4, 0) * k, tepe + Vector2(-4, 0) * k, Color(0.7, 0.5, 0.26), 4.0 * k)
+				for halka in 4:
+					draw_line(dib + (tepe - dib) * (0.15 + 0.2 * halka) + Vector2(-8, 0) * k, dib + (tepe - dib) * (0.15 + 0.2 * halka) + Vector2(8, 0) * k, Color(0.8, 0.7, 0.45), 3.0 * k)
+				# Halatlar küpeşteye
+				for yan in [-1.0, 1.0]:
+					draw_line(iso(mu, 0, 260.0), iso(mu - _L * 0.06, yan * _yari(mu - _L * 0.06), 20.0), Color(0.85, 0.75, 0.5, 0.8), 1.5)
+				if n[3] == 0 and (GG.esyali(gemi, "gozcu_sepeti") or _yerler.values().any(func(v): return v.istasyon == "gozcu")):
+					draw_set_transform(tepe + Vector2(0, 40) * k, 0, Vector2(1, 0.5))
+					draw_circle(Vector2.ZERO, 30 * k, Color(0.45, 0.28, 0.12))
+					draw_set_transform(Vector2.ZERO)
+					draw_rect(Rect2(tepe + Vector2(-30, 26) * k, Vector2(60, 16) * k), Color(0.5, 0.3, 0.12))
+				if n[3] == 0:
+					var br: Color = GG._renk(gemi.get("bayrak"), Color(0.1, 0.1, 0.12))
+					var d := sin(_zaman * 5.0) * 6.0
+					draw_colored_polygon(PackedVector2Array([tepe, tepe + Vector2(-70, d - 6) * k, tepe + Vector2(-70, 34 + d) * k, tepe + Vector2(0, 40) * k]), br)
+					draw_circle(tepe + Vector2(-35, 17 + d * 0.5) * k, 8 * k, Color(0.95, 0.95, 0.9))
+			"hazine":
 				var p: Vector2 = n[2]
-				draw_rect(Rect2(p + Vector2(-26, -14), Vector2(52, 12)), Color(0.55, 0.38, 0.2))
-				draw_rect(Rect2(p + Vector2(-24, -20), Vector2(48, 7)), Color(0.92, 0.92, 0.86))
-			"kafes":
+				draw_rect(Rect2(p + Vector2(-26, -26) * k, Vector2(52, 30) * k), Color(0.55, 0.3, 0.12))
+				draw_rect(Rect2(p + Vector2(-26, -26) * k, Vector2(52, 30) * k), Color(0.3, 0.15, 0.05), false, 2.0)
+				for i in 9:
+					draw_circle(p + Vector2(-20 + (i % 5) * 10, -30 - (i / 5) * 6) * k, 5.0 * k, Color(1, 0.84, 0.25))
+					draw_circle(p + Vector2(-21 + (i % 5) * 10, -31 - (i / 5) * 6) * k, 2.0 * k, Color(1, 1, 0.8))
+			"ambar_kapagi":
 				var p: Vector2 = n[2]
-				draw_rect(Rect2(p + Vector2(-64, -70), Vector2(128, 72)), Color(0.12, 0.1, 0.1, 0.35))
-			"masa":
-				var p: Vector2 = n[2]
-				draw_rect(Rect2(p + Vector2(-40, -26), Vector2(80, 8)), Color(0.5, 0.3, 0.15))
-				draw_line(p + Vector2(-34, -18), p + Vector2(-34, 0), Color(0.4, 0.24, 0.1), 4.0)
-				draw_line(p + Vector2(34, -18), p + Vector2(34, 0), Color(0.4, 0.24, 0.1), 4.0)
-				draw_rect(Rect2(p + Vector2(-20, -34), Vector2(26, 8)), Color(0.9, 0.85, 0.7))   # harita
+				var q := PackedVector2Array([p + Vector2(-34, 0) * k, p + Vector2(0, -20) * k, p + Vector2(34, 0) * k, p + Vector2(0, 20) * k])
+				draw_colored_polygon(q, Color(0.32, 0.2, 0.1))
+				for i in 4:
+					draw_line(p + Vector2(-26 + i * 14, -4 - i * 3) * k, p + Vector2(-12 + i * 14, 8 - i * 3) * k, Color(0.2, 0.12, 0.05), 2.0)
+				draw_string(ThemeDB.fallback_font, p + Vector2(-26, 34) * k, "merdiven", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.95, 0.8, 0.8))
 			"sandik":
 				var p: Vector2 = n[2]
-				draw_rect(Rect2(p + Vector2(-10, -20), Vector2(20, 20)), Color(0.62, 0.42, 0.2))
-				draw_rect(Rect2(p + Vector2(-10, -20), Vector2(20, 20)), Color(0.3, 0.18, 0.08), false, 1.5)
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-14, -8) * k, p + Vector2(0, -16) * k, p + Vector2(14, -8) * k, p + Vector2(0, 0) * k]), Color(0.75, 0.55, 0.3))
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-14, -8) * k, p + Vector2(0, 0) * k, p + Vector2(0, 16) * k, p + Vector2(-14, 8) * k]), Color(0.55, 0.38, 0.18))
+				draw_colored_polygon(PackedVector2Array([p + Vector2(14, -8) * k, p + Vector2(0, 0) * k, p + Vector2(0, 16) * k, p + Vector2(14, 8) * k]), Color(0.45, 0.3, 0.14))
+			"fici":
+				var p: Vector2 = n[2]
+				draw_rect(Rect2(p + Vector2(-12, -30) * k, Vector2(24, 30) * k), Color(0.5, 0.3, 0.14))
+				draw_set_transform(p + Vector2(0, -30) * k, 0, Vector2(1, 0.45))
+				draw_circle(Vector2.ZERO, 12 * k, Color(0.62, 0.42, 0.2))
+				draw_set_transform(Vector2.ZERO)
+				draw_line(p + Vector2(-12, -20) * k, p + Vector2(12, -20) * k, Color(0.3, 0.3, 0.32), 2.0)
+				draw_line(p + Vector2(-12, -8) * k, p + Vector2(12, -8) * k, Color(0.3, 0.3, 0.32), 2.0)
 			"fener":
 				var p: Vector2 = n[2]
 				var a := 0.6 + 0.3 * sin(_zaman * 4.0)
-				draw_circle(p, 40, Color(1, 0.8, 0.3, 0.15 * a))
-				draw_circle(p, 9, Color(1, 0.85, 0.4))
+				draw_circle(p, 50 * k, Color(1, 0.8, 0.3, 0.15 * a))
+				draw_circle(p, 10 * k, Color(1, 0.85, 0.4))
+			"yatak":
+				var p: Vector2 = n[2]
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-36, 0) * k, p + Vector2(-4, -18) * k, p + Vector2(36, 2) * k, p + Vector2(4, 20) * k]), Color(0.55, 0.36, 0.18))
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-30, -3) * k, p + Vector2(-4, -16) * k, p + Vector2(28, 0) * k, p + Vector2(4, 14) * k]), Color(0.93, 0.93, 0.88))
+			"kafes":
+				var p: Vector2 = n[2]
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-60, 0) * k, p + Vector2(0, -34) * k, p + Vector2(60, 0) * k, p + Vector2(0, 34) * k]), Color(0.12, 0.1, 0.1, 0.4))
+			"masa":
+				var p: Vector2 = n[2]
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-40, -10) * k, p + Vector2(0, -32) * k, p + Vector2(40, -10) * k, p + Vector2(0, 12) * k]), Color(0.5, 0.3, 0.15))
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-16, -16) * k, p + Vector2(0, -25) * k, p + Vector2(18, -15) * k, p + Vector2(2, -6) * k]), Color(0.92, 0.86, 0.68))
+			"rehine":
+				var p: Vector2 = n[2]
+				var rh: Dictionary = rehineler[n[3]].get("uyeden", {})
+				Kar.ciz(self, "", p, Vector2(-0.3, 1), 0.0, false, 0.95 * k, _zaman + n[3], "", str(rh.get("palet", "dusman_tayfa")), float(rh.get("ton", 0.2)))
+				draw_line(p + Vector2(-8, -12) * k, p + Vector2(8, -12) * k, Color(0.65, 0.65, 0.7), 2.5)
+				cizilen_karakter += 1
+				# önündeki parmaklıklar
+				for i in 3:
+					draw_line(p + Vector2(-14 + i * 14, -66) * k, p + Vector2(-14 + i * 14, 6) * k, Color(0.35, 0.35, 0.4), 3.0)
 			"kisi":
 				var id: String = n[2]
 				var y: Dictionary = _yerler[id]
 				var u := _uye(id)
-				var p: Vector2 = y.p
+				var p := _ekran(y)
 				var giy := Dk.giyim(u)
-				var palet := str(u.get("palet", "korsan"))
-				if id == "kaptan":
-					palet = "korsan"
-				var yuruyor: bool = (y.hedef as Vector2).distance_to(p) > 1.0
-				var yon := Vector2(signf((y.hedef as Vector2).x - p.x), 0.4) if yuruyor else Vector2(0.2, 1)
+				var palet := "korsan" if id == "kaptan" else str(u.get("palet", "korsan"))
+				var hedef_e := iso((y.hedef as Vector2).x, (y.hedef as Vector2).y)
+				var yuruyor: bool = (y.hedef as Vector2).distance_to(y.uv) > 1.0
+				var yon := ((hedef_e - p).normalized() if yuruyor else Vector2(0.3, 1))
 				if y.istasyon == "revir_yatak":
-					# Yatan yaralı: yatakta, üstünde battaniye, başında sargı; baygınsa üstünde "zZ"
-					var pal: Dictionary = Kar.PALETLER.get(palet, Kar.PALETLER["korsan"])
-					var yb := p + Vector2(0, -22)
-					draw_rect(Rect2(yb + Vector2(-16, -5), Vector2(30, 10)), pal.gomlek)
-					draw_circle(yb + Vector2(-20, -2), 7.5, pal.ten)
-					draw_arc(yb + Vector2(-20, -3), 7.0, PI * 1.1, PI * 1.9, 8, Color(0.95, 0.95, 0.95), 3.0)
-					draw_rect(Rect2(yb + Vector2(-6, -6), Vector2(30, 12)), Color(0.55, 0.2, 0.2))
+					Kar.yatik_ciz(self, p + Vector2(4, -8) * k, palet, 1.1 * k, false)
 					if str(u.get("durum", "")) == "baygin":
 						var z := fmod(_zaman, 2.0)
-						draw_string(ThemeDB.fallback_font, yb + Vector2(-18 + z * 4, -14 - z * 8), "zZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 1.0 - z * 0.45))
+						draw_string(ThemeDB.fallback_font, p + Vector2(-16 + z * 4, -30 - z * 8), "zZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 1.0 - z * 0.45))
 				else:
-					var ip := p
-					if y.istasyon == "gozcu":
-						ip.y += sin(_zaman * 1.2 + y.faz) * 2.0
-					Kar.ciz(self, "", ip, yon, _zaman * 9.0 if yuruyor else 0.0, yuruyor, 1.15, _zaman + y.faz, "", palet, float(u.get("ton", 0.0)), giy)
-					if y.istasyon.begins_with("top:") and sin(_zaman * 2.0 + y.faz) > 0.92:
-						draw_circle(p + Vector2(38, -40), 5, Color(0.9, 0.9, 0.9, 0.6))   # top temizleme dumanı
+					Kar.ciz(self, "", p, yon, _zaman * 9.0 if yuruyor else 0.0, yuruyor, 1.35 * k, _zaman + y.faz, "", palet, float(u.get("ton", 0.0)), giy)
+					if y.istasyon.begins_with("top:") and sin(_zaman * 2.0 + y.faz) > 0.9:
+						draw_circle(p + Vector2(30, -50) * k, 6 * k, Color(0.9, 0.9, 0.9, 0.6))
 				cizilen_karakter += 1
+				var ad := str(u.get("ad", "Kaptan")) if id != "kaptan" else "Kaptan"
+				var f := ThemeDB.fallback_font
+				var w := f.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+				var ap := p + Vector2(-w / 2.0, -84 * k)
+				draw_string_outline(f, ap, ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.05, 0.03, 0.02))
+				draw_string(f, ap, ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.88, 0.45) if not u.get("yedek", false) else Color(0.7, 0.7, 0.8))
+				if u.get("yedek", false):
+					draw_string(f, ap + Vector2(0, -16), "YEDEK", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.8, 0.8, 0.95))
 				if id == _secili:
-					draw_arc(p, 20, 0, TAU, 20, Color(1, 0.9, 0.4), 2.0)
+					draw_set_transform(p, 0, Vector2(1, 0.5))
+					draw_arc(Vector2.ZERO, 26 * k, 0, TAU, 22, Color(1, 0.9, 0.4), 3.0)
+					draw_set_transform(Vector2.ZERO)
