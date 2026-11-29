@@ -93,6 +93,8 @@ func satirlar() -> Array:
 		"tayfa":
 			var dolu: int = oyun.kadro().filter(func(u): return str(u.durum) != "olu").size()
 			for s in Dukkan.KIRALAMA:
+				if not (oyun.dukkan_alim as Array).is_empty() and not s in oyun.dukkan_alim:
+					continue   # Aşama C: başka limanda yalnız limanın yetiştirdiği sınıflar
 				var en := Dukkan.engel("murettebat", s, g, {}, dolu)
 				l.append({"tur": "murettebat", "id": s, "ad": Rpg.sinif_adi(s), "bonus": str(Rpg.veri("murettebat").get("siniflar", {}).get(s, {}).get("aciklama", "")),
 					"fiyat": Dukkan.fiyat("murettebat", s, g), "durum": "al" if en == "" else "engel", "engel": en})

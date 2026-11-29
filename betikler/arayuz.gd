@@ -18,6 +18,7 @@ var joystick: Control
 var eylem: Button               # bağlama göre: Karaya Çık / Gemiye Dön / Konuş
 var _kara := false
 var ust_tuslar: HBoxContainer
+var _ust_tus := {}
 
 
 class Gostergeler extends Control:
@@ -77,6 +78,13 @@ class MiniHarita extends Control:
 				if a.kasaba != null:
 					renk = Color(0.45, 0.85, 0.4)
 				draw_rect(Rect2(ar.position * olcek, ar.size * olcek), renk)
+		# Aşama C: liman sahipliği (sahibin rengiyle halka)
+		if oyun.limanlar != null:
+			for l in oyun.limanlar.liste:
+				if dz.acik_mi(l.merkez):
+					var lp: Vector2 = l.merkez * olcek
+					draw_circle(lp, 5.0, oyun.limanlar.sahip_rengi(l))
+					draw_arc(lp, 5.0, 0, TAU, 12, Color(0.1, 0.08, 0.05), 1.5)
 		var hs: Vector2 = 200.0 * olcek
 		for y in dz.sis_h:
 			for x in dz.sis_w:
@@ -137,7 +145,7 @@ func kur(o: Node2D) -> void:
 	ust_tuslar = HBoxContainer.new()
 	ust_tuslar.add_theme_constant_override("separation", 8)
 	add_child(ust_tuslar)
-	for bilgi in [["ic", "Gemi İçi"], ["korsanlar", "Korsanlar"]]:
+	for bilgi in [["liman", "Liman"], ["ic", "Gemi İçi"], ["korsanlar", "Korsanlar"]]:
 		var b := Button.new()
 		b.text = bilgi[1]
 		b.custom_minimum_size = Vector2(128, 52)
@@ -153,6 +161,9 @@ func kur(o: Node2D) -> void:
 		var ad: String = bilgi[0]
 		b.pressed.connect(func(): menu_secildi.emit(ad))
 		ust_tuslar.add_child(b)
+		_ust_tus[ad] = b
+		if ad == "liman":
+			b.visible = false   # yalnız limana yanaşınca / liman kasabasındayken görünür (Aşama C)
 
 	mini_harita = MiniHarita.new()
 	mini_harita.oyun = o
@@ -205,6 +216,14 @@ func savas_modu(acik: bool) -> void:
 func kara_modu(acik: bool) -> void:
 	_kara = acik
 	tuslar.visible = not acik
+
+
+## "Liman" tuşu yalnız bir limanın yanındayken görünür.
+func liman_tusu(acik: bool) -> void:
+	var b: Button = _ust_tus.get("liman")
+	if b != null and b.visible != acik:
+		b.visible = acik
+		ust_tuslar.size = Vector2.ZERO   # genişlik yeniden hesaplansın
 
 
 ## Eylem tuşu: boş metin tuşu gizler.

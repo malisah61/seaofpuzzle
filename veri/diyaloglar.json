@@ -1,5 +1,5 @@
 {
- "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür. G3-G5 (29 Kasım gecesi): dukkan:<sekme>:<başlık> dükkân ekranını açar (sekme: silah|kiyafet|gemi|gemi_esya|tayfa); korsanlar: Korsanlar/ün tablosu; fidye: ambardaki rehineleri limanda fidyeye satar; rehin_kaptan_teslim: bir rehin kaptanı kâtibe teslim eder; savas:talim karada kaptan düellosu açar (G4: karada teke tek, gemide mürettebatla). kosul ad: dostluk, altin, rehin, kaptan_rehin; birden çok koşul '&' ile. {haber}, {en_guclu}: söylentici için dünya simülasyonundan. Yeni etkiler (29 Kasım 3. tur): harita_ipucu (bir hazinenin çevresi haritada açılır), sifa (tüm tayfa ve kaptan iyileşir), ziyafet (moral +15).",
+ "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür. G3-G5 (29 Kasım gecesi): dukkan:<sekme>:<başlık> dükkân ekranını açar (sekme: silah|kiyafet|gemi|gemi_esya|tayfa); korsanlar: Korsanlar/ün tablosu; fidye: ambardaki rehineleri limanda fidyeye satar; rehin_kaptan_teslim: bir rehin kaptanı kâtibe teslim eder; savas:talim karada kaptan düellosu açar (G4: karada teke tek, gemide mürettebatla). kosul ad: dostluk, altin, rehin, kaptan_rehin; birden çok koşul '&' ile. {haber}, {en_guclu}: söylentici için dünya simülasyonundan. Yeni etkiler (29 Kasım 3. tur): harita_ipucu (bir hazinenin çevresi haritada açılır), sifa (tüm tayfa ve kaptan iyileşir), ziyafet (moral +15). Aşama C (30 Kasım): liman — liman ekranını açar (vergi topla, garnizon güçlendir, onarım, tayfa al, kuşat); Sevda için {liman_sahibi}, {liman_vergi}, {liman_say}.",
  "hatice": {
   "ad": "Meyhaneci Hatice",
   "kisa": "Hatice",
@@ -1355,6 +1355,13 @@
       "git": "fidye"
      },
      {
+      "metin": "Liman defterini aç (vergi, garnizon, kuşatma)",
+      "etki": [
+       "liman"
+      ],
+      "git": "son"
+     },
+     {
       "metin": "Limanın sahibi kim?",
       "git": "sohbet"
      },
@@ -1420,7 +1427,7 @@
     ]
    },
    "sohbet": {
-    "metin": "Bu liman şimdilik tarafsız. Ama güçlü bir kaptan çıkarsa vergisi de hakimiyeti de onun olur.",
+    "metin": "Bu limanın sahibi: {liman_sahibi}. Günde {liman_vergi} altın vergi verir. Garnizonu yenen kaptan vergiyi de hakimiyeti de alır. Senin elinde {liman_say} liman var.",
     "duygu": "idea",
     "secenekler": [
      {

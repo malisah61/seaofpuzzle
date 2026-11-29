@@ -154,3 +154,21 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 - **Ek konuşmalar:** Hatice (meyhane dedikodusu), Rıza (gemi büyütme → Yusuf), Kaptan Tuzsakal (korsanlar), Selim (gemi eşyası dükkânı), Falcı Nine (hazine falı → Piri), Komutan (kale), Efe (hayali).
 - **Sesler:** 21 yeni Speko replik (toplam 40, hepsi seslendirilmiş).
 - **Test:** `--deneme` yeni NPC/etki/görev denemeleriyle "TEST TAMAM"; önizleme 25 (güverte), 25b (alt kat), 28 ve 31-32 (chibi NPC'ler).
+
+## 2026-11-30 (gece) — Aşama C: limanlar ve deniz fethi + 3 iyileştirme
+**Durum:** G1-G7 bitti (önceki gece). Bu gece yol haritasında sıradaki aşama **C** ilerletildi.
+
+**Yeni (Aşama C) — `betikler/liman.gd`**
+1. **Liman ele geçirme (kuşatma):** 10 liman (3 kasaba + 7 küçük ada limanı). Liman ekranında "Limanı Kuşat!" → garnizona karşı eş zamanlı Match-3 **bordalama** (G4: kuşatma hep gemiden; karadan istenirse önce gemiye binilir). Zaferde liman senin, ün +20. Savaş başlığında "Garnizon N".
+2. **Vergi ve liman yönetimi:** her oyun günü kendi limanının vergisi **liman kasasına** birikir (en çok 10 gün), uğrayınca "Vergiyi Topla". Garnizonu güçlendir (150 × güç, en çok 5), Gemiyi Onar (senin limanında bedava, korsan limanında 2 kat), **limana göre tayfa alımı** (başka limanda yalnız o limanın yetiştirdiği sınıflar). HUD'da "Liman" tuşu yalnız limanın yanında çıkar; Liman Kâtibi Sevda'da "Liman defterini aç" ve limanın sahibini/vergisini söyleyen yeni sohbet.
+3. **AI korsanlar da liman alır:** günde en çok bir kuşatma (saldırgan ya da Sv ≥ 4, hakimiyet yarıçapında, gücü yeten); sonuç AI-AI savaşı formülüyle. Korsan limanı vergisinin üçte birini alır; uzaktayken %4 halk ayaklanması; bir korsan en çok 1 liman; batan korsanın limanı tarafsız kalır. Kolay modda Başlangıç Limanı AI'ye düşmez. Haritada iskele ucunda **liman kulesi + sahibin sancağı** (oyuncu altın, korsan kendi bayrağı + kurukafa, tarafsız beyaz, kale kırmızı), sahipli limanda hakimiyet halkası, mini haritada sahip rengi. Haberlerde "X, Y Limanı'nı ele geçirdi!", "halk ayaklandı" vb. Kayda yazılır.
+
+**İyileştirme**
+1. **Tekil tayfa adları:** düşman/AI korsan kadrosunda aynı ad tekrar ediyordu (savaşta üç "Mızrak Ali") → 30 adlık liste + `Rpg.adlari_tekillestir` (eski kayıtlar da yüklenirken düzelir).
+2. **Kalabalık kadro paneli:** 7'den fazla kişide son satır gemi şeridine taşıyordu → sıkışık düzen (ad + sınıf tek blok, ince can/enerji çubukları); 8 kişilik düşman kadrosu artık sığıyor.
+3. **Korsanlar/ün tablosu:** her korsanın (ve senin) tuttuğu liman sayısı küçük sancakla görünüyor; liman haberleri de akışta.
+
+**Sprite Atölye (etiket `limanc2`):** liman kulesi (deniz feneri biçimli, iskelede) ve 4 liman ekranı ikonu (vergi sandığı, garnizon kalkanı, tamir tokmağı, kuşatma topu) geldi → `varliklar/uretilen/liman/`. İlk deneme (`limanc`) motor yeniden başladığı için düştü, ikinci tur başarılı.
+
+**Test:** `--deneme` yeni 17 Aşama C denemesiyle "TEST TAMAM" (vergi, kasa sınırı, garnizon, onarım ücreti, limana göre tayfa, liman ekranı eylemleri, karadan kuşatma → bordalama, ele geçirme, kaçış, AI kuşatması + vergi + batınca tarafsız, oyuncu limanını kaybetme, liman kaydı, tekil adlar, Sevda bağlantısı). 100 günlük dünya: 14 AI kuşatması, 9 el değiştirme, en güçlü/medyan 5,0 (< 6), oyuncu yurdunu kaybetmedi. `--onizleme` yeni 33 (liman ekranı), 34/34b (harita sancakları, korsan limanı), 35 (kuşatma savaşı), 36 (kendi limanın); G1 siyah oranı 0.
+**Sıradaki:** Aşama C'nin kalanı (ticaret rotaları / kale savunması, liman başına bina yükseltmeleri), sonra D (rehin ambarı arayüzü, sadakat/isyan).

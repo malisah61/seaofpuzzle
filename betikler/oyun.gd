@@ -34,6 +34,7 @@ const Dukkan := preload("res://betikler/dukkan.gd")
 const DukkanEkrani := preload("res://betikler/dukkan_ekrani.gd")
 const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
 const DunyaSim := preload("res://betikler/dunya_sim.gd")
+const LimanBetik := preload("res://betikler/liman.gd")
 const V := preload("res://betikler/varlik.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
@@ -71,6 +72,11 @@ var sim: Node
 var dukkan_ekrani: Control
 var gemi_ici: Control
 var korsan_tablosu: Control
+var limanlar: Node2D             # Aşama C: liman sahipliği, vergi, garnizon, kuşatma (betikler/liman.gd)
+var liman_ekrani: Control
+var dukkan_alim: Array = []      # limandan açılan tayfa dükkânında kiralanabilir sınıflar (boş = hepsi)
+var _liman_kontrol := 0.0
+var _yakin_liman: Dictionary = {}
 var _savas_npc := ""             # karada NPC ile düello (talim) sonrası konuşmaya dönülür
 var _rng := RandomNumberGenerator.new()
 var savas_dusman_kadrosu: Array = []
@@ -129,6 +135,11 @@ func _ready() -> void:
 	sim.kur(deniz)
 	sim.kolay = Rpg.zorluk == "kolay"
 	sim.haber.connect(_haber)
+	limanlar = LimanBetik.new()
+	add_child(limanlar)
+	limanlar.kur(deniz, sim)
+	limanlar.kolay = sim.kolay
+	sim.limanlar = limanlar
 	korsanlar = KorsanBetik.new()
 	korsanlar.deniz = deniz
 	korsanlar.gemi = gemi
@@ -373,6 +384,15 @@ func savas_bitti(sonuc: String, rapor: Dictionary = {}) -> void:
 				durum.gorev["canavar_av"] = "avlandi"
 				ek += ", Balıkçı Kemal'e dön!"
 			arayuz.bildir("Canavar avlandı! +%d altın" % (brut - bakim))
+		elif _savas_korsan.has("liman"):
+			# Aşama C: garnizon yenildi → liman oyuncunun (vergi her gün liman kasasına birikir)
+			var l: Dictionary = limanlar.bul(str(_savas_korsan.liman))
+			if not l.is_empty():
+				var eski: String = limanlar.sahip_adi(l)
+				limanlar.ele_gecir(l, "oyuncu")
+				durum.un = float(durum.un) + 20.0
+				sim._haber("Kaptan, %s ele geçirdi! (önceki: %s)" % [LimanBetik.ek_i(str(l.ad)), eski], false)
+				arayuz.bildir("%s artık senin! Günlük vergi +%d" % [str(l.ad), int(l.vergi)])
 		else:
 			if sim_k:
 				# G7: yenilen AI korsan altınının bir kısmını, ölen/rehin düşen tayfasını kaybeder ve batar
@@ -469,12 +489,25 @@ func _process(delta: float) -> void:
 		ses.cal("altin")
 		arayuz.bildir("Hazine! +" + str(kazanc) + " altın")
 	var limanda: bool = deniz.limanda_mi(gemi.position)
+	_liman_kontrol -= delta
+	if _liman_kontrol <= 0.0:
+		_liman_kontrol = 0.25
+		_yakin_liman = limanlar.yakin_liman(gemi.position)
+		arayuz.liman_tusu(not _yakin_liman.is_empty())
 	if limanda:
-		gemi.govde = minf(100.0, gemi.govde + 4.0 * delta)
+		# Aşama C: kendi limanında hızlı ve bedava, başka limanda yavaş kendiliğinden onarım (hemen onarım liman ekranında, ücretli)
+		var hiz := 6.0 if str(_yakin_liman.get("sahip", "")) == "oyuncu" else 2.0
+		gemi.govde = minf(100.0, gemi.govde + hiz * delta)
 		gemi.su = maxf(0.0, gemi.su - 4.0 * delta)
 	_murettebat_dinlen(delta, limanda)
 	if limanda and not _limanda:
-		arayuz.bildir("Limandasın: gemi onarılıyor")
+		var lm := _yakin_liman
+		if lm.is_empty():
+			arayuz.bildir("Limandasın: gemi onarılıyor")
+		elif str(lm.sahip) == "oyuncu":
+			arayuz.bildir("%s (senin) · kasada %d altın vergi" % [str(lm.ad), int(lm.kasa)])
+		else:
+			arayuz.bildir("%s · sahibi: %s" % [str(lm.ad), limanlar.sahip_adi(lm)])
 	_limanda = limanda
 	if gemi.govde <= 0.0:
 		gemi.position = deniz.baslangic_noktasi()
@@ -539,8 +572,13 @@ func karaya_cik(k: Node2D) -> void:
 	korsan_kara.yon = Vector2.LEFT
 	k.oyuncu = korsan_kara
 	arayuz.kara_modu(true)
+	_liman_tusu_kara()
 	arayuz.bildir(str(k.veri.ad) + ": hoş geldin kaptan!")
 	ses.cal("ac", -4.0)
+
+
+func _liman_tusu_kara() -> void:
+	arayuz.liman_tusu(not bulunulan_liman().is_empty())
 
 
 func gemiye_bin() -> void:
@@ -584,6 +622,11 @@ func konus(id: String) -> void:
 
 ## Söylentici için dünya simülasyonundan son haber ve en ünlü korsan.
 func _npc_degisken(id: String) -> Dictionary:
+	if id == "sevda" and limanlar != null:
+		var l := bulunulan_liman()
+		var oy: Array = limanlar.oyuncu_limanlari()
+		return {"liman_sahibi": limanlar.sahip_adi(l) if not l.is_empty() else "belirsiz", "liman_vergi": str(int(l.get("vergi", 0))),
+			"liman_say": str(oy.size())}
 	if id != "nuri" or sim == null:
 		return {}
 	var haber := "denizler bugünlerde sakin."
@@ -691,6 +734,9 @@ func _etki(e: String, npc: String) -> void:
 	elif e == "korsanlar":
 		diyalog.kapat()
 		korsanlar_ac()
+	elif e == "liman":
+		diyalog.kapat()
+		liman_ac()
 	elif e == "fidye":
 		var top := 0
 		var carpan := liman_fidye_carpani()
@@ -892,13 +938,14 @@ func _yon_adi(d: Vector2) -> String:
 
 
 func ekran_acik() -> bool:
-	return dukkan_ekrani != null or gemi_ici != null or korsan_tablosu != null
+	return dukkan_ekrani != null or gemi_ici != null or korsan_tablosu != null or liman_ekrani != null
 
 
 func ekranlari_kapat() -> void:
-	for e in [dukkan_ekrani, gemi_ici, korsan_tablosu]:
+	for e in [dukkan_ekrani, gemi_ici, korsan_tablosu, liman_ekrani]:
 		if e != null:
 			e.queue_free()
+	liman_ekrani = null
 	dukkan_ekrani = null
 	gemi_ici = null
 	korsan_tablosu = null
@@ -919,11 +966,14 @@ func menu_ac(ad: String) -> void:
 			gemi_ici_ac()
 		"korsanlar":
 			korsanlar_ac()
+		"liman":
+			liman_ac()
 
 
-func dukkan_ac(sekme := "silah", baslik := "Dükkân") -> void:
+func dukkan_ac(sekme := "silah", baslik := "Dükkân", alim: Array = []) -> void:
 	if ekran_acik():
 		ekranlari_kapat()
+	dukkan_alim = alim
 	istasyon_kapat()
 	murettebat_hazirla()
 	dukkan_ekrani = DukkanEkrani.new()
@@ -979,6 +1029,87 @@ func dukkan_al(tur: String, id: String, uye: Dictionary = {}) -> String:
 	return "%s alındı! (-%d altın)" % [ad, f]
 
 
+# --- Limanlar (Aşama C) ----------------------------------------------------------------
+
+## Bulunulan liman: karadaysan kasabanın limanı, denizdeysen yanaştığın liman.
+func bulunulan_liman() -> Dictionary:
+	if limanlar == null:
+		return {}
+	if karada and aktif_kasaba != null:
+		return limanlar.ada_gore(str(aktif_kasaba.veri.ad))
+	return limanlar.yakin_liman(gemi.position)
+
+
+func liman_ac(l: Dictionary = {}) -> void:
+	if l.is_empty():
+		l = bulunulan_liman()
+	if l.is_empty():
+		arayuz.bildir("Yakında liman yok")
+		return
+	if ekran_acik():
+		ekranlari_kapat()
+	istasyon_kapat()
+	liman_ekrani = LimanBetik.LimanEkrani.new()
+	liman_ekrani.oyun = self
+	liman_ekrani.liman = l
+	arayuz.add_child(liman_ekrani)
+	liman_ekrani.kapandi.connect(ekranlari_kapat)
+	arayuz.savas_modu(true)
+
+
+## Liman ekranı eylemleri: vergi | garnizon | tamir | tayfa | kusat. Dönüş: ekrana yazılacak mesaj.
+func liman_eylem(l: Dictionary, eylem: String) -> String:
+	match eylem:
+		"vergi":
+			var k := int(l.kasa)
+			if str(l.sahip) != "oyuncu" or k <= 0:
+				return "Kasada vergi yok"
+			altin += k
+			l.kasa = 0
+			ses.cal("altin", -2.0)
+			kayit_yaz()
+			return "Vergi toplandı: +%d altın" % k
+		"garnizon":
+			if str(l.sahip) != "oyuncu":
+				return "Olmaz: liman senin değil"
+			if int(l.garnizon_guc) >= limanlar.MAKS_GARNIZON:
+				return "Garnizon zaten en güçlü"
+			var f: int = limanlar.garnizon_fiyati(l)
+			if altin < f:
+				ses.cal("hata", -8.0)
+				return "Yetersiz altın (%d gerekli)" % f
+			altin -= f
+			l.garnizon_guc = int(l.garnizon_guc) + 1
+			limanlar.queue_redraw()
+			ses.cal("cekic", -4.0)
+			kayit_yaz()
+			return "Garnizon güçlendi: %d (-%d altın)" % [int(l.garnizon_guc), f]
+		"tamir":
+			var f: int = limanlar.tamir_fiyati(l, gemi.govde)
+			if altin < f:
+				ses.cal("hata", -8.0)
+				return "Yetersiz altın (%d gerekli)" % f
+			altin -= f
+			gemi.govde = 100.0
+			gemi.su = 0.0
+			ses.cal("cekic", -4.0)
+			kayit_yaz()
+			return "Gemi onarıldı" + (" (-%d altın)" % f if f > 0 else "")
+		"tayfa":
+			# Senin limanında her sınıf kiralanır; başka limanda yalnız limanın yetiştirdiği sınıflar (veri/limanlar.json "alim")
+			dukkan_ac("tayfa", "%s — Tayfa" % str(l.ad), [] if str(l.sahip) == "oyuncu" else (l.alim as Array).duplicate())
+			return ""
+		"kusat":
+			if str(l.sahip) == "oyuncu":
+				return "Bu liman zaten senin"
+			ekranlari_kapat()
+			if karada:
+				gemiye_bin()   # G4: kuşatma gemiden yapılır → mürettebatlı bordalama
+			savas_baslat(limanlar.kusatma_rakibi(l), -1, "bordalama")
+			return ""
+	return ""
+
+
 func gemi_ici_ac() -> void:
 	murettebat_hazirla()
 	gemi_ici = GemiGorunum.GemiIc.new()
@@ -989,7 +1120,7 @@ func gemi_ici_ac() -> void:
 
 
 func oyuncu_ozet() -> Dictionary:
-	return {"ad": "Kaptan (sen)", "un": float(durum.un), "seviye": clampi(1 + int(float(durum.un) / 60.0), 1, 10), "gemi": durum.gemi,
+	return {"ad": "Kaptan (sen)", "liman_say": limanlar.oyuncu_limanlari().size() if limanlar != null else 0, "un": float(durum.un), "seviye": clampi(1 + int(float(durum.un) / 60.0), 1, 10), "gemi": durum.gemi,
 		"kadro": kadro().filter(func(u): return str(u.durum) != "olu"), "altin": altin, "kazandi": int(durum.zafer), "kaybetti": int(durum.yenilgi), "yendikleri": []}
 
 
@@ -1019,7 +1150,7 @@ func kayit_sozlugu() -> Dictionary:
 			"konum": [gemi.position.x, gemi.position.y]},
 		"murettebat": durum.murettebat, "rehineler": durum.rehineler, "moral": durum.moral,
 		"gemi_veri": durum.gemi, "sandik": durum.sandik, "un": durum.un, "zafer": durum.zafer, "yenilgi": durum.yenilgi,
-		"dunya": sim.kaydet(),
+		"dunya": sim.kaydet(), "limanlar": limanlar.kaydet(),
 	}
 
 
@@ -1050,6 +1181,9 @@ func kayit_uygula(d) -> void:
 	var dn = d.get("dunya", {})
 	if dn is Dictionary:
 		sim.yukle(dn)
+	var lv = d.get("limanlar", {})
+	if lv is Dictionary:
+		limanlar.yukle(lv)
 	murettebat_hazirla()
 	var g: Dictionary = d.get("gemi", {})
 	gemi.govde = float(g.get("govde", 100.0))
@@ -1419,6 +1553,53 @@ func _onizleme_g(klasor: String) -> void:
 	await _bekle(2.4)
 	await _goruntu(klasor, "32_npc_leyla")
 	diyalog.kapat()
+	await _onizleme_c(klasor)
+
+
+## Aşama C önizlemesi: Mercan'da liman ekranı (Sevda'dan), kendi limanın, haritada liman bayrakları, kuşatma savaşı.
+func _onizleme_c(klasor: String) -> void:
+	var lm: Dictionary = limanlar.ada_gore("Mercan Kasabası")
+	konus("sevda")
+	await _bekle(0.4)
+	_diyalog_sec("Liman defteri")
+	await _bekle(0.5)
+	await _goruntu(klasor, "33_liman_ekrani")
+	ekranlari_kapat()
+	gemiye_bin()
+	# Kuşatma savaşı (garnizon, 8 kişilik düşman kadrosu: sıkışık panel)
+	lm.garnizon_guc = 5
+	liman_eylem(lm, "kusat")
+	await _bekle(1.3)
+	for i in 3:
+		savas.bot_hamle()
+		await _bekle(0.45)
+	await _goruntu(klasor, "35_kusatma_savas")
+	savas_bitti("zafer", {"ganimet": 200})
+	await _bekle(0.3)
+	# Dünyada birkaç liman el değiştirsin: bir korsan küçük limanı alsın, kale kendi halinde
+	var kucuk: Array = limanlar.liste.filter(func(x): return not x.kasaba)
+	if kucuk.size() >= 2:
+		limanlar.ele_gecir(kucuk[0], "korsan", sim.liste[0])
+		limanlar.ele_gecir(kucuk[1], "korsan", sim.liste[2])
+	lm.kasa = 140
+	gemi.position = lm.yanasma + Vector2(140, 20)
+	gemi.rotation = PI
+	kamera.reset_smoothing()
+	_liman_kontrol = 0.0
+	await _bekle(0.6)
+	await _goruntu(klasor, "34_harita_limanlar")
+	if kucuk.size() >= 1:
+		gemi.position = (kucuk[0].yanasma as Vector2) + Vector2(140, 20)
+		deniz.alan_ac((kucuk[0].rect as Rect2).grow(600.0))
+		sis.yenile()
+		limanlar.queue_redraw()
+		kamera.reset_smoothing()
+		await _bekle(0.5)
+		await _goruntu(klasor, "34b_korsan_limani")
+	liman_ac(lm)
+	await _bekle(0.3)
+	await _goruntu(klasor, "36_kendi_limanin")
+	ekranlari_kapat()
 
 
 ## Test yardımcısı: metninde parça geçen seçeneği seçer.
@@ -1530,6 +1711,7 @@ func _test() -> void:
 		push_error("Match-3 birim denemeleri başarısız")
 	await _kara_testi()
 	await _g_testleri()
+	await _c_testleri()
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()
@@ -1800,6 +1982,10 @@ func _dunya_denemesi(cik := true) -> void:
 	add_child(ds)
 	ds.etkin = false
 	ds.kur(deniz, 2026)
+	var dl := LimanBetik.new()   # Aşama C: limanlar da aynı 100 günde vergi alır, AI'ler kuşatır
+	add_child(dl)
+	dl.kur(deniz, ds)
+	ds.limanlar = dl
 	var guc0: Array = ds.liste.map(func(x): return DunyaSim.guc_puani(x))
 	var t0 := Time.get_ticks_msec()
 	var oz: Dictionary = ds.hizli_simule(100)
@@ -1817,6 +2003,16 @@ func _dunya_denemesi(cik := true) -> void:
 	print("TEST G7 ilk üç: %s" % " | ".join(siralar))
 	for hb in ds.haberler.slice(0, 4):
 		print("TEST G7 haber: gün %d %s" % [int(hb.gun), hb.metin])
+	var sahipler := {}
+	var en_cok := 0
+	for l in dl.liste:
+		var sa: String = dl.sahip_adi(l)
+		sahipler[sa] = int(sahipler.get(sa, 0)) + 1
+		if str(l.sahip) == "korsan":
+			en_cok = maxi(en_cok, dl.liste.filter(func(x): return str(x.korsan_id) == str(l.korsan_id)).size())
+	print("TEST C dünya 100 gün limanlar: %s istatistik=%s" % [str(sahipler), str(dl.istatistik)])
+	_hata(en_cok <= LimanBetik.KORSAN_MAKS_LIMAN and int(dl.istatistik.ai_kusatma) > 0, "C limanlar dengesi")
+	dl.queue_free()
 	# Dünya durumu kayda yazılıp geri yükleniyor mu
 	var kj := JSON.stringify(ds.kaydet())
 	var ds2 := DunyaSim.new()
@@ -1829,6 +2025,155 @@ func _dunya_denemesi(cik := true) -> void:
 	ds2.free()
 	if cik:
 		get_tree().quit()
+
+
+## Aşama C (30 Kasım gecesi) denemeleri: limanlar, vergi, garnizon, onarım, tayfa alımı, kuşatma, AI kuşatması, kayıt, tekil adlar.
+func _c_testleri() -> void:
+	if karada:
+		gemiye_bin()
+	ekranlari_kapat()
+	var ls: Array = limanlar.liste
+	var bas: Dictionary = limanlar.ada_gore("Başlangıç Limanı")
+	var mer: Dictionary = limanlar.ada_gore("Mercan Kasabası")
+	var fir: Dictionary = limanlar.ada_gore("Fırtına Kalesi")
+	print("TEST C limanlar: %d (kasaba %d, küçük ada %d) Başlangıç=%s Mercan=%s Fırtına=%s" % [ls.size(), ls.filter(func(x): return x.kasaba).size(),
+		ls.filter(func(x): return not x.kasaba).size(), bas.get("sahip"), mer.get("sahip"), fir.get("sahip")])
+	_hata(ls.size() >= 5 and str(bas.sahip) == "oyuncu" and str(mer.sahip) == "tarafsiz" and fir.kale, "C liman verisi")
+	# Vergi: bir gün geçince kendi limanının kasasına birikir; toplanınca altına geçer
+	bas.kasa = 0
+	for l in ls:
+		l.degisim_gun = sim.gun + 1   # bu adımda AI kuşatması karışmasın
+	sim.gun_isle()
+	var kasa1 := int(bas.kasa)
+	var a0 := altin
+	var m1 := liman_eylem(bas, "vergi")
+	print("TEST C vergi: 1 gün kasa=%d (vergi %d) topla='%s' altın %d->%d" % [kasa1, int(bas.vergi), m1, a0, altin])
+	_hata(kasa1 == int(bas.vergi) and altin == a0 + kasa1 and int(bas.kasa) == 0, "C vergi")
+	for i in 15:
+		bas.kasa = mini(int(bas.kasa) + int(bas.vergi), int(bas.vergi) * limanlar.KASA_GUN)
+	_hata(int(bas.kasa) == int(bas.vergi) * limanlar.KASA_GUN, "C kasa sınırı")
+	bas.kasa = 0
+	# Garnizon güçlendirme
+	altin = 2000
+	var g0 := int(bas.garnizon_guc)
+	var m2 := liman_eylem(bas, "garnizon")
+	print("TEST C garnizon: %d->%d '%s'" % [g0, int(bas.garnizon_guc), m2])
+	_hata(int(bas.garnizon_guc) == g0 + 1 and altin == 2000 - 150 * g0, "C garnizon")
+	# Onarım: tarafsız limanda ücretli, kendi limanında bedava
+	gemi.govde = 50.0
+	altin = 500
+	var m3 := liman_eylem(mer, "tamir")
+	var ucret := 500 - altin
+	gemi.govde = 40.0
+	var m4 := liman_eylem(bas, "tamir")
+	print("TEST C onarım: Mercan '%s' (ücret %d) · Başlangıç '%s' gövde=%d" % [m3, ucret, m4, int(gemi.govde)])
+	_hata(ucret == 50 and gemi.govde >= 100.0 and altin == 500 - 50, "C onarım")
+	# Tayfa alımı: tarafsız limanda yalnız limanın yetiştirdiği sınıflar
+	liman_eylem(mer, "tayfa")
+	var sinif_l: Array = dukkan_ekrani.satirlar().map(func(x): return str(x.id)) if dukkan_ekrani != null else []
+	ekranlari_kapat()
+	liman_eylem(bas, "tayfa")
+	var sinif_b: Array = dukkan_ekrani.satirlar().map(func(x): return str(x.id)) if dukkan_ekrani != null else []
+	ekranlari_kapat()
+	print("TEST C tayfa alımı: Mercan %s · kendi limanın %d sınıf" % [str(sinif_l), sinif_b.size()])
+	_hata(not sinif_l.is_empty() and sinif_l.all(func(x): return x in mer.alim) and sinif_b.size() > sinif_l.size(), "C tayfa alımı")
+	# Liman ekranı: eylemler
+	liman_ac(mer)
+	var ey: Array = liman_ekrani.eylemler().map(func(x): return str(x[0])) if liman_ekrani != null else []
+	ekranlari_kapat()
+	liman_ac(bas)
+	var ey_b: Array = liman_ekrani.eylemler().map(func(x): return str(x[0])) if liman_ekrani != null else []
+	ekranlari_kapat()
+	print("TEST C liman ekranı: Mercan %s · Başlangıç %s" % [str(ey), str(ey_b)])
+	_hata("kusat" in ey and not "kusat" in ey_b and "vergi" in ey_b and "garnizon" in ey_b, "C liman ekranı")
+	# Kuşatma karadan başlatılsa da gemiden (bordalama, mürettebatlı) yapılır; zaferde liman oyuncunun
+	var kb: Node2D = kasabalar[1]
+	gemi.position = yanasma_noktasi(kb)
+	karaya_cik(kb)
+	var un0 := float(durum.un)
+	liman_eylem(bulunulan_liman(), "kusat")
+	var mod_k: String = savas.mod if savas != null else ""
+	var dk_say: int = savas.dusman.kadro.size() if savas != null else 0
+	var adlar_tekil: bool = savas != null and savas.dusman.kadro.map(func(u): return str(u.ad)).size() == _tekil_say(savas.dusman.kadro)
+	print("TEST C kuşatma: karada=%s mod=%s garnizon=%s düşman kadro=%d (adlar tekil=%s)" % [str(karada), mod_k, str(savas != null and savas.garnizon), dk_say, str(adlar_tekil)])
+	_hata(not karada and mod_k == "bordalama" and dk_say >= 2 and adlar_tekil, "C kuşatma modu")
+	savas_bitti("zafer", {"ganimet": 120})
+	print("TEST C ele geçirme: Mercan sahibi=%s ün +%.0f oyuncu limanı=%d günlük vergi=%d" % [mer.sahip, float(durum.un) - un0, limanlar.oyuncu_limanlari().size(), limanlar.gunluk_vergi_oyuncu()])
+	_hata(str(mer.sahip) == "oyuncu" and float(durum.un) > un0 and limanlar.oyuncu_limanlari().size() == 2, "C ele geçirme")
+	# Kaçış: liman sahibi değişmez
+	liman_eylem(fir, "kusat")
+	savas_bitti("kacis")
+	_hata(fir.kale and str(fir.sahip) == "kale", "C kuşatmadan kaçış")
+	# AI kuşatması: güçlü korsan tarafsız limanı alır, vergisini toplar; batınca liman tarafsız kalır
+	var kucuk: Dictionary = ls.filter(func(x): return not x.kasaba)[0]
+	var kk: Dictionary = sim.liste[0]
+	kk.batik = 0.0
+	var alindi := false
+	for i in 30:
+		if limanlar.ai_kusat(kucuk, kk):
+			alindi = true
+			break
+	var al0 := int(kk.altin)
+	kucuk.degisim_gun = -99
+	sim.gun_isle()
+	var vergi_aldi := int(kk.altin) - al0
+	print("TEST C AI kuşatması: %s %s aldı=%s sahibi=%s haber='%s'" % [kk.ad, kucuk.ad, str(alindi), limanlar.sahip_adi(kucuk), str(sim.haberler[0].metin) if not sim.haberler.is_empty() else ""])
+	_hata(alindi and str(kucuk.sahip) == "korsan" and str(kucuk.korsan_id) == str(kk.id), "C AI kuşatması")
+	sim.batir(kk)
+	sim.gun_isle()
+	print("TEST C korsan batınca: %s sahibi=%s" % [kucuk.ad, kucuk.sahip])
+	_hata(str(kucuk.sahip) == "tarafsiz", "C batan korsanın limanı")
+	# Oyuncunun limanı AI'ye düşebilir
+	var kk2: Dictionary = sim.liste[1]
+	kk2.batik = 0.0
+	var kaybetti := false
+	for i in 40:
+		if limanlar.ai_kusat(mer, kk2):
+			kaybetti = true
+			break
+	print("TEST C oyuncu limanı düştü=%s (istatistik %s)" % [str(kaybetti), str(limanlar.istatistik)])
+	_hata(kaybetti and int(limanlar.istatistik.oyuncu_kaybetti) >= 1, "C oyuncu limanı kaybı")
+	# Kayıt: liman durumu yazılıp geri yükleniyor
+	mer.kasa = 77
+	var kj := JSON.stringify(limanlar.kaydet())
+	var l2 := LimanBetik.new()
+	l2.kur(deniz, null)
+	l2.yukle(JSON.parse_string(kj))
+	var m2l: Dictionary = l2.bul(str(mer.id))
+	var ayni: bool = str(m2l.sahip) == str(mer.sahip) and str(m2l.korsan_id) == str(mer.korsan_id) and int(m2l.kasa) == 77 and int(l2.bul(str(bas.id)).garnizon_guc) == int(bas.garnizon_guc)
+	print("TEST C liman kaydı: %d bayt aynı=%s" % [kj.length(), str(ayni)])
+	_hata(ayni, "C liman kaydı")
+	l2.free()
+	var tam: Dictionary = kayit_sozlugu()
+	_hata(tam.has("limanlar"), "C kayıt sözlüğü")
+	# Tekil adlar: kalabalık düşman ve dünya korsanları
+	var d6 := Rpg.dusman_kur("Deneme", 6, _rng)
+	var hepsi_tekil := _tekil_say(d6.kadro) == (d6.kadro as Array).size()
+	for k in sim.liste:
+		if _tekil_say(k.kadro) != (k.kadro as Array).size():
+			hepsi_tekil = false
+	print("TEST C tekil adlar: güç 6 kadro %d kişi, tüm korsanlar tekil=%s" % [(d6.kadro as Array).size(), str(hepsi_tekil)])
+	_hata(hepsi_tekil, "C tekil adlar")
+	# Sevda'nın liman bağlantısı
+	gemi.position = yanasma_noktasi(kasabalar[1])
+	karaya_cik(kasabalar[1])
+	diyalog.ac("sevda", "selam", _npc_degisken("sevda"))
+	var secenek_var := false
+	for o in diyalog._secenekler:
+		if str(o.metin).find("Liman defteri") >= 0:
+			secenek_var = true
+	_diyalog_sec("Liman defteri")
+	print("TEST C Sevda: seçenek=%s liman ekranı açıldı=%s" % [str(secenek_var), str(liman_ekrani != null)])
+	_hata(secenek_var and liman_ekrani != null, "C Sevda liman bağlantısı")
+	ekranlari_kapat()
+	gemiye_bin()
+
+
+func _tekil_say(kadro: Array) -> int:
+	var d := {}
+	for u in kadro:
+		d[str(u.ad)] = true
+	return d.size()
 
 
 ## Aşama B (30 Kasım gecesi) denemeleri: elle yetenek, kadro seçimi, limana göre fidye.

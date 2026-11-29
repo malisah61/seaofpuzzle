@@ -210,7 +210,7 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 | **A** | TASARIM.md, veri şemaları, eş zamanlı 8x8 Match-3 dövüş (5 renk, 3 özel taş), güç çarpanları, can/baygın/ölüm, rehin, prosedürel ses; savaş girişi bu ekrana bağlı, eski savaşlar çıkarıldı | **tamam (29 Kasım gecesi)** |
 | G1-G7 | Kullanıcı geri bildirimi (29 Kasım akşamı): harita kararması, düşman hızı, dükkân, kara=düello/gemi=mürettebat, 5 NPC, katmanlı gemi + iç sahne, yaşayan korsan dünyası | **tamam (29 Kasım gecesi 2)** |
 | B | Bordalama ve düello modlarının ayrışması (ekipman, kadro seçimi), sınıf yeteneklerinin elle tetiklenmesi, AI'nin rakip tahtayı okuması | **büyük ölçüde tamam (29 Kasım gecesi 3)**; kalan: sınıf yetenek ağacı |
-| C | İzometrik deniz/strateji haritası: adalar, limanlar, rotalar, kaleler; liman ele geçirme, vergi, tamir, mürettebat alımı | |
+| C | İzometrik deniz/strateji haritası: adalar, limanlar, rotalar, kaleler; liman ele geçirme, vergi, tamir, mürettebat alımı | **çekirdek tamam (30 Kasım gecesi)**: 10 liman, kuşatma, vergi kasası, garnizon, onarım, limana göre tayfa alımı, AI kuşatmaları, harita sancakları; kalan: ticaret rotaları, izometrik strateji haritası görünümü |
 | D | Rehin ambarı ve 4 kullanımın arayüzü, moral/sadakat ve isyan | |
 | E | Composite karakter + renk tonu, Sprite Atölye görselleri, Y-sıralı iki katmanlı güverte sahneleri, uyarlanabilir müzik | |
 | F | Online (Nakama) ve Google Play | |
@@ -259,3 +259,29 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 - Çözüm: keşif yarıçapı 1000 + gemi yönünde 480 px ileri bakış; sis siyah değil açık deniz pusu (%62, altından deniz görünür), hücre başına
   1 piksellik doku (tek çizim); varsayılan temizleme rengi deniz mavisi; kasabalar 1250 px önden işlenir; karo/gemi/kasaba dokuları
   açılışta `ResourceLoader.load_threaded_request` ile arka planda yüklenir. Önizlemede hareket halinde 3 karede siyah oranı %0.
+
+## 11. Limanlar ve deniz fethi (Aşama C) — `betikler/liman.gd`, `veri/limanlar.json`
+- **Limanlar:** 3 kasaba limanı (`veri/limanlar.json`) + haritadaki küçük liman adaları (kodda varsayılanla: vergi 12-21, garnizon 1-2,
+  tamir 1, adaya göre 2 sınıf tayfa). Ad tekrar ederse "İskelesi"/"Barınağı" eklenir. Toplam 10 liman.
+- **Sahiplik:** `oyuncu | tarafsiz | kale | korsan` (+ `korsan_id`). Haritada iskele ucunda garnizon kulesi + sahibin sancağı
+  (oyuncu altın, korsan kendi bayrak rengi + kurukafa, tarafsız beyaz, kale kırmızı), sahipli limanda hakimiyet halkası (yarıçap × 0,55),
+  kule altında garnizon gücü noktaları; mini haritada sahibin renginde nokta; ün tablosunda korsanın tuttuğu liman sayısı (sancak).
+- **Vergi:** her oyun gününde (`dunya_sim.gun_bitti`) oyuncunun limanı `vergi` kadar **liman kasasına** biriktirir (en çok 10 günlük);
+  limana uğrayıp "Vergiyi Topla" ile alınır. AI korsanın limanı vergisinin **üçte birini** doğrudan korsana verir (garnizon masrafı düşülmüş),
+  ün +0,2/gün.
+- **Liman ekranı** (HUD "Liman" tuşu yalnız limanın yanında görünür; ayrıca Liman Kâtibi Sevda'dan "Liman defterini aç"):
+  Vergiyi Topla · Garnizonu Güçlendir (`150 × güç` altın, en çok 5) · Gemiyi Onar (`(100 − gövde) × tamir_fiyat`; senin limanında bedava,
+  korsan limanında 2 kat) · Tayfa Al (başka limanda yalnız limanın `alim` sınıfları, senin limanında hepsi) · Limanı Kuşat.
+  Sağda tüm limanlar, sahipleri ve günlük vergileri (hakimiyet tablosu).
+- **Kendiliğinden onarım:** kendi limanında 6 gövde/sn, başka limanda 2 gövde/sn (önceden her limanda 4).
+- **Kuşatma (oyuncu):** garnizona karşı eş zamanlı Match-3 **bordalama** (G4: kuşatma gemiden yapılır; karadan başlatılırsa önce gemiye binilir).
+  Düşman gücü = garnizon gücü (+1 kale), `Rpg.dusman_kur` ile kadro `1 + güç` kişi. Zaferde liman oyuncunun olur, ün +20, garnizon
+  `taban − 1` (en az 1) kalır; kaçışta/yenilgide sahip değişmez.
+- **AI kuşatması:** günde en çok bir kuşatma; aday = aktif, beklemesiz, saldırgan ya da Sv ≥ 4 korsan, limanın hakimiyet yarıçapında,
+  henüz liman tutmuyor (**bir korsan en çok 1 liman**), gücü garnizonun en az %80'i. Olasılık: kolay %35, normal %50 / gün.
+  Sonuç AI-AI savaşıyla aynı biçim: `Gg = 300 × güç^1,2 × (kale 1,3) × (oyuncunun limanı 1,2)`, `P = Gk^1,5 / (Gk^1,5 + Gg^1,5)`.
+  Kazanırsa limanı alır (ün +12, gövde −20), garnizon `taban + Sv/4`; kaybederse gövde −35, 25 sn bekleme, tayfanın %30'u yaralı,
+  garnizon %40 olasılıkla 1 azalır. El değiştiren liman 4 gün korunur. **Kolay modda oyuncunun yurdu (Başlangıç Limanı, `"ana": true`) kuşatılmaz.**
+- **Denge:** korsan uzaktayken limanında günde %4 halk ayaklanması (liman tarafsız olur); batan korsanın limanı tarafsız kalır.
+  100 günlük denemede (kolay): 14 AI kuşatması, 9 el değiştirme, en güçlü/medyan 5,0 (< 6), liman tutan korsan sayısı 2, oyuncu yurdunu kaybetmez.
+- **Kayıt:** `kayit.json → limanlar` (sahip, korsan, kasa, garnizon, değişim günü).

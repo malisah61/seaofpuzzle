@@ -1,5 +1,5 @@
 {
- "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: kiyafet' ile ortak gövdeden üretilir (motorsuz): 'kiyafet' = betikler/karakter.gd PALETLER satırı (renkler sRGB 0-1, sapka_tur, alet, sakal, etek, cocuk) → 8 yön × 8 animasyon sayfası varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json. Yeni NPC = PALETLER'e ve buraya bir satır. Canavar/bina gibi özel görseller 'tarif' ile motordan üretilir. 29 Kasım gecesi: m3_* chibi mürettebat (Match-3 savaşı, 64 px'e küçültülerek kondu), lanetli pusula, yılan ve ahtapot teslim alındı; taş seti tarzı tutarsız geldiği için tek tarzda yeniden sipariş edilecek. 29 Kasım gecesi (G3/G5/G6): 5 yeni NPC (kıyafet hattı), 4 gemi sınıfı (tepeden, pruva sağa; varliklar/uretilen/gemiler/<sinif>.png gövde katmanının yerine geçer, toplar/yelken/eşya kod katmanı üstüne biner), 8 dükkân eşya ikonu (varliklar/uretilen/esya/<id>.png). 29 Kasım 3. tur: kullanıcı 'tombul, kafası büyük' istedi → 17 kasaba NPC'si chibi hattından (npc_<id>; 64 px'e küçültülüp varliklar/uretilen/karakterler/<id>_sprite_sheet.* olarak konur). Kıyafet hattı NPC sayfaları kullanılmaz.",
+ "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır. Karakterler 'hat: kiyafet' ile ortak gövdeden üretilir (motorsuz): 'kiyafet' = betikler/karakter.gd PALETLER satırı (renkler sRGB 0-1, sapka_tur, alet, sakal, etek, cocuk) → 8 yön × 8 animasyon sayfası varliklar/uretilen/karakterler/<ad>_sprite_sheet.png + .json. Yeni NPC = PALETLER'e ve buraya bir satır. Canavar/bina gibi özel görseller 'tarif' ile motordan üretilir. 29 Kasım gecesi: m3_* chibi mürettebat (Match-3 savaşı, 64 px'e küçültülerek kondu), lanetli pusula, yılan ve ahtapot teslim alındı; taş seti tarzı tutarsız geldiği için tek tarzda yeniden sipariş edilecek. 29 Kasım gecesi (G3/G5/G6): 5 yeni NPC (kıyafet hattı), 4 gemi sınıfı (tepeden, pruva sağa; varliklar/uretilen/gemiler/<sinif>.png gövde katmanının yerine geçer, toplar/yelken/eşya kod katmanı üstüne biner), 8 dükkân eşya ikonu (varliklar/uretilen/esya/<id>.png). 29 Kasım 3. tur: kullanıcı 'tombul, kafası büyük' istedi → 17 kasaba NPC'si chibi hattından (npc_<id>; 64 px'e küçültülüp varliklar/uretilen/karakterler/<id>_sprite_sheet.* olarak konur). Kıyafet hattı NPC sayfaları kullanılmaz. 30 Kasım gecesi (Aşama C, etiket limanc2): liman kulesi + 4 liman ekranı ikonu (vergi, garnizon, tamir, kuşatma) geldi → varliklar/uretilen/liman/ (128-160 px).",
  "siparisler": [
   {
    "ad": "canavar_ahtapot",
@@ -1568,6 +1568,71 @@
     ]
    },
    "cikti": "varliklar/uretilen/karakterler/zeki_sprite_sheet.png"
+  },
+  {
+   "ad": "liman_kale_kule",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 3,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 71,
+   "tarif": "small round stone harbor watchtower fort with one black cannon on top and an empty wooden flagpole, cute cartoon game map icon, seen from above at a 3/4 top-down angle, thick dark outline, saturated colors, light from top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/liman/kale_kule.png"
+  },
+  {
+   "ad": "ikon_vergi",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 72,
+   "tarif": "small open wooden treasure chest overflowing with shiny gold coins, game shop UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/liman/vergi.png"
+  },
+  {
+   "ad": "ikon_garnizon",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 73,
+   "tarif": "round wooden shield with iron rim and two crossed muskets behind it, garrison defense game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/liman/garnizon.png"
+  },
+  {
+   "ad": "ikon_tamir",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 74,
+   "tarif": "wooden mallet crossed over a wooden ship plank with iron nails, ship repair game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/liman/tamir.png"
+  },
+  {
+   "ad": "ikon_kusatma",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 75,
+   "tarif": "short black iron pirate cannon on a wooden carriage firing with a round puff of white smoke, siege attack game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/liman/kusatma.png"
   }
  ]
 }

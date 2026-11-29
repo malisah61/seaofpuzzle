@@ -76,6 +76,7 @@ static func dusman_kur(ad: String, guc: int, rng: RandomNumberGenerator, canavar
 			u.durum = "saglam"
 			u.ton = rng.randf()
 			kadro.append(u)
+	adlari_tekillestir(kadro, rng)
 	return {"kaptan": kap, "kadro": kadro}
 
 
@@ -240,3 +241,26 @@ static func rehin_kaydi(u: Dictionary, kaynak: String, guc: int, kaptan_mi := fa
 ## Oyuncu kadrosunun moral değişimi (TASARIM.md 4.3).
 static func moral_degisimi(zafer: bool, olen_sayisi: int, paylasim := true) -> float:
 	return (5.0 if zafer else -4.0) + (3.0 if zafer and paylasim else 0.0) - 12.0 * olen_sayisi
+
+
+## Aynı kadroda aynı adı taşıyan iki tayfa olmasın (savaş panelinde üç "Mızrak Ali" görünüyordu).
+## Tekrar eden adlar listeden kullanılmayan bir adla değişir; liste biterse "II", "III" eklenir.
+static func adlari_tekillestir(kadro: Array, rng: RandomNumberGenerator = null) -> void:
+	var adlar: Array = veri("murettebat").get("dusman_sablonlari", {}).get("adlar", [])
+	var kullanilan := {}
+	for u in kadro:
+		var ad := str(u.get("ad", ""))
+		if not kullanilan.has(ad):
+			kullanilan[ad] = true
+			continue
+		var bos: Array = adlar.filter(func(a): return not kullanilan.has(str(a)))
+		var yeni := ""
+		if not bos.is_empty():
+			yeni = str(bos[(rng.randi() if rng != null else kullanilan.size()) % bos.size()])
+		else:
+			var n := 2
+			while kullanilan.has("%s %s" % [ad, ["", "", "II", "III", "IV", "V", "VI"][mini(n, 6)]]):
+				n += 1
+			yeni = "%s %s" % [ad, ["", "", "II", "III", "IV", "V", "VI"][mini(n, 6)]]
+		u.ad = yeni
+		kullanilan[yeni] = true

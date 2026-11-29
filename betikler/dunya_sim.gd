@@ -13,6 +13,7 @@ extends Node
 ## Oyuncu bir korsanla karşılaşınca savas_yoneticisi bu kaydın O ANKİ gerçek gücünü kullanır.
 
 signal haber(metin: String, onemli: bool)
+signal gun_bitti                 # Aşama C: limanlar vergi ve AI kuşatmalarını bu sinyalle işler
 
 const Dukkan := preload("res://betikler/dukkan.gd")
 const Rpg := preload("res://betikler/durum/rpg.gd")
@@ -27,6 +28,7 @@ var gun := 0
 var haberler: Array = []         # [{gun, metin}] en yeni başta, en çok 24
 var istatistik := {"dogan": 0, "batan": 0, "ai_savas": 0, "alisveris": 0, "sinif_yukseltme": 0, "isyan": 0, "fidye": 0}
 var etkin := true
+var limanlar: Node                # Aşama C: liman.gd (gun_bitti sinyaliyle vergi/kuşatma; ün tablosu liman sayısını gösterir)
 var kolay := true
 var _sayac := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -69,6 +71,7 @@ func _kayit(v: Dictionary) -> Dictionary:
 	var kadro: Array = []
 	for s in v.get("kadro", []):
 		kadro.append(Dukkan.yeni_uye(str(s), _rng))
+	Rpg.adlari_tekillestir(kadro, _rng)
 	var p := _bos_nokta()
 	var k := {"id": str(v.get("id", "k%d" % _sonraki_no)), "ad": str(v.get("ad", "Korsan")), "kisilik": str(v.get("kisilik", "temkinli")),
 		"altin": int(v.get("altin", 100)), "un": float(v.get("un", 10)), "gemi": g, "kaptan": kp, "kadro": kadro, "rehineler": [],
@@ -307,6 +310,7 @@ func gun_isle() -> void:
 		for k in liste:
 			if not aktif(k):
 				k.batik = minf(float(k.batik), 1.0)
+	gun_bitti.emit()
 
 
 ## Limanda alışveriş: kişiliğin harcama sırasıyla, dukkan.gd ile aynı fiyat ve kurallar (kolay modda %25 pahalı).
@@ -336,6 +340,7 @@ func alisveris(k: Dictionary) -> void:
 		istatistik.alisveris += 1
 		if al.tur == "murettebat":
 			(k.kadro as Array).append(Dukkan.yeni_uye(al.id, _rng))
+			Rpg.adlari_tekillestir(k.kadro, _rng)
 		else:
 			Dukkan.uygula(al.tur, al.id, g, k.kaptan if al.tur == "esya" else {})
 		if al.tur == "sinif":
@@ -553,6 +558,7 @@ func yukle(d: Dictionary) -> bool:
 		k.no = int(k.get("no", liste.size()))
 		k.seviye = int(k.get("seviye", 1))
 		k.guc = int(k.get("guc", 1))
+		Rpg.adlari_tekillestir(k.get("kadro", []), _rng)
 		liste.append(k)
 	gun = int(d.get("gun", 0))
 	haberler = d.get("haberler", [])
@@ -658,7 +664,14 @@ class KorsanTablosu extends Control:
 		draw_string(f, Vector2(38, ty), "%d." % sira, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, renk)
 		var gm: Dictionary = k.get("gemi", {})
 		GG.ciz(self, gm, Vector2(92, y + h * 0.48), 0.0, minf(h / 60.0, 62.0 / maxf(1.0, GG.boyut(gm).x * 1.15)), _zaman, 0.0)
-		draw_string(f, Vector2(130, ty), str(k.get("ad", "")), HORIZONTAL_ALIGNMENT_LEFT, 190, 17, renk)
+		draw_string(f, Vector2(130, ty), str(k.get("ad", "")), HORIZONTAL_ALIGNMENT_LEFT, 158, 17, renk)
+		# Aşama C: tuttuğu liman sayısı (küçük sancak)
+		var ls := int(k.get("liman_say", 0)) if oyuncu else (0 if sim == null or sim.limanlar == null else (sim.limanlar.liste as Array).filter(func(l): return str(l.korsan_id) == str(k.get("id", ""))).size())
+		if ls > 0:
+			var bp := Vector2(292, y + h * 0.5 - 12)
+			draw_line(bp, bp + Vector2(0, 22), Color(0.4, 0.28, 0.15), 2.0)
+			draw_colored_polygon(PackedVector2Array([bp, bp + Vector2(16, 4), bp + Vector2(0, 10)]), Color(1, 0.8, 0.2) if oyuncu else Color(0.9, 0.3, 0.25))
+			draw_string(f, bp + Vector2(10, 22), str(ls), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, renk)
 		draw_string(f, Vector2(330, ty), str(k.get("seviye", 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, renk)
 		draw_string(f, Vector2(380, ty), str(Dk.sinif(str(k.get("gemi", {}).get("sinif", "slup"))).ad), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, renk)
 		draw_string(f, Vector2(520, ty), str((k.get("kadro", []) as Array).size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, renk)

@@ -27,7 +27,7 @@
    {"sinif": "tayfa", "saldiri": 7, "savunma": 6, "hiz": 8, "sadakat": 50, "can_max": 40, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"},
    {"sinif": "cerrah", "saldiri": 3, "savunma": 7, "hiz": 8, "sadakat": 60, "can_max": 40, "gorunus": "m3_dusman_tayfa", "palet": "dusman_tayfa"}
   ],
-  "adlar": ["Sami", "Kel Hasan", "Topal Rüstem", "Çengel", "Cevdet", "Kara Yusuf", "Sinsi Nuri", "Mızrak Ali", "Pire", "Kör Necmi", "Barut Recep", "Tilki"],
+  "adlar": ["Sami", "Kel Hasan", "Topal Rüstem", "Çengel", "Cevdet", "Kara Yusuf", "Sinsi Nuri", "Mızrak Ali", "Pire", "Kör Necmi", "Barut Recep", "Tilki", "Halat Hilmi", "Kanca Kemal", "Sarı Sadık", "Yamuk Yaşar", "Bıçkın Bekir", "Çapa Cemil", "Şaşı Şükrü", "Fıçı Fikri", "Martı Mahmut", "Kambur Kazım", "Zıpkın Zeki", "Dalgacı Davut", "Paslı Pertev", "Lodos Latif", "Tuzlu Tahsin", "Yelken Yakup", "Gürz Gani", "Kızıl İsmail"],
   "canavar": {"sinif": "kaptan", "saldiri": 12, "savunma": 6, "hiz": 8, "sadakat": 100, "can_max": 240, "gorunus": "", "palet": ""}
  }
 }

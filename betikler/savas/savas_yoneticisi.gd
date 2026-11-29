@@ -77,6 +77,7 @@ var canavar := false
 var canavar_tur := ""
 var rakip_ad := "Korsan"
 var rakip_guc := 1
+var garnizon := false            # Aşama C: liman kuşatması (düşman = liman garnizonu)
 var oyuncu: Taraf
 var dusman: Taraf
 var asama := "basla"              # basla | savas | son
@@ -141,6 +142,7 @@ func kur(o: Node, k: Dictionary, kaptan: Dictionary, kadro: Array, savas_modu :=
 	dusman.kadro = d.kadro
 	dusman.ekipman = {"saldiri": 0.04 * (rakip_guc - 1)}
 	talim = k.get("talim", false)
+	garnizon = k.get("garnizon", false)
 	if k.has("palet"):
 		# Karada NPC ile düello (G4/G5): rakip kendi composite görünüşüyle
 		dusman.kaptan.gorunus = ""
@@ -875,7 +877,7 @@ func _ust_bar(t: Taraf) -> void:
 	var ad := "Kaptan (sen)" if sol else str(t.kaptan.ad)
 	_metin(Vector2(bx, 30), ad, 22, Color(1, 0.88, 0.5) if sol else Color(1, 0.65, 0.55), true)
 	if not sol and not canavar:
-		_metin(Vector2(bx + bw - 120, 30), ("Seviye %d" % rakip_seviye) if sim_korsan else ("Güç %d/3" % rakip_guc), 18, Color(1, 0.8, 0.3), true)
+		_metin(Vector2(bx + bw - 120, 30), ("Seviye %d" % rakip_seviye) if sim_korsan else (("Garnizon %d" % rakip_guc) if garnizon else ("Güç %d/3" % rakip_guc)), 18, Color(1, 0.8, 0.3), true)
 	_cubuk(Rect2(bx, 42, bw, 24), t.can_oran(), Color(0.85, 0.22, 0.2) if t.can_oran() > 0.3 else Color(1, 0.4, 0.1), "%d / %d" % [int(ceil(float(t.kaptan.can))), int(t.kaptan.can_max)])
 	_cubuk(Rect2(bx, 72, bw, 14), t.kalkan / Rpg.KALKAN_MAX, Color(0.35, 0.62, 1.0), "Kalkan %d" % int(t.kalkan) if t.kalkan > 0 else "")
 	# Durum rozetleri: kritik, sabotaj, yavaş, sis, zehir
@@ -991,6 +993,8 @@ func _orta_ciz() -> void:
 func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 	var n := maxi(1, t.kadro.size())
 	var h := minf(86.0, r.size.y / n)
+	# Sıkışık düzen: 7'den kalabalık kadroda satır 62 px'in altına iner → ad + sınıf tek satır, ince çubuklar (taşma olmaz)
+	var sik := h < 62.0
 	for k in t.kadro.size():
 		var u: Dictionary = t.kadro[k]
 		var satir := Rect2(r.position.x, r.position.y + k * h, r.size.x, h - 4)
@@ -1013,29 +1017,40 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 			anim = ""
 		if dur == "baygin" or dur == "olu":
 			fp.x += 14.0 if t.oyuncu else -14.0   # yatan figür panelden taşmasın
+		var olc := 0.95 if not sik else clampf(h / 62.0, 0.6, 0.95)
 		if dur == "olu" and Karakter.sayfa(str(u.get("gorunus", ""))) == null:
-			Karakter.yatik_ciz(self, fp, str(u.get("palet", "")), 0.9, true)
+			Karakter.yatik_ciz(self, fp, str(u.get("palet", "")), 0.9 * olc, true)
 		else:
-			Karakter.ciz(self, str(u.get("gorunus", "")), fp, Vector2(1, 0.5) if t.oyuncu else Vector2(-1, 0.5), 0.0, false, 0.95,
+			Karakter.ciz(self, str(u.get("gorunus", "")), fp, Vector2(1, 0.5) if t.oyuncu else Vector2(-1, 0.5), 0.0, false, olc,
 				_zaman - float(an[1]) if anim != "" else _zaman + k, anim, str(u.get("palet", "")), float(u.get("ton", 0.0)))
 		var tx := satir.position.x + 54 if t.oyuncu else satir.position.x + 6
 		var tw := satir.size.x - 60
-		_metin(Vector2(tx, satir.position.y + 18), str(u.ad), 16, YAZI if dur != "olu" else Color(0.6, 0.6, 0.6))
-		_metin(Vector2(tx, satir.position.y + 34), Rpg.sinif_adi(str(u.sinif)), 13, SOLUK)
+		var sy := satir.position.y
+		var sh := satir.size.y
+		if sik:
+			_metin(Vector2(tx, sy + 15), str(u.ad), 14, YAZI if dur != "olu" else Color(0.6, 0.6, 0.6))
+			_metin(Vector2(tx, sy + 28), Rpg.sinif_adi(str(u.sinif)), 11, SOLUK)
+		else:
+			_metin(Vector2(tx, sy + 18), str(u.ad), 16, YAZI if dur != "olu" else Color(0.6, 0.6, 0.6))
+			_metin(Vector2(tx, sy + 34), Rpg.sinif_adi(str(u.sinif)), 13, SOLUK)
 		if dur == "olu":
-			_metin(Vector2(tx, satir.position.y + 56), "ÖLDÜ", 18, Color(0.9, 0.3, 0.25), true)
+			_metin(Vector2(tx, sy + (sh - 4 if sik else 56)), "ÖLDÜ", 15 if sik else 18, Color(0.9, 0.3, 0.25), true)
 			continue
 		if dur == "baygin":
 			var sure := "(cerrah var)" if Rpg.sinif_ayakta(t.kadro, "cerrah") else "%d sn" % int(ceil(float(u.get("olum_sayaci", 0.0))))
-			_metin(Vector2(tx, satir.position.y + 56), "BAYGIN " + sure, 15, Color(1, 0.75, 0.4), true)
+			_metin(Vector2(tx, sy + (sh - 4 if sik else 56)), "BAYGIN " + sure, 13 if sik else 15, Color(1, 0.75, 0.4), true)
 			continue
-		_cubuk(Rect2(tx, satir.position.y + 42, tw, 10), float(u.can) / float(u.can_max), Color(0.85, 0.25, 0.2))
-		_cubuk(Rect2(tx, satir.position.y + 58, tw, 7), float(u.get("enerji", 0.0)) / 100.0, Color(1, 0.82, 0.25))
+		if sik:
+			_cubuk(Rect2(tx, sy + sh - 15, tw, 7), float(u.can) / float(u.can_max), Color(0.85, 0.25, 0.2))
+			_cubuk(Rect2(tx, sy + sh - 6, tw, 4), float(u.get("enerji", 0.0)) / 100.0, Color(1, 0.82, 0.25))
+		else:
+			_cubuk(Rect2(tx, sy + 42, tw, 10), float(u.can) / float(u.can_max), Color(0.85, 0.25, 0.2))
+			_cubuk(Rect2(tx, sy + 58, tw, 7), float(u.get("enerji", 0.0)) / 100.0, Color(1, 0.82, 0.25))
 		if t.oyuncu and float(u.get("enerji", 0.0)) >= 100.0 and asama == "savas":
 			# Hazır yetenek: kart parlar, dokununca çalışır
 			var parla := 0.55 + 0.45 * sin(_zaman * 9.0)
 			draw_rect(satir.grow(1), Color(1, 0.85, 0.25, parla), false, 3.0)
-			_metin(Vector2(satir.end.x - 66, satir.position.y + 18), "DOKUN!", 13, Color(1, 0.9, 0.35, parla), true)
+			_metin(Vector2(satir.end.x - 66, sy + 16), "DOKUN!", 13, Color(1, 0.9, 0.35, parla), true)
 			_tuslar.append([satir, "yetenek:%d" % k])
 
 
