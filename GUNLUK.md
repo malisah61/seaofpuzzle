@@ -70,3 +70,24 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 - `varlik.gd`: `V.uretilen(yol)` eklendi; `V.doku(yol)` aynı yolda üretilmiş görsel varsa onu tercih eder, yoksa Kenney görseline düşer (oyun görsel eksik diye bozulmaz).
 - Deniz canavarları: `varliklar/uretilen/canavarlar/yilan.png` / `ahtapot.png` varsa (tepeden, sağa bakan) denizde ve savaş tahtasında bu görseller çizilir (yöne döner, hafif nefes/sallanma, su altı gölgesi, can azaldıkça solar); yoksa eski kod çizimi. Sahte görselle önizlemede denendi.
 - İlk sipariş: iki canavar (canavar_yilan, canavar_ahtapot).
+
+## 2026-11-29 — Kolay oynanış: joystick, karada yürüyüş, kasabalar, NPC konuşmaları (kullanıcı isteği)
+**İstek:** daha kolay oynanış; joystick'le gemi ve karada korsan; Candy Crush ve tetris olmak üzere iki tür oyun, şimdilik zorlaştırmadan; konuşma dinamikleri; büyük deniz haritası, karalar, evler, NPC'ler; kullanıcının Sprite Atölye reposu ve Speko sesleri. Yapıştırılan mimari belgesinden de katmanlı yapı, parçalı/renklendirilebilir karakter, iki katmanlı harita ve Y-sıralama, JSON veri ve kayıt alındı.
+
+**Yeni**
+- **Sanal joystick** (`betikler/joystick.gd`, Kenney Onscreen Controls): sol altta; denizde gemiyi doğrudan yönlendirir (itme gücü = hız), karada korsanı yürütür. Dokunarak gitme de duruyor.
+- **Büyük harita:** dünya 6000x6000 → 10000x7500; 32 ada, 3 kasaba adası, 80 kayalık, 60 sandık, 9 korsan, 6 canavar. Her ada kendi düğümünde çizilir (ekran dışındakiler otomatik elenir).
+- **Kasabalar** (`betikler/kasaba.gd`, `veri/kasabalar.json`): Başlangıç Limanı, Mercan Kasabası, Fırtına Kalesi. Kenney Medieval RTS binaları (Meyhane, Kaptan Köşkü, Tersane, Pazar, Falcı Evi, Kale, evler), ağaçlar, yollar, meydan, dolaşan köylüler. İki katman: zemin bir kez çizilir; binalar, ağaçlar, NPC'ler ve korsan Y'ye göre sıralanır (önünden/arkasından doğru geçilir). Uzaktaki kasaba hiç işlenmez.
+- **Karaya çıkma:** kasaba iskelesine yanaşınca "Karaya Çık" tuşu; korsan joystick'le yürür, engellerde kayar; kıyıdaki halkada "Gemiye Bin". Karaya çıkınca kasabanın sisi açılır.
+- **Parçalı karakter** (`betikler/karakter.gd`): gölge → bacak → gövde/yelek → kemer → kollar → baş → saç/sakal → şapka → alet katmanları, palete göre renklendirilir (korsan + 8 NPC aynı şablondan). 4 yönlü yürüme animasyonu. Sprite Atölye sayfası gelirse 8 yönlü sayfayı kullanır.
+- **Konuşma dinamikleri** (`betikler/diyalog.gd`, `veri/diyaloglar.json`): 7 NPC (Meyhaneci Hatice, Tersaneci Rıza Usta, Kaptan Tuzsakal, Falcı Nine, Tüccar Selim, Minik Efe, Kale Komutanı Demirtaş). Dallanan seçenekler, daktilo metin, portre, duygu ikonları (Kenney Emotes), **dostluk** (0-100: küs/mesafeli/tanıdık/dost/can dostu) selamı ve fiyatları değiştirir; kaba söz küstürür, özür barıştırır. NPC'ler yanından geçerken ortam sözleri söyler, köylüler laf atar. 11 replik **Speko ile Türkçe seslendirildi** (`varliklar/ses/konusma/`).
+- **Görev:** Kaptan Tuzsakal "Kara Martı'yı batır" görevi (başında "!" işareti) → korsan batınca dönüp 100 altın ödül.
+- **İki tür mini oyun:** Candy Crush tarzı **Taş Eşleştirme** (Hatice ile meyhanede, dostane: enkaz/bomba yok, kazanınca 40 altın) ve tetris **Kereste İstifi** (Rıza Usta: 4 sıra tamamla → gemi bedava onarılır + 4 hareket jetonu).
+- **Korsan karşılaşması konuşmayla:** korsan ya da canavar yaklaşınca tehdit konuşması açılır (seslendirilmiş): "Kılıçlar çekilsin (eşleştirme baskını)", "Toplara (savaş tahtası)" ya da "Kaç". Baskın denizde doğrudan açılır; zaferde ganimet (%25 bakım payı onarıma).
+- **Kayıt:** altın, dostluklar, görevler ve gemi durumu `user://kayit.json`'a yazılır (20 sn'de bir, konuşma ve savaş sonunda), açılışta yüklenir.
+
+**Kolaylaştırma (şimdilik zorlaştırma yok):** Yelken/tetris daha yavaş düşer (0.85 sn), Baskın 30 hamle, düşman her 4 hamlede bir, düşman canı ve zırhı azaldı.
+
+**Sprite Atölye:** `varliklar/siparis.json`'a 14 yeni sipariş eklendi (korsan + 7 NPC "komando" hattıyla 8 yön × animasyon, 6 bina). Bu oturumdan atölye reposunda iş akışı tetiklenemedi (oturumun GitHub izni sadece bu repoda); sipariş çalıştırılınca gelen dosyaları oyun otomatik kullanır (`varliklar/uretilen/karakterler/<id>_sprite_sheet.png/.json`, `varliklar/uretilen/kasaba/<ad>.png`).
+
+**Test:** `--deneme` karaya çıkma, yürüme, konuşma etkileri (altın/dostluk), taş eşleştirme, kereste istifi, kaptan görevi → karşılaşma → baskın → ödül akışını oynatır. `--onizleme` 5 yeni görüntü: `16_kasaba`, `17_diyalog`, `18_tas_esleme`, `19_kereste_istifi`, `20_karsilasma`.

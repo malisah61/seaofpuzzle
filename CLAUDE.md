@@ -23,6 +23,9 @@
 - `betikler/savas.gd` 16x16 turlu savaş tahtası (oyuncu canı = `gemi.govde`, jetonlar `gemi.hareket` / `gemi.mermi`), `korsanlar.gd` denizdeki NPC korsanlar (`saldiri` sinyali → `oyun.savas_baslat`), `canavarlar.gd` deniz canavarları (aynı sinyal, `canavar: true`; `canavar_ciz` statik çizim)
 - `betikler/puzzle/duello.gd` Kılıç Düellosu (düşen bloklar) ve `betikler/puzzle/baskin.gd` Bordalama Baskını (8x8 eşleştirme, hasar köprüsü: gövde hasarı = enkaz). Savaşta kanca → seçim → `oyun.duello_baslat(ad, guc, "blok"|"baskin")`, sonuç `katki("duello", ±1)`, `rapor()` görev raporuna derece verir.
 - Zaferde %25 bakım payı (`savas.BAKIM_PAYI`) gövde onarımına gider.
+- Kara katmanı: `kasaba.gd` (veri: `veri/kasabalar.json`; Y-sıralı çizim, yürünebilirlik), `karakter.gd` (parçalı, paletle renklenen karakter; `varliklar/uretilen/karakterler/<id>_sprite_sheet.png/.json` varsa Sprite Atölye sayfası), `joystick.gd`, `diyalog.gd` (veri: `veri/diyaloglar.json`; etki/koşul dili dosyanın başında). Durum (`oyun.durum`: dostluk, görev) `user://kayit.json`'a yazılır; test modlarında kayıt kapalı.
+- NPC replikleri Speko (Cartesia Türkçe sesleri) ile üretilir → `varliklar/ses/konusma/<ad>.ogg`, JSON'da `"ses": "<ad>"`.
+- Kolay mod (kullanıcı isteği, 29 Kasım): mini oyunlar şimdilik zorlaştırılmaz.
 
 ## Test (göndermeden önce mutlaka)
 ```
@@ -30,7 +33,7 @@ godot --headless --path . --editor --quit          # içe aktar, parse hatası v
 godot --headless --path . -- --deneme              # "TEST TAMAM" yazmalı
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --onizleme=onizleme
 ```
-Son komut `onizleme/` klasörüne 15 ekran görüntüsü yazar; görüntülere bakıp kontrol et ve depoya ekle.
+Son komut `onizleme/` klasörüne 20 ekran görüntüsü yazar; görüntülere bakıp kontrol et ve depoya ekle.
 
 ## Derleme
 `main`'e her push'ta `.github/workflows/android.yml` APK derler ve `son-surum` sürümüne yükler.

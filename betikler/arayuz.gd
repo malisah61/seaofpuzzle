@@ -2,6 +2,9 @@ extends CanvasLayer
 ## Ekran arayüzü: gemi göstergeleri, altın, istasyon tuşları, mini harita ve bildirimler.
 
 signal istasyon_secildi(ad: String)
+signal eylem_basildi
+
+const JoystickBetik := preload("res://betikler/joystick.gd")
 
 var oyun: Node2D
 var gostergeler: Control
@@ -10,6 +13,9 @@ var tuslar: VBoxContainer
 var bildirim: Label
 var _bildirim_sure := 0.0
 var _tus_listesi := {}
+var joystick: Control
+var eylem: Button               # bağlama göre: Karaya Çık / Gemiye Dön / Konuş
+var _kara := false
 
 
 class Gostergeler extends Control:
@@ -65,7 +71,10 @@ class MiniHarita extends Control:
 		for a in dz.adalar:
 			if dz.acik_mi(a.merkez):
 				var ar: Rect2 = a.rect
-				draw_rect(Rect2(ar.position * olcek, ar.size * olcek), Color(0.95, 0.6, 0.35) if a.liman else Color(0.85, 0.78, 0.5))
+				var renk := Color(0.95, 0.6, 0.35) if a.liman else Color(0.85, 0.78, 0.5)
+				if a.kasaba != null:
+					renk = Color(0.45, 0.85, 0.4)
+				draw_rect(Rect2(ar.position * olcek, ar.size * olcek), renk)
 		var hs: Vector2 = 200.0 * olcek
 		for y in dz.sis_h:
 			for x in dz.sis_w:
@@ -77,6 +86,8 @@ class MiniHarita extends Control:
 					draw_circle(k.p * olcek, 4.0, Color(0.95, 0.25, 0.2))
 		var g: Node2D = oyun.gemi
 		draw_circle(g.position * olcek, 4.5, Color(0.3, 1, 0.4))
+		if oyun.karada:
+			draw_circle(oyun.korsan_kara.p * olcek, 3.0, Color(1, 1, 0.4))
 		if g.hareketli:
 			draw_line(g.position * olcek, g.hedef * olcek, Color(1, 1, 1, 0.5), 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.85, 0.65, 0.35), false, 2.0)
@@ -123,6 +134,25 @@ func kur(o: Node2D) -> void:
 	mini_harita.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mini_harita)
 
+	joystick = JoystickBetik.new()
+	add_child(joystick)
+
+	eylem = Button.new()
+	eylem.custom_minimum_size = Vector2(190, 76)
+	eylem.size = Vector2(190, 76)
+	eylem.add_theme_font_size_override("font_size", 24)
+	for durum in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.2, 0.45, 0.25, 0.95) if durum != "pressed" else Color(0.3, 0.6, 0.3)
+		sb.border_color = Color(1, 0.88, 0.45)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(38)
+		eylem.add_theme_stylebox_override(durum, sb)
+	eylem.add_theme_color_override("font_color", Color(1, 0.97, 0.85))
+	eylem.visible = false
+	eylem.pressed.connect(func(): eylem_basildi.emit())
+	add_child(eylem)
+
 	bildirim = Label.new()
 	bildirim.add_theme_font_size_override("font_size", 30)
 	bildirim.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
@@ -136,9 +166,26 @@ func kur(o: Node2D) -> void:
 ## Savaş sırasında deniz göstergeleri gizlenir (savaş tahtası kendi arayüzünü çizer).
 func savas_modu(acik: bool) -> void:
 	gostergeler.visible = not acik
-	tuslar.visible = not acik
+	tuslar.visible = not acik and not _kara
 	mini_harita.visible = not acik
 	bildirim.visible = not acik
+	joystick.visible = not acik
+	if acik:
+		eylem.visible = false
+
+
+## Karadayken gemi istasyonları gizlenir (korsan yürür).
+func kara_modu(acik: bool) -> void:
+	_kara = acik
+	tuslar.visible = not acik
+
+
+## Eylem tuşu: boş metin tuşu gizler.
+func eylem_ayarla(metin: String) -> void:
+	eylem.visible = metin != "" and gostergeler.visible
+	if eylem.text != metin:
+		eylem.text = metin
+		eylem.size = Vector2.ZERO   # yazıya göre yeniden boyutlan
 
 
 func istasyon_vurgula(ad: String) -> void:
@@ -154,7 +201,8 @@ func bildir(metin: String) -> void:
 
 func _process(delta: float) -> void:
 	var ekran := get_viewport().get_visible_rect().size
-	mini_harita.position = Vector2(16, ekran.y - mini_harita.size.y - 16)
+	mini_harita.position = Vector2(ekran.x - mini_harita.size.x - 16, 16)
+	eylem.position = Vector2(ekran.x - eylem.size.x - 30, ekran.y - eylem.size.y - 40)
 	var sag_bosluk: float = oyun.panel_genisligi() if oyun != null else 0.0
 	bildirim.size = Vector2(ekran.x - sag_bosluk, 40)
 	bildirim.position = Vector2(0, 24)
@@ -170,6 +218,10 @@ func ekran_dolu(p: Vector2) -> bool:
 	if Rect2(tuslar.position, tuslar.size).has_point(p):
 		return true
 	if Rect2(mini_harita.position, mini_harita.size).has_point(p):
+		return true
+	if eylem.visible and Rect2(eylem.position, eylem.size).has_point(p):
+		return true
+	if joystick.visible and p.distance_to(joystick.merkez) < 170.0:
 		return true
 	if Rect2(gostergeler.position, gostergeler.size).has_point(p):
 		return true

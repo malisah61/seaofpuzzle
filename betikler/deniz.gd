@@ -11,7 +11,8 @@ const ADA_ADLARI := [
 ]
 
 var boyut := Vector2(6000, 6000)
-var adalar: Array = []        # {merkez, r, kum, cim, sig, palmiyeler, ad, liman}
+var adalar: Array = []        # {merkez, r, kum, cim, sig, palmiyeler, ad, liman, kasaba (veri ya da null)}
+var kasaba_verileri: Array = []   # veri/kasabalar.json
 var kayaliklar: Array = []    # {merkez, r}
 var hazineler: Array = []     # Vector2
 var sis_w := 0
@@ -23,9 +24,21 @@ var _rng := RandomNumberGenerator.new()
 func olustur(b: Vector2) -> void:
 	boyut = b
 	_rng.seed = 20261116
-	adalar.append(_ada(Vector2(800, 3000), 260.0, "Başlangıç Limanı", true))
+	# Kasaba adaları (karaya çıkılabilen, evli ve NPC'li büyük adalar). İlki başlangıç limanıdır.
+	var f := FileAccess.open("res://veri/kasabalar.json", FileAccess.READ)
+	if f != null:
+		var j = JSON.parse_string(f.get_as_text())
+		if j is Dictionary:
+			kasaba_verileri = j.get("kasabalar", [])
+	for kv in kasaba_verileri:
+		var a := _ada(Vector2(kv.merkez[0], kv.merkez[1]), 0.0, str(kv.ad), true, int(kv.boyut[0]), int(kv.boyut[1]))
+		a["kasaba"] = kv
+		adalar.append(a)
+	if adalar.is_empty():
+		adalar.append(_ada(Vector2(800, 3000), 260.0, "Başlangıç Limanı", true))
+	var ada_hedef := 32 if boyut.x > 7000 else 17
 	var deneme := 0
-	while adalar.size() < 17 and deneme < 2000:
+	while adalar.size() < ada_hedef and deneme < 3000:
 		deneme += 1
 		var r := _rng.randf_range(130.0, 330.0)
 		var m := Vector2(_rng.randf_range(r + 200, boyut.x - r - 200), _rng.randf_range(r + 200, boyut.y - r - 200))
@@ -33,14 +46,16 @@ func olustur(b: Vector2) -> void:
 			var ad: String = ADA_ADLARI[(adalar.size() - 1) % ADA_ADLARI.size()]
 			adalar.append(_ada(m, r, ad, adalar.size() % 4 == 0))
 	deneme = 0
-	while kayaliklar.size() < 45 and deneme < 3000:
+	var kaya_hedef := 80 if boyut.x > 7000 else 45
+	while kayaliklar.size() < kaya_hedef and deneme < 4000:
 		deneme += 1
 		var kr := _rng.randf_range(16.0, 34.0)
 		var km := Vector2(_rng.randf_range(150, boyut.x - 150), _rng.randf_range(150, boyut.y - 150))
 		if _bos_mu(km, kr + 160.0) and km.distance_to(baslangic_noktasi()) > 500.0:
 			kayaliklar.append({"merkez": km, "r": 22.0, "karo": [49, 50, 51][_rng.randi() % 3], "aci": _rng.randf() * TAU})
 	deneme = 0
-	while hazineler.size() < 32 and deneme < 3000:
+	var hazine_hedef := 60 if boyut.x > 7000 else 32
+	while hazineler.size() < hazine_hedef and deneme < 4000:
 		deneme += 1
 		var hm := Vector2(_rng.randf_range(150, boyut.x - 150), _rng.randf_range(150, boyut.y - 150))
 		if _bos_mu(hm, 120.0):
@@ -49,7 +64,21 @@ func olustur(b: Vector2) -> void:
 	sis_h = int(ceil(boyut.y / HUCRE))
 	acik.resize(sis_w * sis_h)
 	acik.fill(0)
+	# Her ada kendi düğümünde çizilir: Godot ekran dışındaki adaları otomatik eler (telefon performansı)
+	for a in adalar:
+		var c := AdaCizici.new()
+		c.d = self
+		c.a = a
+		add_child(c)
 	queue_redraw()
+
+
+class AdaCizici extends Node2D:
+	var d: Node2D
+	var a: Dictionary
+
+	func _draw() -> void:
+		d.ada_ciz(self, a)
 
 
 func _bos_mu(m: Vector2, mesafe: float) -> bool:
@@ -86,9 +115,12 @@ func _secim(kume: Dictionary, x: int, y: int, w: int, h: int) -> int:
 	return v
 
 
-func _ada(m: Vector2, r: float, ad: String, liman: bool) -> Dictionary:
+func _ada(m: Vector2, r: float, ad: String, liman: bool, w_zorla := 0, h_zorla := 0) -> Dictionary:
 	var w := clampi(int(round(r / 55.0)), 3, 8)
 	var h := clampi(int(round(r / 55.0 * _rng.randf_range(0.7, 1.1))), 3, 7)
+	if w_zorla > 0:
+		w = w_zorla
+		h = h_zorla
 	var kose := (m - Vector2(w, h) * K / 2.0).snapped(Vector2(K, K))
 	var rect := Rect2(kose, Vector2(w, h) * K)
 	var kume := CIMLI if (w >= 4 and h >= 4) else KUMLU
@@ -101,7 +133,7 @@ func _ada(m: Vector2, r: float, ad: String, liman: bool) -> Dictionary:
 		for x in w + 2:
 			sig.append([kose + Vector2(x - 1, y - 1) * K, _secim(SIG, x, y, w + 2, h + 2)])
 	var suslar: Array = []
-	for y in range(1, h - 1):
+	for y in range(1, h - 1 if w_zorla == 0 else 1):
 		for x in range(1, w - 1):
 			var zar := _rng.randf()
 			var p := kose + (Vector2(x, y) + Vector2(_rng.randf_range(0.3, 0.7), _rng.randf_range(0.3, 0.7))) * K
@@ -111,12 +143,12 @@ func _ada(m: Vector2, r: float, ad: String, liman: bool) -> Dictionary:
 				suslar.append([p, [65, 66, 67][_rng.randi() % 3], 0.8, _rng.randf() * TAU])
 			elif zar < 0.6 and kume == CIMLI:
 				suslar.append([p, [87, 88][_rng.randi() % 2], 1.0, _rng.randf() * TAU])
-	if liman:
+	if liman and w_zorla == 0:
 		suslar.append([kose + Vector2(1.5, 1.5) * K, 14, 1.0, 0.0])
 	return {
 		"merkez": rect.get_center(), "r": rect.size.length() / 2.0, "rect": rect, "ad": ad, "liman": liman,
 		"karolar": karolar, "sig": sig, "suslar": suslar,
-		"iskele": rect.position + Vector2(w * K, floor(h / 2.0) * K),
+		"iskele": rect.position + Vector2(w * K, floor(h / 2.0) * K), "kasaba": null,
 	}
 
 
@@ -140,6 +172,13 @@ func kesfet(p: Vector2) -> bool:
 					acik[i] = 1
 					degisti = true
 	return degisti
+
+
+## Bir dikdörtgenin altındaki bütün sis hücrelerini açar (kasabaya çıkınca).
+func alan_ac(r: Rect2) -> void:
+	for y in range(maxi(0, int(r.position.y / HUCRE)), mini(sis_h, int(r.end.y / HUCRE) + 1)):
+		for x in range(maxi(0, int(r.position.x / HUCRE)), mini(sis_w, int(r.end.x / HUCRE) + 1)):
+			acik[y * sis_w + x] = 1
 
 
 func acik_mi(p: Vector2) -> bool:
@@ -198,28 +237,29 @@ func _karo_ciz(no: int, p: Vector2) -> void:
 	draw_texture_rect(V.karo(no), Rect2(p, Vector2(K, K)), false)
 
 
-func _draw() -> void:
+func ada_ciz(ci: CanvasItem, a: Dictionary) -> void:
 	var font := ThemeDB.fallback_font
-	for a in adalar:
-		for k in a.sig:
-			_karo_ciz(k[1], k[0])
-	for a in adalar:
-		if a.liman:
-			for i in 3:
-				_karo_ciz(76, a.iskele + Vector2(i * K, 0))
-		for k in a.karolar:
-			_karo_ciz(k[1], k[0])
-		for su in a.suslar:
-			var t: Texture2D = V.karo(su[1])
-			draw_set_transform(su[0], su[3], Vector2(su[2], su[2]))
-			draw_texture(t, -t.get_size() / 2.0)
-		draw_set_transform(Vector2.ZERO)
-		var yazi: String = a.ad
-		var gen := font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		var r: Rect2 = a.rect
-		var yp := Vector2(r.get_center().x - gen / 2.0, r.end.y + K + 34.0)
-		draw_string_outline(font, yp, yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 7, Color(0.08, 0.2, 0.3, 0.85))
-		draw_string(font, yp, yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.97, 0.88))
+	for k in a.sig:
+		ci.draw_texture_rect(V.karo(k[1]), Rect2(k[0], Vector2(K, K)), false)
+	if a.liman:
+		for i in 3:
+			ci.draw_texture_rect(V.karo(76), Rect2(a.iskele + Vector2(i * K, 0), Vector2(K, K)), false)
+	for k in a.karolar:
+		ci.draw_texture_rect(V.karo(k[1]), Rect2(k[0], Vector2(K, K)), false)
+	for su in a.suslar:
+		var t: Texture2D = V.karo(su[1])
+		ci.draw_set_transform(su[0], su[3], Vector2(su[2], su[2]))
+		ci.draw_texture(t, -t.get_size() / 2.0)
+	ci.draw_set_transform(Vector2.ZERO)
+	var yazi: String = a.ad + (" (kasaba)" if a.kasaba != null else "")
+	var gen := font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var r: Rect2 = a.rect
+	var yp := Vector2(r.get_center().x - gen / 2.0, r.end.y + K + 34.0)
+	ci.draw_string_outline(font, yp, yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 7, Color(0.08, 0.2, 0.3, 0.85))
+	ci.draw_string(font, yp, yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.97, 0.88))
+
+
+func _draw() -> void:
 	for k in kayaliklar:
 		var t: Texture2D = V.karo(k.karo)
 		draw_circle(k.merkez, 34.0, Color(1, 1, 1, 0.18))

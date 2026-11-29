@@ -28,7 +28,9 @@ var izgara := PackedInt32Array()
 var tip := 0
 var hucreler: Array = []      # aktif parçanın hücreleri (tahta koordinatı)
 var sonraki := 0
-var dusme_sure := 0.65
+var dusme_sure := 0.85            # kolay mod: daha yavaş düşüş
+var gorev_hedef := 0              # tersane görevi: bu kadar sıra tamamlanınca katki("tetris_gorev", 1)
+var _gorev_bas := 0
 var _sayac := 0.0
 var satirlar := 0
 var _flas: Array = []
@@ -144,8 +146,24 @@ func _kilitle() -> void:
 		katki.emit("hareket", 8.0 if dolu.size() >= 4 else float(dolu.size() * 2))
 		if dolu.size() >= 4:
 			bildir("FIRTINA! Rüzgar +" + str(int(odul)) + " · 8 jeton")
-		dusme_sure = maxf(0.22, 0.65 - satirlar * 0.012)
+		dusme_sure = maxf(0.35, 0.85 - satirlar * 0.01)
+		if gorev_hedef > 0 and satirlar - _gorev_bas >= gorev_hedef:
+			gorev_hedef = 0
+			patlama_yazisi(Vector2(GENISLIK / 2.0, 300), "BRAVO!", Color(0.5, 1.0, 0.5))
+			ses_cal("basari")
+			katki.emit("tetris_gorev", 1.0)
 	_yeni_parca()
+
+
+## Tersane görevi: n sıra tamamla (0 = görev yok).
+func gorev_baslat(n: int) -> void:
+	gorev_hedef = n
+	_gorev_bas = satirlar
+	if n > 0:
+		baslik = "Kereste İstifi"
+		bildir(str(n) + " sıra tamamla!")
+	else:
+		baslik = "Yelken"
 
 
 func _process(delta: float) -> void:
@@ -257,6 +275,8 @@ func ciz() -> void:
 	for c in SEKILLER[sonraki]:
 		tas_ciz(Rect2(Vector2(sx + 14, 372) + Vector2(c) * 26.0, Vector2(26, 26)), KENNEY[sonraki])
 	metin(Vector2(sx, 470), "Sıra: " + str(satirlar), 22)
+	if gorev_hedef > 0:
+		metin(Vector2(sx, 446), "Hedef: %d/%d" % [satirlar - _gorev_bas, gorev_hedef], 20, Color(0.5, 1.0, 0.5))
 	metin(Vector2(sx, 500), "Puan: " + str(puan), 22)
 	if gemi != null:
 		metin(Vector2(sx, 548), "Rüzgar", 20, SOLUK)

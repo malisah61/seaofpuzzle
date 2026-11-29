@@ -15,6 +15,15 @@ Her `main` güncellemesinde GitHub Actions APK'yı derler. **Releases → "Sea o
 - **Top:** parmağını sürükle, Barut > Gülle > Fitil sırasıyla zincir kur → gülle doldurulur (Demir / Zincir / Ateşli).
 - Boş istasyonları yapay zekâ tayfa yavaşça çalıştırır; sen oynarsan çok daha etkili olur.
 
+## Kolay oynanış: joystick, kasabalar ve konuşmalar
+- **Joystick (sol alt):** denizde gemiyi, karada korsanını yürütür.
+- **Kasabalar:** Başlangıç Limanı, Mercan Kasabası ve Fırtına Kalesi. İskeleye yanaş → **Karaya Çık**. Evler, meyhane, tersane, pazar, kale; dolaşan köylüler.
+- **Konuş:** NPC'ye yaklaş → **Konuş**. Seçimlerin dostluğu değiştirir (küs → can dostu); dostlar indirim yapar, küsler terslenir. Önemli replikler Türkçe seslendirildi.
+- **İki mini oyun:** Meyhaneci Hatice ile **Taş Eşleştirme** (Candy Crush tarzı), Rıza Usta için **Kereste İstifi** (tetris) → gemin bedava onarılır.
+- **Görev:** Kaptan Tuzsakal'ın "Kara Martı'yı batır" görevi.
+- **Korsan yaklaşınca** konuşma açılır: kılıçla (eşleştirme), toplarla (savaş tahtası) ya da kaç!
+- Oyun kendini kaydeder.
+
 ## Deniz savaşı (2. aşama)
 - Denizde **korsanlar** dolaşır; seni görünce "!" ile kovalar, yaklaşınca savaş başlar.
 - 16x16 tahtada her tur **20 saniye**: 4 adım planla. Sol/İleri/Sağ = Yelken'den gelen hareket jetonu; adım kutusunun kenarına dokun = o bordadan ateş (Top'tan gelen gülle).
@@ -45,6 +54,13 @@ Tüm görseller, font ve sesler Kenney'nin ücretsiz CC0 paketlerinden (bkz. `va
 | Kanca seçimi | Bordalama Baskını | Görev raporu |
 |---|---|---|
 | ![](onizleme/13_kanca_secim.png) | ![](onizleme/14_baskin.png) | ![](onizleme/15_gorev_raporu.png) |
+
+| Kasaba | Konuşma | Taş Eşleştirme | Kereste İstifi | Korsan karşılaşması |
+|---|---|---|---|---|
+| ![](onizleme/16_kasaba.png) | ![](onizleme/17_diyalog.png) | ![](onizleme/18_tas_esleme.png) | ![](onizleme/19_kereste_istifi.png) | ![](onizleme/20_karsilasma.png) |
+
+## Sprite Atölye ile özel görseller
+`varliklar/siparis.json` hazır (canavarlar, korsan, 7 NPC, 6 bina). GitHub'da **malisah61/sprite-atolye → Actions → Sipariş → Run workflow**, hedef: `malisah61/seaofpuzzle`, dosya: `varliklar/siparis.json`. Gelen PR birleşince oyun korsan, NPC ve bina görsellerini otomatik kullanır.
 
 ## Yol haritası
 1. **Prototip** — tek oyunculu deniz + Yelken/Tamir/Pompa ✅ (ilk sürüm)

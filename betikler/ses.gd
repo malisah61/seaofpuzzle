@@ -29,3 +29,21 @@ func cal(ad: String, ses_db := 0.0, perde_oynama := 0.08) -> void:
 	c.volume_db = ses_db
 	c.pitch_scale = 1.0 + randf_range(-perde_oynama, perde_oynama)
 	c.play()
+
+
+## NPC konuşma sesi (Speko ile Türkçe seslendirilmiş replikler). Önceki konuşmayı keser.
+var _konusma: AudioStreamPlayer
+
+
+func konus(ad: String) -> void:
+	if not acik:
+		return
+	var yol := "res://varliklar/ses/konusma/%s.ogg" % ad
+	if not ResourceLoader.exists(yol):
+		return
+	if _konusma == null:
+		_konusma = AudioStreamPlayer.new()
+		add_child(_konusma)
+	_konusma.stream = load(yol)
+	_konusma.volume_db = 2.0
+	_konusma.play()

@@ -1,0 +1,193 @@
+extends RefCounted
+## PARÇALI (COMPOSITE) KARAKTER — korsan ve NPC'ler tek bir çizim şablonundan, palete göre renklendirilir.
+## Katman sırası: gölge → bacak/pantolon → gövde/gömlek → kemer → kollar → baş/ten → saç/sakal → şapka → eldeki alet.
+## Böylece yüzlerce farklı kıyafet, saç ve şapka ek dosya olmadan çalışma anında üretilir.
+## Sprite Atölye'den (malisah61/sprite-atolye) 8 yönlü sprite sayfası geldiyse (varliklar/uretilen/karakterler/<id>_sprite_sheet.png
+## + .json) o kullanılır; yoksa bu kod çizimi devreye girer.
+
+const PALETLER := {
+	"korsan": {"ten": Color(0.96, 0.78, 0.6), "sac": Color(0.25, 0.15, 0.08), "gomlek": Color(0.95, 0.95, 0.9), "yelek": Color(0.6, 0.15, 0.12),
+		"pantolon": Color(0.2, 0.25, 0.45), "sapka": Color(0.12, 0.1, 0.1), "sapka_tur": "uckose", "sakal": true, "alet": "kilic"},
+	"hatice": {"ten": Color(0.92, 0.72, 0.55), "sac": Color(0.45, 0.2, 0.08), "gomlek": Color(0.95, 0.88, 0.7), "yelek": Color(0.2, 0.5, 0.3),
+		"pantolon": Color(0.55, 0.25, 0.2), "sapka": Color(0.9, 0.3, 0.3), "sapka_tur": "bandana", "sakal": false, "alet": "kupa", "etek": true},
+	"riza": {"ten": Color(0.85, 0.62, 0.45), "sac": Color(0.75, 0.75, 0.75), "gomlek": Color(0.55, 0.45, 0.3), "yelek": Color(0.4, 0.28, 0.15),
+		"pantolon": Color(0.3, 0.25, 0.2), "sapka": Color(0.75, 0.75, 0.75), "sapka_tur": "yok", "sakal": true, "alet": "cekic"},
+	"kaptan": {"ten": Color(0.9, 0.7, 0.55), "sac": Color(0.9, 0.9, 0.88), "gomlek": Color(0.95, 0.95, 0.95), "yelek": Color(0.15, 0.2, 0.45),
+		"pantolon": Color(0.15, 0.15, 0.2), "sapka": Color(0.15, 0.2, 0.45), "sapka_tur": "kaptan", "sakal": true, "alet": "durbun"},
+	"falci": {"ten": Color(0.8, 0.6, 0.45), "sac": Color(0.15, 0.1, 0.1), "gomlek": Color(0.5, 0.25, 0.6), "yelek": Color(0.85, 0.7, 0.2),
+		"pantolon": Color(0.45, 0.2, 0.5), "sapka": Color(0.85, 0.7, 0.2), "sapka_tur": "bandana", "sakal": false, "alet": "kure", "etek": true},
+	"selim": {"ten": Color(0.88, 0.68, 0.5), "sac": Color(0.1, 0.08, 0.05), "gomlek": Color(0.95, 0.8, 0.3), "yelek": Color(0.6, 0.35, 0.15),
+		"pantolon": Color(0.35, 0.3, 0.25), "sapka": Color(0.95, 0.95, 0.9), "sapka_tur": "fes", "sakal": true, "alet": "kese"},
+	"efe": {"ten": Color(0.95, 0.78, 0.62), "sac": Color(0.55, 0.3, 0.1), "gomlek": Color(0.4, 0.65, 0.9), "yelek": Color(0.4, 0.65, 0.9),
+		"pantolon": Color(0.6, 0.45, 0.25), "sapka": Color(0.55, 0.3, 0.1), "sapka_tur": "yok", "sakal": false, "alet": "tahta_kilic", "cocuk": true},
+	"komutan": {"ten": Color(0.85, 0.65, 0.5), "sac": Color(0.3, 0.2, 0.1), "gomlek": Color(0.7, 0.7, 0.75), "yelek": Color(0.55, 0.12, 0.12),
+		"pantolon": Color(0.25, 0.25, 0.3), "sapka": Color(0.6, 0.62, 0.68), "sapka_tur": "migfer", "sakal": true, "alet": "mizrak"},
+	"dusman": {"ten": Color(0.9, 0.7, 0.55), "sac": Color(0.1, 0.1, 0.1), "gomlek": Color(0.2, 0.2, 0.22), "yelek": Color(0.45, 0.1, 0.1),
+		"pantolon": Color(0.15, 0.15, 0.15), "sapka": Color(0.08, 0.08, 0.08), "sapka_tur": "uckose", "sakal": true, "alet": "kilic"},
+}
+
+static var _sayfalar := {}   # id -> {doku, bilgi} ya da null
+
+
+## Atölye sprite sayfası var mı? (varliklar/uretilen/karakterler/<id>_sprite_sheet.png ve .json)
+static func sayfa(id: String) -> Variant:
+	if _sayfalar.has(id):
+		return _sayfalar[id]
+	var png := "res://varliklar/uretilen/karakterler/%s_sprite_sheet.png" % id
+	var js := "res://varliklar/uretilen/karakterler/%s_sprite_sheet.json" % id
+	var sonuc = null
+	if ResourceLoader.exists(png) and FileAccess.file_exists(js):
+		var bilgi = JSON.parse_string(FileAccess.get_file_as_string(js))
+		if bilgi is Dictionary and bilgi.has("anims"):
+			sonuc = {"doku": load(png), "bilgi": bilgi}
+	_sayfalar[id] = sonuc
+	return sonuc
+
+
+## Karakteri çizer. yon: bakış yönü (birim vektör), adim: yürüme fazı (radyan), yuruyor: animasyon açık mı.
+## olcek 1 ≈ 48 px boy. ci: çizimi yapan CanvasItem (_draw içinden çağrılır).
+static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: float, yuruyor: bool, olcek := 1.0, zaman := 0.0) -> void:
+	var s = sayfa(id)
+	if s != null:
+		_sayfa_ciz(ci, s, p, yon, yuruyor, olcek, zaman)
+		return
+	var pal: Dictionary = PALETLER.get(id, PALETLER["korsan"])
+	var k := olcek * (0.8 if pal.get("cocuk", false) else 1.0)
+	var on := yon.y >= -0.3            # yüz kameraya dönük mü (aşağı/yana)
+	var yan := signf(yon.x) if absf(yon.x) > 0.45 else 0.0
+	var salla := sin(adim) if yuruyor else 0.0
+	var zipla := absf(sin(adim)) * 2.0 * k if yuruyor else sin(zaman * 2.0) * 0.6 * k
+	var o := p + Vector2(0, -zipla)
+	# Gölge
+	ci.draw_set_transform(p + Vector2(0, 1), 0, Vector2(1.0, 0.4))
+	ci.draw_circle(Vector2.ZERO, 13.0 * k, Color(0, 0, 0, 0.28))
+	ci.draw_set_transform(Vector2.ZERO)
+	# Bacaklar (yürürken sırayla öne/arkaya)
+	var pant: Color = pal.pantolon
+	for b in [-1.0, 1.0]:
+		var oyna: float = salla * b * 4.0 * k
+		var bx: float = b * 4.5 * k
+		if yan != 0.0:
+			bx = b * 2.0 * k + oyna * 0.8 * yan
+		var ust := o + Vector2(bx, -14.0 * k)
+		var alt := o + Vector2(bx, -2.0 * k + (oyna if yan == 0.0 else 0.0) * 0.4)
+		ci.draw_line(ust, alt, pant, 6.0 * k)
+		ci.draw_circle(alt + Vector2(0, 1.0 * k), 3.4 * k, Color(0.18, 0.12, 0.08))
+	# Gövde: etek ya da gömlek + yelek
+	var govde := Rect2(o + Vector2(-9, -30) * k, Vector2(18, 18) * k)
+	if pal.get("etek", false):
+		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(-8, -24) * k, o + Vector2(8, -24) * k, o + Vector2(12, -9) * k, o + Vector2(-12, -9) * k]), pal.pantolon)
+	_yuvarlak_dikdortgen(ci, govde, 5.0 * k, pal.gomlek)
+	if on:
+		ci.draw_rect(Rect2(govde.position + Vector2(0, 2 * k), Vector2(5 * k, govde.size.y - 3 * k)), pal.yelek)
+		ci.draw_rect(Rect2(govde.position + Vector2(govde.size.x - 5 * k, 2 * k), Vector2(5 * k, govde.size.y - 3 * k)), pal.yelek)
+	else:
+		ci.draw_rect(Rect2(govde.position + Vector2(1, 2) * k, govde.size - Vector2(2, 3) * k), pal.yelek)
+	ci.draw_rect(Rect2(o + Vector2(-9, -15) * k, Vector2(18, 3) * k), Color(0.25, 0.15, 0.08))
+	ci.draw_rect(Rect2(o + Vector2(-2, -15.5) * k, Vector2(4, 4) * k), Color(0.95, 0.8, 0.3))
+	# Kollar
+	for b in [-1.0, 1.0]:
+		var omuz := o + Vector2(b * 9.0, -27.0) * k
+		var el := omuz + Vector2(b * 2.5, 11.0 - salla * b * 2.0) * k
+		ci.draw_line(omuz, el, pal.gomlek.darkened(0.08), 5.0 * k)
+		ci.draw_circle(el, 2.8 * k, pal.ten)
+		if b > 0.0:
+			_alet_ciz(ci, str(pal.get("alet", "")), el, k, yan)
+	# Baş
+	var bas := o + Vector2(0, -38.0 * k)
+	ci.draw_circle(bas, 10.0 * k, pal.ten)
+	# Saç ve yüz
+	if on:
+		ci.draw_arc(bas, 9.5 * k, PI * 1.05, PI * 1.95, 10, pal.sac, 4.0 * k)
+		var gx := yan * 3.0 * k
+		for b in [-1.0, 1.0]:
+			if yan != 0.0 and b == -yan:
+				continue
+			ci.draw_circle(bas + Vector2(gx + b * 3.6 * k, 0.5 * k), 1.6 * k, Color(0.1, 0.07, 0.05))
+		if pal.get("sakal", false):
+			ci.draw_arc(bas + Vector2(gx, 2.0 * k), 7.0 * k, 0.15 * PI, 0.85 * PI, 10, pal.sac, 4.0 * k)
+		else:
+			ci.draw_arc(bas + Vector2(gx, 3.0 * k), 3.0 * k, 0.2 * PI, 0.8 * PI, 6, Color(0.6, 0.25, 0.2), 1.4 * k)
+		if pal.get("sakal", false) and id == "korsan":
+			# Göz bandı
+			ci.draw_line(bas + Vector2(-9, -5) * k, bas + Vector2(9, 3) * k, Color(0.1, 0.08, 0.06), 1.5 * k)
+			ci.draw_circle(bas + Vector2(gx + 3.6 * k, 0.5 * k), 2.6 * k, Color(0.1, 0.08, 0.06))
+	else:
+		ci.draw_circle(bas + Vector2(0, -1 * k), 9.0 * k, pal.sac)
+	# Şapka
+	var sp: Color = pal.sapka
+	match str(pal.get("sapka_tur", "yok")):
+		"uckose":
+			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-15, -4) * k, bas + Vector2(0, -13) * k, bas + Vector2(15, -4) * k, bas + Vector2(0, -9) * k]), sp)
+			ci.draw_circle(bas + Vector2(0, -10) * k, 7.5 * k, sp)
+			ci.draw_line(bas + Vector2(-14, -4) * k, bas + Vector2(14, -4) * k, Color(0.9, 0.75, 0.3), 1.5 * k)
+			if on:
+				ci.draw_circle(bas + Vector2(0, -11) * k, 2.2 * k, Color(0.95, 0.95, 0.9))
+		"bandana":
+			ci.draw_arc(bas + Vector2(0, -1) * k, 9.5 * k, PI * 1.0, PI * 2.0, 12, sp, 6.0 * k)
+			ci.draw_circle(bas + Vector2(-9, -3) * k, 2.5 * k, sp)
+		"kaptan":
+			ci.draw_rect(Rect2(bas + Vector2(-11, -12) * k, Vector2(22, 7) * k), sp)
+			ci.draw_rect(Rect2(bas + Vector2(-12, -6) * k, Vector2(24, 2.5) * k), Color(0.1, 0.1, 0.1))
+			ci.draw_circle(bas + Vector2(0, -9) * k, 2.2 * k, Color(0.95, 0.8, 0.3))
+		"fes":
+			ci.draw_colored_polygon(PackedVector2Array([bas + Vector2(-7, -6) * k, bas + Vector2(7, -6) * k, bas + Vector2(5, -16) * k, bas + Vector2(-5, -16) * k]), Color(0.75, 0.12, 0.12))
+			ci.draw_line(bas + Vector2(0, -16) * k, bas + Vector2(4, -10) * k, Color(0.1, 0.1, 0.1), 1.5 * k)
+		"migfer":
+			ci.draw_arc(bas + Vector2(0, -1) * k, 10.0 * k, PI, TAU, 12, sp, 7.0 * k)
+			ci.draw_line(bas + Vector2(0, -15) * k, bas + Vector2(0, -6) * k, Color(0.8, 0.2, 0.2), 3.0 * k)
+
+
+static func _yuvarlak_dikdortgen(ci: CanvasItem, r: Rect2, yaricap: float, renk: Color) -> void:
+	ci.draw_rect(Rect2(r.position + Vector2(yaricap, 0), r.size - Vector2(yaricap * 2.0, 0)), renk)
+	ci.draw_rect(Rect2(r.position + Vector2(0, yaricap), r.size - Vector2(0, yaricap * 2.0)), renk)
+	for c in [r.position + Vector2(yaricap, yaricap), Vector2(r.end.x - yaricap, r.position.y + yaricap),
+			Vector2(r.position.x + yaricap, r.end.y - yaricap), r.end - Vector2(yaricap, yaricap)]:
+		ci.draw_circle(c, yaricap, renk)
+
+
+static func _alet_ciz(ci: CanvasItem, alet: String, el: Vector2, k: float, yan: float) -> void:
+	var d := 1.0 if yan >= 0.0 else -1.0
+	match alet:
+		"kilic", "tahta_kilic":
+			var renk := Color(0.85, 0.88, 0.92) if alet == "kilic" else Color(0.65, 0.45, 0.25)
+			ci.draw_line(el, el + Vector2(3 * d, 14) * k, renk, 2.5 * k)
+			ci.draw_line(el + Vector2(-3, 1) * k, el + Vector2(4, 1) * k, Color(0.8, 0.65, 0.2), 2.0 * k)
+		"cekic":
+			ci.draw_line(el, el + Vector2(2 * d, 10) * k, Color(0.5, 0.32, 0.15), 2.0 * k)
+			ci.draw_rect(Rect2(el + Vector2(-3, 9) * k, Vector2(8, 4) * k), Color(0.45, 0.45, 0.5))
+		"kupa":
+			ci.draw_rect(Rect2(el + Vector2(-2, 0) * k, Vector2(6, 7) * k), Color(0.75, 0.55, 0.25))
+			ci.draw_rect(Rect2(el + Vector2(-2, 0) * k, Vector2(6, 2) * k), Color(1, 1, 0.95))
+		"durbun":
+			ci.draw_line(el, el + Vector2(8 * d, 4) * k, Color(0.7, 0.55, 0.25), 3.0 * k)
+		"kure":
+			ci.draw_circle(el + Vector2(0, 4) * k, 4.5 * k, Color(0.6, 0.85, 1.0, 0.85))
+			ci.draw_circle(el + Vector2(-1.5, 2.5) * k, 1.4 * k, Color(1, 1, 1, 0.8))
+		"kese":
+			ci.draw_circle(el + Vector2(0, 4) * k, 4.0 * k, Color(0.6, 0.45, 0.25))
+			ci.draw_circle(el + Vector2(0, 1) * k, 1.6 * k, Color(0.95, 0.8, 0.3))
+		"mizrak":
+			ci.draw_line(el + Vector2(0, 8) * k, el + Vector2(0, -30) * k, Color(0.55, 0.38, 0.2), 2.0 * k)
+			ci.draw_colored_polygon(PackedVector2Array([el + Vector2(0, -36) * k, el + Vector2(3, -29) * k, el + Vector2(-3, -29) * k]), Color(0.8, 0.82, 0.88))
+
+
+## Atölye sayfasından çizim: 8 yön (0 = doğu, saat yönünde 45°), "walk" / "idle" animasyonu.
+static func _sayfa_ciz(ci: CanvasItem, s: Dictionary, p: Vector2, yon: Vector2, yuruyor: bool, olcek: float, zaman: float) -> void:
+	var b: Dictionary = s.bilgi
+	var anims: Dictionary = b.anims
+	var ad := "walk" if yuruyor and anims.has("walk") else ("idle" if anims.has("idle") else str(anims.keys()[0]))
+	var a: Dictionary = anims[ad]
+	var dirs := int(b.get("directions", 8))
+	var d := posmod(int(round(yon.angle() / (TAU / dirs))), dirs)
+	var slot := int(a.slot) + d
+	var spr := int(b.get("slots_per_row", 1))
+	var slot_genis := int(b.get("slot", a.frames))
+	var kare := int(zaman * float(a.get("fps", 10))) % maxi(1, int(a.frames))
+	var F := float(b.get("frame", 128))
+	var src := Rect2(((slot % spr) * slot_genis + kare) * F, (slot / spr) * F, F, F)
+	var pivot: Array = b.get("pivot", [F / 2.0, F * 0.85])
+	var boy := 70.0 * olcek
+	var oran := boy / F
+	var hedef := Rect2(p - Vector2(float(pivot[0]), float(pivot[1])) * oran, Vector2(F, F) * oran)
+	ci.draw_texture_rect_region(s.doku, hedef, src)

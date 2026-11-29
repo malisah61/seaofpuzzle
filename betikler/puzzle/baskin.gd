@@ -11,7 +11,7 @@ extends "res://betikler/puzzle/puzzle_taban.gd"
 const S := 8
 const HC := 54.0
 const TAHTA := Vector2(20, 112)
-const HAMLE := 25
+const HAMLE := 30                 # kolay mod (kullanıcı isteği: şimdilik zorlaştırma)
 const KURE := 5
 const ENKAZ := 6
 const ZIRH := 7
@@ -22,7 +22,7 @@ const MARTI := 4
 const TASLAR := [["Red", "04"], ["Blue", "05"], ["Green", "07"], ["Yellow", "09"], ["Pink", "10"]]
 const PARCACIK := ["beyaz", "mavi", "sari", "sari", "beyaz"]
 const KOMBO_SOZU := ["", "ÇAT!", "BAM!", "PAT!", "BUUM!", "VUŞŞ!"]
-const DUSMAN_SURE := 3
+const DUSMAN_SURE := 4
 const KOMSU := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 var tur := PackedInt32Array()      # 0-4 renk, 5 küre, 6 enkaz, 7 zırh plakası, -1 boş (geçici)
@@ -68,7 +68,7 @@ var _salvo_parilti := 0.0
 
 
 func baslat() -> void:
-	baslik = "Bordalama Baskını"
+	baslik = "Taş Eşleştirme" if dostane else "Bordalama Baskını"
 	aciklama = "İki taşı kaydır: 3+ aynı taş düşmana vurur"
 	ses_cal("kilic", -2.0)
 	if tur.size() > 0:
@@ -96,20 +96,29 @@ func _diziler_hazirla() -> void:
 
 
 ## Rakibe ve gemi durumuna göre kurulum (hasar köprüsü burada işler).
-func kur(ad: String, rakip_guc: int, tohum := -1) -> void:
+var dostane := false              # meyhane oyunu: enkaz, bomba ve moral saldırısı yok
+
+
+func kur(ad: String, rakip_guc: int, tohum := -1, dostane_mi := false) -> void:
 	rakip_ad = ad
 	guc = rakip_guc
+	dostane = dostane_mi
 	if tur.size() == 0:
 		_diziler_hazirla()
 	if tohum >= 0:
 		_rng.seed = tohum
 	else:
 		_rng.randomize()
-	dusman_can_max = 55.0 + 20.0 * guc
+	dusman_can_max = 45.0 + 18.0 * guc if not dostane else 40.0
 	dusman_can = dusman_can_max
-	dusman_zirh_max = 8.0 * guc
+	dusman_zirh_max = 6.0 * guc if not dostane else 0.0
 	dusman_zirh = dusman_zirh_max
 	_tahta_kur()
+	if dostane:
+		baslik = "Taş Eşleştirme"
+		moral = 100.0
+		_cikmaz_coz()
+		return
 	# Denizde alınan hasar: kırılmaz enkaz (gövde her 15 eksikte 1, en çok 6)
 	var govde: float = gemi.govde if gemi != null else 100.0
 	enkaz_baslangic = clampi(int((100.0 - govde) / 15.0), 0, 6)
@@ -633,6 +642,8 @@ func _tur_sonu() -> void:
 
 func _dusman_hamle() -> void:
 	var secim := _rng.randi() % 4
+	if dostane:
+		secim = _rng.randi() % 2   # dostane oyunda sadece zincir ve zırh
 	match secim:
 		0:
 			var n := 2 + guc / 2
@@ -1010,6 +1021,10 @@ func ciz() -> void:
 	# Rehber
 	var y := TAHTA.y + S * HC + 30
 	metin(Vector2(20, y), "4'lü: çizgili  ·  L/T: bomba  ·  2x2: martı  ·  5'li: küre", 16, YAZI)
+	if dostane:
+		metin(Vector2(20, y + 24), "Dostane oyun: rakibin canını bitir, ödülü kap!", 15, SOLUK)
+		metin(Vector2(20, y + 46), "Özel taş yap: tayfa göstergesi dolunca Salvo!", 15, SOLUK)
+		return
 	metin(Vector2(20, y + 24), "Enkaz gövde hasarından gelir, sadece özel taşlar kırar.", 15, SOLUK)
 	metin(Vector2(20, y + 46), "Zırh plakası: yanında eşleştir. Kırmızı bomba: sayaç bitmeden kır!", 15, SOLUK)
 	metin(Vector2(20, y + 68), "Düşman sayacı sıfırlanınca saldırır (üstteki halka).", 15, SOLUK)

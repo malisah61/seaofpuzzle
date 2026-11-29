@@ -25,6 +25,7 @@ var renk := 4        # oyuncu: mavi yelkenli
 var _iz: Array = []  # [konum, yaş]
 var _iz_sayac := 0.0
 var _zaman := 0.0
+var joy := Vector2.ZERO   # sanal joystick yönü (oyun.gd her karede verir); boşsa dokunulan hedefe gidilir
 
 
 func hedef_ver(p: Vector2) -> void:
@@ -72,6 +73,12 @@ func _process(delta: float) -> void:
 	govde = clampf(govde, 0.0, 100.0)
 	su = clampf(su, 0.0, 100.0)
 
+	var itki := 1.0
+	if joy != Vector2.ZERO:
+		# Joystick: dümen doğrudan parmağın yönüne kırılır, itme gücü hızı belirler
+		hedef = position + joy.normalized() * 160.0
+		hareketli = true
+		itki = clampf(joy.length(), 0.45, 1.0)
 	if hareketli:
 		var fark := hedef - position
 		if fark.length() < 10.0:
@@ -80,7 +87,7 @@ func _process(delta: float) -> void:
 			rotation = rotate_toward(rotation, fark.angle(), DONUS_HIZI * delta)
 			var ileri := Vector2.RIGHT.rotated(rotation)
 			var hizalama := maxf(0.15, ileri.dot(fark.normalized()))
-			position += ileri * HIZ_TABAN * hiz_carpani() * hizalama * delta
+			position += ileri * HIZ_TABAN * hiz_carpani() * hizalama * itki * delta
 			_iz_sayac += delta
 			if _iz_sayac > 0.06:
 				_iz_sayac = 0.0

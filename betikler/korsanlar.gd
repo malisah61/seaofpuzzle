@@ -6,7 +6,7 @@ signal saldiri(korsan: Dictionary)
 
 const V := preload("res://betikler/varlik.gd")
 const ADLAR := ["Kara Martı", "Paslı Çapa", "Kızıl Dalga", "Kör Ahtapot", "Yırtık Sancak", "Tuzlu Diş", "Gece Köpeği", "Demir Kanca"]
-const ADET := 6
+const ADET := 9
 const GORUS := 520.0
 const SALDIRI_MESAFE := 150.0
 
