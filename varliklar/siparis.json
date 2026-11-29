@@ -1,0 +1,11 @@
+{
+  "aciklama": "Sea of Puzzle → Sprite Atölye sipariş listesi. Çıktılar varliklar/uretilen/ altına gelir; oyun varsa onları, yoksa Kenney/kod çizimini kullanır.",
+  "siparisler": [
+    {"ad": "canavar_yilan", "tur": "dusman", "stil": "cartoon", "adet": 3,
+     "tarif": "giant teal-green sea serpent swimming at the water surface, seen from directly above, top-down view, long coiled scaly body, big friendly cartoon eyes, orange fin crest, head pointing to the right, colorful cartoon game sprite, bold outlines, single creature, plain flat solid medium gray background",
+     "cikti": "varliklar/uretilen/canavarlar/yilan.png"},
+    {"ad": "canavar_ahtapot", "tur": "dusman", "stil": "cartoon", "adet": 3,
+     "tarif": "giant purple octopus floating at the water surface, seen from directly above, top-down view, round head in the center with eight tentacles spread out in a star shape, big yellow cartoon eyes, head facing right, colorful cartoon game sprite, bold outlines, single creature, plain flat solid medium gray background",
+     "cikti": "varliklar/uretilen/canavarlar/ahtapot.png"}
+  ]
+}

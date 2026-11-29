@@ -64,3 +64,9 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 **Performans:** ipucu ve çıkmaz kontrolü tüm tahtayı taramadan hücre bazlı yerel puanla yapılıyor (112 takas denemesi telefonda takılmaz).
 
 **Test:** `--deneme` baskını botla oynatır (16 hamlede zafer, derece B) ve ganimet paylaşımını yazdırır. `--onizleme` 3 yeni görüntü: `13_kanca_secim`, `14_baskin`, `15_gorev_raporu`.
+
+## 2026-11-29 — Sprite Atölye bağlantısı (kullanıcı isteği)
+- Oyun artık kullanıcının kendi görsel üreticisi **Sprite Atölye**'ye bağlı. Sipariş listesi `varliklar/siparis.json`; atölyenin `siparis.yml` iş akışı `dosya=varliklar/siparis.json` ile çalışır, çıktılar `varliklar/uretilen/` altına gelir.
+- `varlik.gd`: `V.uretilen(yol)` eklendi; `V.doku(yol)` aynı yolda üretilmiş görsel varsa onu tercih eder, yoksa Kenney görseline düşer (oyun görsel eksik diye bozulmaz).
+- Deniz canavarları: `varliklar/uretilen/canavarlar/yilan.png` / `ahtapot.png` varsa (tepeden, sağa bakan) denizde ve savaş tahtasında bu görseller çizilir (yöne döner, hafif nefes/sallanma, su altı gölgesi, can azaldıkça solar); yoksa eski kod çizimi. Sahte görselle önizlemede denendi.
+- İlk sipariş: iki canavar (canavar_yilan, canavar_ahtapot).

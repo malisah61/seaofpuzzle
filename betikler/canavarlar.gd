@@ -2,9 +2,11 @@ extends Node2D
 ## DENİZ CANAVARLARI (2. aşama): açık denizde yavaşça dolaşır, yaklaşan gemiye saldırır.
 ## Savaş tahtasında topla yaralanır ama asıl silah HARPUN'dur (Top puzzle'ında doldurulur).
 ## Canavar gülle atmaz; yanına gelirse ısırır (Dev Ahtapot ayrıca kollarıyla sarıp bir hamleni çalar).
-## Görseller tamamen kodla çizilir (özgün, çizgi film tarzı).
+## Görseller kodla çizilir (özgün, çizgi film tarzı); Sprite Atölye görseli gelince o kullanılır.
 
 signal saldiri(canavar: Dictionary)
+
+const V := preload("res://betikler/varlik.gd")
 
 const TURLER := [
 	{"tur": "yilan", "ad": "Derin Yılanı", "renk": Color(0.2, 0.62, 0.52)},
@@ -126,6 +128,18 @@ static func canavar_ciz(ci: CanvasItem, tur: String, p: Vector2, aci: float, olc
 	for k in 2:
 		var r := (34.0 + k * 14.0 + fmod(zaman * 12.0, 14.0)) * olcek
 		ci.draw_arc(p, r, 0, TAU, 24, Color(1, 1, 1, 0.22 - k * 0.08), 2.0 * olcek)
+	# Sprite Atölye görseli varsa (varliklar/uretilen/canavarlar/<tur>.png, tepeden, sağa bakan) onu çiz
+	var gorsel := V.uretilen("canavarlar/%s.png" % tur)
+	if gorsel != null:
+		var boy := 96.0 * olcek * (1.0 + 0.04 * sin(zaman * 2.2))   # hafif nefes alma
+		var o := boy / maxf(gorsel.get_width(), gorsel.get_height())
+		var sallanma := 0.08 * sin(zaman * 1.7)
+		ci.draw_set_transform(p + Vector2(4, 6) * olcek, aci + sallanma, Vector2(o, o))
+		ci.draw_texture(gorsel, -gorsel.get_size() / 2.0, Color(0, 0, 0, 0.22))   # su altı gölgesi
+		ci.draw_set_transform(p, aci + sallanma, Vector2(o, o))
+		ci.draw_texture(gorsel, -gorsel.get_size() / 2.0, Color(1, 1, 1).lerp(Color(0.75, 0.6, 0.6), (1.0 - oran) * 0.5))
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if tur == "yilan":
 		# Sudan çıkan kıvrımlar (kuyruktan başa)
 		var parcalar := 7
