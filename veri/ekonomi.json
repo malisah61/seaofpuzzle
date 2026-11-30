@@ -12,8 +12,9 @@
   "ai_yagma_orani": 0.35
  },
  "maas": {
-  "kisi_basina_gun": 2,
-  "_not": "oyuncu ve AI korsan tayfası günde kişi başı 2 altın ister; ödenemezse moral düşer"
+  "kisi_basina_gun": 0.8,
+  "yiyecek_kisi_gun": 0.2,
+  "_not": "G21(b): oyuncu ve AI korsan tayfası günde kişi başı 0,8 altın maaş + 0,2 altın yiyecek ister (1 gün = 30 sn; küsurat birikir). Eski 2/gün, 20 saatlik simülasyonda gelirin %66'sını yiyordu (büyük kadroyla iflas); 1,0 ile %30-42, eldeki altın gelirin < %5'i (enflasyon yok). Ödenemezse moral düşer."
  },
  "ai": {
   "gelir_taban": 20,
@@ -149,7 +150,7 @@
   ],
   [
    "Tayfa kiralama",
-   "60-160 altın; maaş günde 2 altın/kişi"
+   "60-160 altın; maaş 0,8 + yiyecek 0,2 altın/kişi/gün"
   ],
   [
    "Onarım",

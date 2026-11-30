@@ -8,7 +8,7 @@
   "sisli": {"ad": "Sisli Fırtına Denizi", "ton": [0.32, 0.36, 0.46, 0.45], "tehlike": 1.6, "zenginlik": 1.6, "gorus": 0.62, "ruzgar": 0.8, "ada_yogunluk": 1.2,
    "ada_tur": {"issiz": 5, "koy": 1, "sehir": 0.3, "kale": 0.5, "gizli_koy": 3}, "gemi": {"korsan": 2.5, "tuccar": 0.5, "donanma": 0.3, "balikci": 0.3, "kacakci": 3}},
   "korsan": {"ad": "Korsan Denizi (Kızıl Sular)", "ton": [0.75, 0.15, 0.12, 0.28], "tehlike": 2.0, "zenginlik": 2.0, "gorus": 0.9, "ruzgar": 0.4, "ada_yogunluk": 1.4,
-   "ada_tur": {"issiz": 4, "koy": 1.5, "sehir": 0.6, "kale": 0.3, "gizli_koy": 3}, "gemi": {"korsan": 6, "tuccar": 0.6, "donanma": 0.2, "balikci": 0.3, "kacakci": 2}},
+   "ada_tur": {"issiz": 4, "koy": 1.5, "sehir": 0.6, "kale": 0.3, "gizli_koy": 3}, "gemi": {"korsan": 8, "tuccar": 0.6, "donanma": 0.2, "balikci": 0.3, "kacakci": 2}},
   "donanma": {"ad": "Donanma Suları", "ton": [0.2, 0.3, 0.75, 0.18], "tehlike": 1.2, "zenginlik": 0.9, "gorus": 1.0, "ruzgar": 0.2, "ada_yogunluk": 1.3,
    "ada_tur": {"issiz": 3, "koy": 2.5, "sehir": 1.2, "kale": 2, "gizli_koy": 0.3}, "gemi": {"korsan": 0.4, "tuccar": 3, "donanma": 5, "balikci": 2, "kacakci": 0.3}}
  },

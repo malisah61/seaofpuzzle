@@ -156,7 +156,7 @@ class Pusula extends Control:
 		var ekran := size
 		var orta := ekran / 2.0
 		var merkez: Vector2 = oyun.kamera_noktasi()
-		var ic := Rect2(Vector2(230, 200), ekran - Vector2(310, 330))   # sol tuşlar, joystick ve üst çubuk dışında
+		var ic := Rect2(Vector2(300, 200), ekran - Vector2(390, 330))   # sol tuşlar, joystick ve üst çubuk dışında
 		for h in hedefler:
 			var yon: Vector2 = ((h.p as Vector2) - merkez).normalized()
 			# Kenara kadar ışın: iç dikdörtgenle kesişim
@@ -218,10 +218,10 @@ func kur(o: Node2D) -> void:
 	ust_tuslar = HBoxContainer.new()
 	ust_tuslar.add_theme_constant_override("separation", 8)
 	add_child(ust_tuslar)
-	for bilgi in [["liman", "Liman"], ["ic", "Gemi İçi"], ["korsanlar", "Korsanlar"]]:
+	for bilgi in [["liman", "Liman"], ["ic", "Gemi İçi"], ["yetenek", "Yetenek"], ["korsanlar", "Korsanlar"]]:
 		var b := Button.new()
 		b.text = bilgi[1]
-		b.custom_minimum_size = Vector2(128, 52)
+		b.custom_minimum_size = Vector2(116, 52)
 		b.add_theme_font_size_override("font_size", 20)
 		for durum in ["normal", "hover", "pressed", "focus"]:
 			var sb := StyleBoxFlat.new()
@@ -333,7 +333,7 @@ func _process(delta: float) -> void:
 	eylem.position = Vector2(ekran.x - eylem.size.x - 30, ekran.y - eylem.size.y - 40)
 	var sag_bosluk: float = oyun.panel_genisligi() if oyun != null else 0.0
 	bildirim.size = Vector2(ekran.x - sag_bosluk, 40)
-	bildirim.position = Vector2(0, 24)
+	bildirim.position = Vector2(0, 80)   # üst tuşların (16-68) altında: dört tuşla çakışmasın
 	if _bildirim_sure > 0.0:
 		_bildirim_sure -= delta
 		bildirim.modulate.a = clampf(_bildirim_sure, 0.0, 1.0)

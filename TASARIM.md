@@ -246,7 +246,7 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 
 ## 9. Yaşayan korsan dünyası (G7) — `betikler/dunya_sim.gd`, `veri/korsanlar.json`
 - 10 AI korsan kaptanı (kişilik: saldırgan/tüccar/temkinli). 1 oyun günü = 30 sn. Gün sonu: gelir `(20 + 5·Sv + 4·sınıf) × (tüccar 1,6) × (kolay 0,8)`
-  − maaş `2·tayfa + 3·sınıf + 2·Sv^1,5`; maaş ödenemezse moral düşer, moral < 20'de isyan (tayfa gider). Onarım ve iyileşme.
+  − maaş `1,0·tayfa (0,8 maaş + 0,2 yiyecek) + 3·sınıf + 2·Sv^1,5`; maaş ödenemezse moral düşer, moral < 20'de isyan (tayfa gider). Onarım ve iyileşme.
 - Limanda alışveriş: dükkânla aynı fiyat ve kurallar (kolay modda AI için %25 pahalı), kişiliğin harcama sırasıyla en çok 2 alım; rehinleri fidyeye satar.
 - AI-AI savaşı (ekranda oynanmaz): `G = (kaptan_can + 0,6·Σ ayakta can) × A × D × (1 + 0,04·top·kalite) × (0,5 + gövde/200)`,
   `P(a) = Ga^1,5 / (Ga^1,5 + Gb^1,5)`; güç oranı > 2,2 ise zayıf %65 kaçar. Kazanan: kaybedenin altınının %40'ı + 20, ün
@@ -317,7 +317,7 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 | Büyük görev (rehin kaptan, garnizon, liman tescili) | 150-250 | 5-8 savaş |
 | Rehin fidyesi | tayfa 30-55, kaptan 150 (+15 × güç), × liman 0,8-1,4 | — |
 | Liman vergisi | 10-45 / gün (oyun günü 30 sn), kasa ≤ 10 gün | 1 liman ≈ savaş başına +10-20 |
-| Tayfa kiralama / maaş | 60-160 / **2 altın kişi başı gün** (oyuncu ve AI aynı) | 6 kişilik tayfa ≈ 12/gün |
+| Tayfa kiralama / maaş | 60-160 / **0,8 maaş + 0,2 yiyecek kişi başı gün** (oyuncu ve AI aynı; G21b) | 6 kişilik tayfa ≈ 6/gün, 18 kişilik kalyon ≈ 18/gün |
 | Onarım | liman 0-2 / gövde puanı, Rıza Usta 30, Tamirci Elif 25 | — |
 | Eşya Sv1 / Sv2 / Sv3 / Sv4 | 35-140 / 150-260 / 360-620 / 820-900 | 1 / 2 / 3-5 / 7-8 savaş |
 | Gemi Slup / Brigantin / Kalyon | 300 / 1100 / 2800 | ≈ 10 dk / 30-40 dk / 1,5-2 saat |
@@ -325,7 +325,7 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 - **NPC zenginlik sınıfları:** köylü 1-20 (Falcı, Efe, Nuri) · esnaf 5-150 (dükkâncılar, meyhaneci, Zeki, Cemil, Bekir, Elif...) ·
   tüccar 10-300 · kaptan/memur 20-400 (Tuzsakal, Sevda, Demirhan, Saffet) · vali/komutan 50-600 (Demirtaş). Her NPC'nin `altin±N`
   etkisi kendi aralığında (deneme denetler). Savaş ganimeti `taban 80 + 40 × güç + 5 × kombo + 3 × özel` (canavar 120 + 50 × güç).
-  AI korsan: gelir `20 + 5 × Sv + 4 × sınıf (tüccar ×1,6)`, maaş `2 × kişi + 3 × sınıf + 2 × Sv^1,5`, AI-AI ganimet `%40 + 20`.
+  AI korsan: gelir `20 + 5 × Sv + 4 × sınıf (tüccar ×1,6)`, maaş `1,0 × kişi + 3 × sınıf + 2 × Sv^1,5`, AI-AI ganimet `%40 + 20`.
 - Dost NPC (dostluk ≥ 60) dükkânında **%10 indirim**.
 
 ### 12.4 G12 — tek görünüm kaynağı (`betikler/karakter_gorunum.gd`)
@@ -352,3 +352,156 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
   (×1,45); fiyat günlere göre ±%12 dalgalanır; satış = alış × 0,9. Kargo = gemi ambarı × 4 birim (slup 16, brigantin 24+).
 - Liman ekranında "Ticaret" sekmesi: Al 1 / Al 5 / Sat 1 / Tümünü Sat, ambar doluluğu ve her mal için **en iyi satış limanı** (rota ipucu).
 - Bir dolu sefer ≈ 150-250 altın kâr (≈ 1-2 deniz savaşı); kargo kayda yazılır (`kayit.json → kargo`).
+
+## 13. 30 Kasım öğleden sonra geri bildirimi (G15-G21)
+
+### 13.1 G15 — büyük açık dünya (`deniz.gd`, `betikler/harita/bolgeler.gd`, `veri/bolgeler.json`)
+- Dünya **24000 × 18000** (eski 10000 × 7500'ün 5,8 katı). Eski alan (3 kasaba, 7 küçük liman) yerinde: **Tropik Sığlar** başlangıç bölgesi; dünya doğuya/güneye açılır.
+- 5 bölge: Tropik Sığlar (güvenli, turkuaz), Açık Okyanus, Sisli Fırtına Denizi (keşif yarıçapı 620 px, koyu pus, rüzgâr), Korsan Denizi / Kızıl Sular (çok korsan, zengin hazine), Donanma Suları (devriye, kale adaları). Her bölgenin tehlike, zenginlik, gemi türü ağırlığı ve su tonu var; ton düşük çözünürlüklü tek dokuyla çizilir.
+- Tohumlu üretim: 128 ada (63 ıssız, 25 köy, 21 gizli koy, 10 şehir, 9 kale), 436 kayalık, 280 hazine, 44 liman. Aynı tohum → aynı dünya (imza denemesi). Tohum ve keşif sisi (deflate+base64, ~300 bayt) kayda yazılır.
+- **Parça (chunk) sistemi:** 2000 px parçalar (12 × 9 = 108); yalnız görüş + 1 parça + gidiş yönündeki parça yüklenir (en çok ~21 aktif), uzaklaşan boşalır. Çarpışma/liman sorguları parça diziniyle (tam taramadan 6 kat hızlı). Sis yalnız açılan hücreleri günceller. G1 siyah oranı her bölgede ≈ 0.
+- Mini harita büyük dünyayı (bölge renkleri, keşif sisi, yerleşimler) gösterir; ekran kenarında **pusula**: en yakın 3 bilinen yerleşime ok + mesafe.
+- Köy ve şehir adaları `kasaba_uretici` ile **karaya çıkılabilen kasabadır** (27 adet + eski 3); kasaba düğümü gemi 4200 px'e yaklaşınca kurulur, 7000 px'te silinir (karaya çıkılan asla silinmez).
+
+### 13.2 G16 — ada halkı ve çeşitlilik (`kasaba.gd`, `betikler/harita/kasaba_uretici.gd`, `veri/ada_temalari.json`)
+- Kasaba başına 7-18 kişi: adlı NPC'ler + tohumla üretilen halk (köylü, balıkçı, muhafız, çocuk, gezgin, satıcı çırağı). Başlangıç 18, Mercan 16, Fırtına 17; üretilen köy ~10, şehir ~18, kale ~14, gizli koy ~7.
+- Günlük rutin (saat dünya gün sayacından): sabah iş yeri, öğle meydan/pazar, ikindi iş yeri, akşam meyhane, gece ev (görünmez; muhafızların yarısı nöbette).
+- 5 tema: Tropik Balıkçı Köyü, Tüccar Şehri, Kale Kasabası, Korsan Koyu, Sisli Ada Köyü — binalar, renk tonu, zemin, halk rolleri, satıcı türleri, fiyat çarpanları temadan. Halk Sprite Atölye chibi sayfalarıyla (köylü kadın, balıkçı, muhafız, tüccar), yoksa kod çizimi.
+
+### 13.3 G17 — kalabalık deniz (`dunya_sim.gd`, `korsanlar.gd`, `veri/gemi_turleri.json`)
+- Aynı anda ~53-55 gemi: korsan 20-22, tüccar 12, donanma 7, balıkçı 9, kaçakçı 5. Bölgeye göre dağılır (Korsan Denizi'nde yoğun).
+- Yakın (ekran + pay) 5-6 gemi tam simülasyon (düğüm, takip, çizim); uzak ~47 gemi soyut (rotada ilerler, düğümsüz). Yakın↔uzak geçişleri kesintisiz.
+- Tüccar yağmalanabilir (Match-3 bordalama, kötü ün +15), donanma kötü ün ≥ 30 ise kovalar, balıkçı zararsız. AI-AI: donanma korsana, korsan tüccara saldırır.
+
+### 13.4 G18 — her satıcı kendi malını satar (`betikler/satici.gd`, `veri/satici_stok.json`)
+- 11 satıcı türü: silahçı, zırhçı, terzi, kuyumcu, tersane ustası, top dökümcüsü, yelkenci, eczacı/şifacı, meyhaneci (tayfa + söylenti), rehin tüccarı, tüccar. Konuşulan kişinin dükkânı yalnız onun stoğunu gösterir (başlıkta adı); genel "her şeyi satan" menü kalktı.
+- Stok adetli, 3 günde bir yenilenir; fiyat = taban × tema × bölge × kategori (ör. çelik pala tropik köyde 146, sisli kalede 151); bazı eşyalar yalnız bazı temalarda. Stoklar kayda yazılır (`saticilar`).
+- Karaya inen AI korsanlar da kasabanın satıcılarından, oyuncuyla aynı fiyat ve stokla alır (`oyun.ai_kasaba_alisverisi` → `Satici.ai_alisveris`).
+
+### 13.5 G19 — gemi içinde hareket (`betikler/gemi_ici_hareket.gd`, `GemiIc`)
+- Her kat için AStarGrid2D (20 birimlik hücre, açılışta bir kez kurulur); engeller direk, top, dümen, sandık, yatak, kafes, kazan. Dokun/tıkla → kaptan yürür (hedef işareti), Y-sıralı çizim.
+- Merdivenden kat değiştirme; tayfaya dokununca konuşma balonu: replik (sınıf/moral), "Görev yerine git" (top, dümen, direk, revir, ambar, nöbet), "Yedeğe ayır / Savaşa al".
+- Rutin (1 oyun saati 15 sn): uyku (hamak), yemek (kazan), görev, dolaşma, nöbet. Savaş alarmında kadro görev yerine koşar (6 kişi 3,0 sn'de).
+
+### 13.6 G20 — karakter güçleri (`veri/yetenekler.json`, `betikler/savas/yetenekler.gd`, `yetenek_agaci.gd`)
+Bkz. 14.6. Savaş ekranında her kartta ikon + enerji halkası + bekleme sayacı, kaptan gücü büyük düğme; HUD "Yetenek" tuşu ağaç panelini açar.
+
+## 14. DENGE ANALİZİ (G21)
+Kaynaklar: savaş `betikler/deneme_g20.gd` (`-- --denge`), ekonomi `betikler/deneme_g21.gd` (`-- --ekonomi`). Her ikisinin kısa sürümü `--deneme` içinde hedef aralıkla denetlenir.
+
+Kaynak: `betikler/deneme_g20.gd` (çizimsiz eş zamanlı Match-3 motoruyla AI-AI savaşı, 0,1 sn adım, normal zorluk, iki taraf da
+aynı AI; taraf yanlılığı için güç/seviye/mürettebat turlarında taraflar her savaşta yer değiştirir). Uzun tur: `godot --headless --path . -- --denge`
+(≈8 dk), hızlı ayar: `-- --denge --kisa`. `--deneme` her çalıştırmada 100 savaşlık kısa turu hedef aralıkla denetler.
+
+### 14.1 Yapılan ayarlar ve gerekçe
+| Değer | Eski | Yeni | Neden |
+|---|---|---|---|
+| Taş başı kırmızı hasar (TEMEL_HASAR) | 4,0 | 3,6 | Eşit güçte ortalama savaş 54 sn idi (hedef 60-120) |
+| Kademe çarpanı | +%25/kademe, sınırsız | +%15/kademe, en çok ×1,6 | Medyan kademe 7: uzun zincir tek başına savaşı 6-12 sn'de bitiriyordu |
+| Büyük temizleme (çizgili/fıçı/pusula) | her taş tam | 5'ten sonraki taşlar %40 | Tek patlamada 100+ hasar |
+| Sarı kritik | en çok ×2 | en çok ×1,75 | Patlama tepe hasarını düşürmek |
+| Mavi kalkan (TEMEL_KALKAN) | 3 | 4 | Savunma stratejisi %34-38 kazanıyordu |
+| Fırtına (yorgunluk) | yok | 100. sn'den sonra her 40 sn'de hasar +%100 | Yeşil/mavi aynalarında 300 sn'yi aşan kilitlenme |
+| Güç farkı çarpanı | yok | hasar × (güç oranı)^0,25, 0,6-1,6 | Güçlü taraf zayıfı daha hızlı yensin, zayıf hâlâ şanslı |
+| Seviye başı stat | yok | saldırı/savunma +1, hız +0,5 | 5'e karşı 1 seviye yalnız %57 kazanıyordu |
+| Ön saf / yedek | gemi kadrosu kadar | en çok 6 ön saf; yedekler 0,2×0,85^k payla | Kalabalık kadroda sınırsız güç artışı olmasın |
+| Gemi kapasitesi (kadro / ön saf) | 2/5/6/8 | sandal 4/3, slup 8/5, brigantin 16/6, kalyon 30/6 | Mürettebat alımını artır, büyüklük azalan getiriyle |
+
+Savaş gücü (tek sayı, `Rpg.savas_gucu`): (kaptan canı + mürettebat can katkısı) × A × D × √H. Mürettebat can katkısı ilk 6 kişi ×0,6, fazlası azalan payla (`Rpg.kadro_can_katkisi`).
+
+### 14.2 (a) Strateji dengesi — 500 AI-AI savaşı (5 strateji × 5 × 20)
+| Strateji | Genel kazanma | vs Dengeli/özel | vs Kırmızı | vs Mavi | vs Mor | vs Yeşil |
+|---|---|---|---|---|---|---|
+| Dengeli/özel taş | %52 | — | %38 | %63 | %60 | %48 |
+| Kırmızı (saldırı) | %46 | %63 | — | %30 | %45 | %45 |
+| Mavi (savunma) | %48 | %38 | %70 | — | %35 | %50 |
+| Mor (sabotaj) | %52 | %40 | %55 | %65 | — | %48 |
+| Yeşil (iyileştirme) | %53 | %53 | %55 | %50 | %53 | — |
+
+Süre: ortalama 86 sn, medyan 84, en kısa 8, en uzun 171; süre sınırına (300 sn) takılan yok.
+Hiçbir strateji %46-53 dışında değil. Taş-kâğıt-makas: Mavi Kırmızıyı (%70), Dengeli Maviyi (%63), Kırmızı Dengeliyi (%63) yener; Mor Maviye karşı güçlü (%65).
+
+### 14.4 (c) Güç ölçeklemesi
+| Stat çarpanı | Güç oranı | Kazanma | Ort. süre |
+|---|---|---|---|
+| ×0.7 | 0.58 | %13 | 75 sn |
+| ×0.8 | 0.71 | %33 | 84 sn |
+| ×0.9 | 0.85 | %43 | 83 sn |
+| ×1.0 | 1.00 | %57 | 92 sn |
+| ×1.1 | 1.17 | %50 | 107 sn |
+| ×1.2 | 1.35 | %55 | 95 sn |
+| ×1.3 | 1.54 | %78 | 80 sn |
+| ×1.5 | 1.98 | %78 | 88 sn |
+| ×2.0 | 3.38 | %98 | 67 sn |
+
+(40 savaş/nokta; ±%8 gürültü.) 0,8 güçteki taraf %25-33 şanslı, 1,3 kat güçlü %75-80, 2 kat güçlü neredeyse kesin ve daha kısa sürede kazanır.
+
+Seviye farkı (yetenek ağacı puanları kendiliğinden dağıtılmış, 40 savaş/nokta):
+| Seviye A | Seviye B | A kazanma |
+|---|---|---|
+| 1 | 1 | %53 |
+| 3 | 1 | %68 |
+| 5 | 1 | %85 |
+| 5 | 3 | %70 |
+| 8 | 5 | %60 |
+| 10 | 1 | %95 |
+
+### 14.5 (d) Mürettebat sayısı (karşı taraf 5 kişi, 30 savaş/nokta)
+| Mürettebat | Ön saf + yedek | Güç | Güç oranı | Kazanma |
+|---|---|---|---|---|
+| 1 | 1 + 0 | 320 | 0.40 | %0 |
+| 2 | 2 + 0 | 421 | 0.52 | %0 |
+| 4 | 4 + 0 | 609 | 0.75 | %33 |
+| 6 | 6 + 0 | 985 | 1.22 | %60 |
+| 8 | 6 + 2 | 1053 | 1.30 | %57 |
+| 12 | 6 + 6 | 1148 | 1.42 | %70 |
+| 16 | 6 + 10 | 1196 | 1.48 | %70 |
+| 24 | 6 + 18 | 1236 | 1.53 | %77 |
+| 30 | 6 + 24 | 1246 | 1.54 | %83 |
+
+Altıya kadar her kişi büyük fark yapar; sonrası azalan getiri (30 kişi 6 kişiden yalnız %27 güçlü). Yedekler ayrıca bayılanın yerine geçer
+(ekranda "X yedekten öne çıktı!"). Kalabalığın bedeli maaş + yiyecektir (14.7): kişi başı günde 1,0 altın; 30 kişilik kalyon günde 30 altın (saatte ≈ 3600).
+
+### 14.6 G20 yetenekleri (veri/yetenekler.json)
+| Sınıf | Aktif (enerji 100 → bekleme) | Pasif |
+|---|---|---|
+| Topçu | Gülle Yağmuru: rakipte 6 taş patlar, taş başı 3×A (9 sn) | Kırmızı +%10 |
+| Cerrah | Acil Müdahale: bütün baygınlar %40 canla kalkar / yoksa toplu iyileşme (11 sn) | Yeşil +%15 |
+| Casus | Sabotaj: 3 kilit + 1 mürekkep (9 sn) | Mor +%10 |
+| Kılıç Ustası | Siper: sonraki 1 vuruş bloklanır + 6×A karşı hamle (10 sn) | Hasar payı %35 |
+| Dümenci | Manevra: 6 sn gelen hasar -%30 + kalkan (10 sn) | Mavi +%10 |
+| Tayfa | Bağırış: kalkan +10, tayfaya +15 enerji (8 sn) | Sarı +%8 |
+| Kaptan (büyük düğme) | Kaptan Emri / Korsan Öfkesi / Demir İrade / Şifalı El | — |
+
+Her sınıfa 3 dal × 3 kademe ağaç; zafer deneyimi 30 + 10×güç, seviye eşikleri 60/160/300/480/700/960/1260/1600/2000, seviye başı 1 puan.
+AI yetenekleri koşul oluşunca kullanır (6 sn sonra yine de): kısa denemede kullanımların %74'ü koşullu.
+
+### 14.7 (b) Ekonomi — 20 saatlik oyuncu simülasyonu (`-- --ekonomi`)
+Model gerçek veriyle çalışır (ekonomi.json ganimet/maaş, gemi_yukseltme fiyat/kapasite, esya fiyat/stat, `Dukkan` kuralları, `Rpg.savas_gucu`).
+Varsayımlar: oynanışın ~%60'ı savaş (4 dk'da bir), rakip güç oranı 0,75-1,25, kazanma p = r^2,7/(r^2,7+1) (14.4 eğrisi); 20 dk'da bir ticaret seferi
+(kargo × 10 altın), 10 dk'da bir hazine; 15 dk'da bir liman alışverişi (sınıf > ön safı doldur > yedek > en ucuz güç artışı; ön saf doluyken
+sonraki sınıfın %60'ı biriktirilir); yenilgide onarım + %35 bir tayfa kaybı; 1 oyun günü 30 sn.
+
+**Sorun:** eski maaş 2 altın/kişi/gün (saatte 120 gün!) büyük kadroyla gelirin **%66'sını** yiyordu; kapasite artınca (G21d) oyuncu iflas ederdi.
+**Ayar:** maaş 0,8 + yiyecek 0,2 = **1,0 altın/kişi/gün** (küsurat birikir, oyuncu ve AI aynı).
+
+| Maaş + yiyecek | 1. saat | 5. saat | 10. saat | 20. saat | 20. saatte eldeki altın / toplam gelir | Gider payı |
+|---|---|---|---|---|---|---|
+| 2,0 + 0 (eski) | slup | slup | brigantin | kalyon | 1290 / 79473 | %66 |
+| 0,5 + 0,2 | slup | brigantin | kalyon | kalyon | 22370 / 96890 (**enflasyon**) | %26 |
+| **0,8 + 0,2 (seçilen)** | slup | brigantin | kalyon | kalyon | 2245 / 83115 | %42 |
+| 1,2 + 0,2 | slup | brigantin | brigantin | kalyon | 509 / 72539 | %57 |
+
+Seçilen değerle ilerleme eğrisi (tohum 7):
+| Saat | Toplam gelir | Gelir kalemleri (savaş / yağma / ticaret / hazine) | Gemi, tayfa | Güç (başlangıca göre) | Zafer |
+|---|---|---|---|---|---|
+| 1 | 1800 | 768 / 282 / 461 / 288 | slup, 6 | ×1,8 | 7/15 |
+| 2 | 4303 | 1953 / 814 / 943 / 593 | brigantin, 10 | ×2,4 | 16/30 |
+| 5 | 12515 | 5157 / 2695 / 2908 / 1753 | brigantin, 11 | ×3,2 | 37/75 |
+| 10 | 32779 | 12191 / 7193 / 9488 / 3906 | kalyon, 18 | ×6,7 | 72/150 |
+| 20 | 83115 | 29091 / 17646 / 28028 / 8348 | kalyon, 18 | ×13,4 | 139/300 |
+
+Kalyona ulaşma saati 6 tohumda: 5-20 (çoğu 10). Gelirin ~%35'i savaş, ~%33'ü ticaret, ~%21'i yağma, ~%10'u hazine — tek gelir kaynağı baskın değil.
+**Enflasyon yok:** 20. saatte eldeki altın toplam gelirin %3'ü; para sürekli gemi, tayfa, eşya (kaptan + ön saf), maaş ve onarıma akıyor.
+**Risk / sonraki iş:** 20. saatte oyuncu gücü ×13; dünyadaki en güçlü AI korsan Sv5 civarı. Geç oyunda dengi rakip için Korsan Denizi tehlike çarpanı,
+kale garnizonları ve donanma amiral gemileri büyütülmeli; geç oyun para yutucuları (liman bina yükseltmeleri, kalyon süsleri) Aşama C'de eklenecek.

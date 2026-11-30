@@ -37,6 +37,11 @@ static func uret(ada: Dictionary) -> Dictionary:
 	var bo: Array = tv.get("boyutlar", {}).get(tur, [12, 9])
 	var w := int(bo[0])
 	var h := int(bo[1])
+	# Dünya adasının kendi boyu verildiyse (G15 bağlantısı) kasaba ona oturur: ada dikdörtgeni = boyut × 64 px
+	var zorla = ada.get("boyut", null)
+	if zorla is Array and zorla.size() == 2:
+		w = clampi(int(zorla[0]), 8, 18)
+		h = clampi(int(zorla[1]), 6, 12)
 	var yol_y := int(floor(h / 2.0))
 	var cx := int(floor(w / 2.0))
 	var ad := str(ada.get("ad", ""))

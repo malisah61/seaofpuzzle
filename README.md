@@ -34,6 +34,19 @@ Her `main` güncellemesinde GitHub Actions APK'yı derler. **Releases → "Sea o
 - Kolay mod: düşman dakikada ~14 hamle yapar. Top istasyonunda doldurduğun gülleler savaşa enerji olarak gelir.
 - Eski 16x16 savaş tahtası, Kılıç Düellosu ve Bordalama Baskını savaştan çıkarıldı (baskın tahtası meyhanede dostane oyun olarak duruyor).
 
+## Büyük açık dünya ve yaşayan deniz (G15–G21, 1 Aralık 2026)
+- **24000 × 18000 piksellik dünya** (eskinin 5,8 katı): 5 deniz bölgesi (Tropik Sığlar, Açık Okyanus, Sisli Fırtına Denizi, Korsan Denizi, Donanma Suları), 128 ada (köy, şehir, kale, gizli koy, ıssız), 44 liman. Tohumla üretilir, keşfedilmemiş yerler sisli, mini harita + ekran kenarında pusula. Dünya 2000 px parçalar hâlinde yüklenir (telefon dostu).
+- **30 karaya çıkılabilir kasaba**, her birinde 7-18 kişi (satıcılar, köylüler, balıkçılar, muhafızlar, çocuklar) günlük rutinle dolaşır; 5 ada teması.
+- **Her satıcı kendi malını satar:** silahçı, zırhçı, terzi, kuyumcu, tersane, top dökümcüsü, yelkenci, şifacı, meyhaneci, rehin tüccarı, tüccar — kendi stoğu, 3 günde yenilenir, adaya göre fiyat.
+- **~55 gemi:** korsan, tüccar, donanma, balıkçı, kaçakçı; yakındakiler tam, uzaktakiler soyut simüle edilir.
+- **Gemi içinde yürü:** dokun → kaptan yürür, merdivenle kat değiştir, tayfayla konuş ve görev yerine gönder; tayfa yemek/uyku/nöbet rutininde, alarmda görev yerine koşar.
+- **Yetenekler:** Gülle Yağmuru, Acil Müdahale, Sabotaj, Siper, Manevra, Bağırış + kaptan gücü (büyük düğme), yetenek ağacı (HUD "Yetenek").
+- **Denge:** 5 strateji %46-53, savaş ~86 sn, mürettebat azalan getiriyle (en çok 6 ön saf), kapasite sandal 4 / slup 8 / brigantin 16 / kalyon 30; 20 saatlik ekonomi simülasyonu (TASARIM.md 14).
+
+| Büyük harita + pusula | Kalabalık kasaba | Gemi içinde yürüyüş | Yetenek düğmeleri |
+|---|---|---|---|
+| ![](onizleme/50_buyuk_harita_pusula.png) | ![](onizleme/55_kalabalik_kasaba_sabah.png) | ![](onizleme/60_gemi_ici_yuruyen_kaptan.png) | ![](onizleme/65_yetenek_dugmeleri.png) |
+
 ## Görseller
 Tüm görseller, font ve sesler Kenney'nin ücretsiz CC0 paketlerinden (bkz. `varliklar/LISANS.md`). Teşekkürler, [Kenney.nl](https://www.kenney.nl)!
 

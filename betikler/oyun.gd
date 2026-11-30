@@ -10,6 +10,7 @@ extends Node2D
 
 const DUNYA := Vector2(24000, 18000)   # G15: büyük açık dünya (eski 10000x7500 = başlangıç bölgesi Tropik Sığlar)
 const KasabaBetik := preload("res://betikler/kasaba.gd")
+const KasabaUretici := preload("res://betikler/harita/kasaba_uretici.gd")
 const DiyalogBetik := preload("res://betikler/diyalog.gd")
 const KAYIT := "user://kayit.json"
 const KORSAN_HIZ := 165.0
@@ -125,6 +126,7 @@ func _ready() -> void:
 	deniz = DenizBetik.new()
 	add_child(deniz)
 	deniz.tohum = _dunya_tohumu()   # G15: kayıttaki tohum (yoksa yeni oyunda rastgele, denemede sabit)
+	deniz.kasaba_uretici = kasaba_verisi_uret   # G15+G16: yerleşim adaları karaya çıkılabilir kasaba olur
 	deniz.olustur(DUNYA)
 
 	for a in deniz.adalar:
@@ -156,6 +158,7 @@ func _ready() -> void:
 	for a in kasaba_adalari:
 		sim.kasaba_iskeleleri.append((a.iskele as Vector2) + Vector2(3.0 * 64.0 + 60.0, 32.0) + Vector2(150, 200))
 	sim.kolay = Rpg.zorluk == "kolay"
+	sim.kasaba_alisveris = ai_kasaba_alisverisi   # G18: AI korsanlar satıcı stoğundan alır
 	sim.haber.connect(_haber)
 	sim.gun_bitti.connect(_gun_bitti_maas)
 	limanlar = LimanBetik.new()
@@ -217,7 +220,7 @@ func _ready() -> void:
 
 	var argumanlar := OS.get_cmdline_user_args()
 	for a in argumanlar:
-		if a == "--deneme" or a == "--dunya" or a == "--denge" or a.begins_with("--onizleme="):
+		if a == "--deneme" or a == "--dunya" or a == "--denge" or a == "--ekonomi" or a.begins_with("--onizleme="):
 			test_modu = true
 	sim.etkin = not test_modu   # denemeler simülasyonu elle ilerletir
 	if not test_modu:
@@ -232,12 +235,21 @@ func _ready() -> void:
 			_dunya_denemesi()   # yalnız 100 günlük dünya dengesi (hızlı ayar için)
 		elif a == "--denge":
 			preload("res://betikler/deneme_g20.gd").denge(self)   # G21: uzun AI-AI savaş simülasyonları
+		elif a == "--ekonomi":
+			_ekonomi_denemesi()   # G21(b): 20 saatlik ekonomi + G15/G16/G18 bağlantı denemeleri
+
+
+func _ekonomi_denemesi() -> void:
+	await get_tree().process_frame
+	await preload("res://betikler/deneme_g21.gd").calistir(self)
+	print("EKONOMİ DENEMESİ BİTTİ")
+	get_tree().quit()
 
 
 ## G15: dünya tohumu — kayıtta varsa o (aynı dünya), yoksa yeni oyunda rastgele; deneme/önizlemede sabit.
 func _dunya_tohumu() -> int:
 	for a in OS.get_cmdline_user_args():
-		if a == "--deneme" or a == "--dunya" or a.begins_with("--onizleme="):
+		if a == "--deneme" or a == "--dunya" or a == "--ekonomi" or a.begins_with("--onizleme="):
 			return DenizBetik.VARSAYILAN_TOHUM
 	if FileAccess.file_exists(KAYIT):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
@@ -287,6 +299,21 @@ func _bolge_bildir() -> void:
 			var t := float(bv.get("tehlike", 1.0))
 			arayuz.bildir("%s — tehlike %s" % [str(bv.get("ad", b)), "düşük" if t < 1.2 else ("orta" if t < 1.6 else "YÜKSEK")])
 		_son_bolge = b
+
+
+## G15+G16 bağlantısı: dünya adasına tohumlu kasaba verisi (kasaba_uretici). Ada dikdörtgeni kasabanın boyutudur;
+## 8x6 karodan küçük eski liman adaları karaya çıkılamayan iskele limanı olarak kalır.
+func kasaba_verisi_uret(a: Dictionary) -> Dictionary:
+	var r: Rect2 = a.rect
+	var w := int(round(r.size.x / 64.0))
+	var h := int(round(r.size.y / 64.0))
+	if w < 8 or h < 6:
+		return {}
+	var girdi := {"tohum": int(a.get("tohum", 1)), "tur": str(a.get("tur", "koy")), "bolge": str(a.get("bolge", "tropik")),
+		"ad": str(a.ad), "merkez": r.get_center(), "boyut": [w, h]}
+	var kv := KasabaUretici.uret(girdi)
+	kv["ad"] = str(a.ad)   # haritadaki adla aynı
+	return kv
 
 
 func panel_genisligi() -> float:
@@ -1201,17 +1228,27 @@ func _dokulari_on_yukle() -> void:
 	V.on_yukle(yollar)
 
 
-## G11: tayfa maaşı — her oyun günü kişi başı ekonomi.maas.kisi_basina_gun altın (AI korsanlarla aynı tablo).
-## Kasa yetmezse ödenebilen kadar ödenir, moral düşer.
-func gunluk_maas() -> int:
+## G11 + G21(b): tayfa gideri — her oyun günü kişi başı maaş (ekonomi.maas.kisi_basina_gun) + yiyecek (yiyecek_kisi_gun).
+## Küsuratlı olduğu için birikir, tam altın kısmı ödenir (AI korsanlarla aynı tablo). 1 gün = 30 sn.
+var _maas_birikim := 0.0
+
+
+static func kisi_gideri() -> float:
+	var m: Dictionary = Rpg.veri("ekonomi").get("maas", {})
+	return float(m.get("kisi_basina_gun", 1.0)) + float(m.get("yiyecek_kisi_gun", 0.0))
+
+
+func gunluk_maas() -> float:
 	var n: int = kadro().filter(func(u): return str(u.durum) != "olu").size()
-	return n * int(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 2))
+	return n * kisi_gideri()
 
 
 func _gun_bitti_maas() -> void:
 	if test_modu:
 		return
-	var m := gunluk_maas()
+	_maas_birikim += gunluk_maas()
+	var m := int(floor(_maas_birikim))
+	_maas_birikim -= m
 	if altin >= m:
 		altin -= m
 	else:
@@ -1358,6 +1395,28 @@ func dukkan_al(tur: String, id: String, uye: Dictionary = {}) -> String:
 
 # --- G18: satıcılar (her satıcı yalnız kendi malını satar) ------------------------------------
 var dukkan_satici := {}   # açık dükkânın satıcı stok kaydı (boş = satıcısız tek sekmeli ekran, ör. liman tayfa salonu)
+
+
+## G18 + G13: karaya inen AI korsan, o kasabanın satıcılarından (yalnız onların stoğundan) alışveriş yapar.
+func ai_kasaba_alisverisi(k: Dictionary, ki: int, istekler: Array) -> Array:
+	if ki < 0 or ki >= kasaba_adalari.size():
+		return []
+	var kv = kasaba_adalari[ki].get("kasaba")
+	if not (kv is Dictionary):
+		return []
+	var tum: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(sim.gun) * 7919 + ki
+	for n in kv.get("npcler", []):
+		if tum.size() >= 2:
+			break
+		var id := str(n.get("id", ""))
+		var tur := Satici.npc_turu(id, kv)
+		if tur == "" or tur == "rehin_tuccari":
+			continue
+		var kay := Satici.kayit(durum.saticilar, id, tur, str(kv.get("tema", "balikci_koyu")), str(kv.get("bolge", "tropik")), int(sim.gun), int(kv.get("tohum", 1)))
+		tum.append_array(Satici.ai_alisveris(k, kay, istekler, rng, sim.kolay, 50, 2 - tum.size()))
+	return tum
 
 
 func satici_turu(npc: String) -> String:
@@ -2196,6 +2255,7 @@ func _test() -> void:
 	await preload("res://betikler/deneme_g19.gd").calistir(self)   # G19 gemi içinde hareket
 	await DenemeG16.calistir(self)   # G16 + G18 (ada NPC'leri, satıcılar)
 	if not preload("res://betikler/deneme_g20.gd").calistir(self): push_error("G20/G21 denemeleri başarısız")   # G20 yetenekler, G21 denge
+	await preload("res://betikler/deneme_g21.gd").calistir(self)   # G21(b) ekonomi + G15/G16/G18 bağlantısı
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()

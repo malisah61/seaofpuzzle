@@ -190,12 +190,12 @@ func _ada_aday(tur: String, rng: RandomNumberGenerator, rp: Rect2, bid: String) 
 	var h := 0
 	var r := 0.0
 	match tur:
-		"koy":
-			w = rng.randi_range(8, 10)
-			h = rng.randi_range(6, 8)
-		"sehir":
-			w = rng.randi_range(13, 15)
-			h = rng.randi_range(9, 11)
+		"koy":   # G16 kasaba üreticisinin köy boyu (12x9) — satıcı tezgâhları ve halk sığsın
+			w = rng.randi_range(11, 12)
+			h = rng.randi_range(8, 9)
+		"sehir":   # şehir 16x11
+			w = rng.randi_range(15, 16)
+			h = rng.randi_range(10, 11)
 		"kale":
 			w = rng.randi_range(7, 9)
 			h = rng.randi_range(6, 8)

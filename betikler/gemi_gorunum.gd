@@ -774,7 +774,7 @@ class GemiIc extends Control:
 		return u.yedek
 
 	func savas_listesi() -> Array:
-		return kadro.filter(func(u): return RpgS.ayakta(u) and not u.get("yedek", false)).slice(0, Dk.gemi_kadro(gemi))
+		return kadro.filter(func(u): return RpgS.ayakta(u) and not u.get("yedek", false)).slice(0, RpgS.on_saf_kapasitesi(str(gemi.get("sinif", "slup"))))   # G21(d): ön saf (en çok 6); oyun.savas_kadrosu() ile aynı
 
 	func _ayakta() -> int:
 		return kadro.filter(func(u): return RpgS.ayakta(u)).size()
@@ -1033,8 +1033,8 @@ class GemiIc extends Control:
 
 	func _ust_bilgi(f: Font) -> void:
 		var s := Dk.sinif(str(gemi.get("sinif", "slup")))
-		var baslik := "%s — %s  ·  Savaş kadrosu %d/%d (ayakta %d)  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Üst Güverte" if kat == 0 else "Alt Kat",
-			savas_listesi().size(), Dk.gemi_kadro(gemi), _ayakta(), rehineler.size(), Dk.gemi_ambar(gemi)]
+		var baslik := "%s — %s  ·  Ön saf %d/%d · Tayfa %d/%d (ayakta %d)  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Üst Güverte" if kat == 0 else "Alt Kat",
+			savas_listesi().size(), RpgS.on_saf_kapasitesi(str(gemi.get("sinif", "slup"))), kadro.size(), Dk.gemi_kadro(gemi), _ayakta(), rehineler.size(), Dk.gemi_ambar(gemi)]
 		draw_rect(Rect2(12, 12, maxf(f.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, 560.0) + 28, 72), Color(0.08, 0.05, 0.03, 0.78))
 		draw_string(f, Vector2(24, 46), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.9, 0.6))
 		var saat_yazi := "Saat %02d:%02d · %s" % [int(saat), int(fmod(saat, 1.0) * 60.0), "SAVAŞ ALARMI!" if alarm_acik else _vakit_adi()]

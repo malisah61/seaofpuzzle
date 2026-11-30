@@ -35,13 +35,16 @@
 - **Karakter tarzı (kullanıcı kararı, 29 Kasım akşamı): tombul, büyük kafalı (Puzzle Pirates oranları).** Kod çizimi bu oranlarda; NPC görselleri Sprite Atölye chibi hattından (kıyafet hattının ince gövdesi kullanılmaz). Gemi içi = izometrik güverte (`GemiIc`, üst güverte + alt kat).
 - Mürettebat görselleri: Sprite Atölye chibi hattı (`m3_*` sayfaları, telefon belleği için 64 px kareye küçültülür); yoksa `karakter.gd` PALETLER ile kod çizimi.
 
+- **1 Aralık gecesi (G15-G21):** `betikler/harita/bolgeler.gd` + `veri/bolgeler.json` (5 bölge), `deniz.gd` 24000x18000 tohumlu dünya, 2000 px parçalar (yalnız yakındakiler çizilir), uzamsal dizin, `kasaba_uretici` kancası (oyun.kasaba_verisi_uret → `betikler/harita/kasaba_uretici.gd`; köy/şehir adası = tembel kurulan kasaba), kayıtta `harita` (tohum + sis). `satici.gd` + `veri/satici_stok.json` + `veri/ada_temalari.json` (her NPC kendi stoğu; `oyun.satici_ac`, AI korsan `oyun.ai_kasaba_alisverisi`), `veri/gemi_turleri.json` (korsan/tüccar/donanma/balıkçı/kaçakçı, yakın tam/uzak soyut), `gemi_ici_hareket.gd` (AStarGrid2D, merdiven, rutin, alarm), `savas/yetenekler.gd` + `veri/yetenekler.json` + `savas/yetenek_agaci.gd` (aktif/pasif/kaptan gücü/ağaç). Kural: ön saf en çok 6 (`Rpg.on_saf_kapasitesi`), yedek azalan getiri; maaş 0,8 + yiyecek 0,2 /kişi/gün (küsurat birikir). Denemeler: `deneme_g15/g16/g19/g20/g21.gd`; `-- --denge` (savaş), `-- --ekonomi` (20 saat ekonomi + dünya bağlantısı).
+- **TEK ÇALIŞTIRMA KURALI (30 Kasım):** gece görevi her tetiklemede bir kez çalışır; kendini yeniden tetiklemez/zamanlamaz. Bitmeyen iş GUNLUK.md'ye yazılır.
+
 ## Test (göndermeden önce mutlaka)
 ```
 godot --headless --path . --editor --quit          # içe aktar, parse hatası var mı
 godot --headless --path . -- --deneme              # "TEST TAMAM" yazmalı
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --onizleme=onizleme
 ```
-Son komut `onizleme/` klasörüne 30 ekran görüntüsü yazar (7-10, 12, 27 Match-3 bordalama, 30 karada kaptan düellosu, 21 hareket halinde harita (G1 siyah oranı yazılır), 22 gemi sınıfları, 23-24 dükkân, 25 gemi içi, 26 korsanlar tablosu, 28-29 yeni NPC'ler, 33-36 Aşama C: liman ekranı, harita sancakları (34, 34b korsan limanı), kuşatma savaşı, kendi limanın). `-- --dunya` yalnız 100 günlük dünya dengesini çalıştırır; görüntülere bakıp kontrol et ve depoya ekle.
+Son komut `onizleme/` klasörüne ~70 ekran görüntüsü yazar (50-53 büyük dünya, 55-59 kasaba/satıcı, 60-63 gemi içi, 65-68 yetenekler; (7-10, 12, 27 Match-3 bordalama, 30 karada kaptan düellosu, 21 hareket halinde harita (G1 siyah oranı yazılır), 22 gemi sınıfları, 23-24 dükkân, 25 gemi içi, 26 korsanlar tablosu, 28-29 yeni NPC'ler, 33-36 Aşama C: liman ekranı, harita sancakları (34, 34b korsan limanı), kuşatma savaşı, kendi limanın). `-- --dunya` yalnız 100 günlük dünya dengesini çalıştırır; görüntülere bakıp kontrol et ve depoya ekle.
 
 ## Derleme
 `main`'e her push'ta `.github/workflows/android.yml` APK derler ve `son-surum` sürümüne yükler.

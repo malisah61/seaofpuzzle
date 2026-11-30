@@ -1789,6 +1789,188 @@
    "seed": 82,
    "tarif": "small round wooden tavern table with green felt top, a leather dice cup and five white dice, a few gold coins, cute cartoon game prop seen from 3/4 top-down angle, thick dark outline, saturated colors, light from top-left, centered, single object, plain flat solid medium gray background",
    "cikti": "varliklar/uretilen/esya/zar_masasi.png"
+  },
+  {
+   "ad": "yt_gulle_yagmuru",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 91,
+   "tarif": "three black iron cannonballs falling with orange fire trails, skill ability game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/yetenek/gulle_yagmuru.png"
+  },
+  {
+   "ad": "yt_acil_mudahale",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 92,
+   "tarif": "red and white medical satchel with a glowing green cross and a small bandage roll, skill ability game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/yetenek/acil_mudahale.png"
+  },
+  {
+   "ad": "yt_sabotaj",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 93,
+   "tarif": "heavy iron padlock with a coiled chain and a purple spark, skill ability game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/yetenek/sabotaj.png"
+  },
+  {
+   "ad": "yt_siper",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 94,
+   "tarif": "crossed steel sabre in front of a round wooden buckler shield with blue glow, skill ability game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/yetenek/siper.png"
+  },
+  {
+   "ad": "yt_manevra",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 95,
+   "tarif": "wooden ship steering wheel spinning with curved blue wind arrows around it, skill ability game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/yetenek/manevra.png"
+  },
+  {
+   "ad": "yt_kaptan_emri",
+   "tur": "esya",
+   "stil": "cartoon",
+   "adet": 2,
+   "boyut": [
+    512,
+    512
+   ],
+   "seed": 96,
+   "tarif": "golden pirate captain tricorn hat above a raised cutlass with a golden starburst, skill ability game UI icon, cartoon style, thick dark outline, saturated colors, bright highlight top-left, centered, single object, plain flat solid medium gray background",
+   "cikti": "varliklar/uretilen/yetenek/kaptan_emri.png"
+  },
+  {
+   "ad": "koylu_balikci",
+   "hat": "chibi",
+   "chibi": {
+    "tip": "rogue",
+    "renk": {
+     "ust": "#3f7fb5",
+     "ust2": "#e8d9a8",
+     "alt": "#5a4a3a",
+     "bot": "#2a1a12",
+     "sac": "#6b4a2a",
+     "ten": "#d9a47a"
+    },
+    "sapka_ek": "bandana",
+    "sapka_renk": "#c23b2b",
+    "sag_el": "yok",
+    "sol_el": "yok",
+    "goz_bandi": false,
+    "animasyonlar": [
+     "idle",
+     "walk",
+     "interact"
+    ]
+   },
+   "cikti": "varliklar/uretilen/karakterler/koylu_balikci_sprite_sheet.png"
+  },
+  {
+   "ad": "koylu_kadin",
+   "hat": "chibi",
+   "chibi": {
+    "tip": "mage",
+    "renk": {
+     "ust": "#c75b8f",
+     "ust2": "#f2e2c4",
+     "alt": "#7a4a2e",
+     "bot": "#2a1a12",
+     "sac": "#2a1a12",
+     "ten": "#f0c8a0"
+    },
+    "sapka_ek": "yok",
+    "sapka_renk": "#000000",
+    "sag_el": "yok",
+    "sol_el": "yok",
+    "goz_bandi": false,
+    "animasyonlar": [
+     "idle",
+     "walk",
+     "interact"
+    ]
+   },
+   "cikti": "varliklar/uretilen/karakterler/koylu_kadin_sprite_sheet.png"
+  },
+  {
+   "ad": "koylu_muhafiz",
+   "hat": "chibi",
+   "chibi": {
+    "tip": "knight",
+    "renk": {
+     "ust": "#8a2b2b",
+     "ust2": "#c8c8c8",
+     "alt": "#33333d",
+     "bot": "#2a1a12",
+     "sac": "#3a2a1a",
+     "ten": "#e2b08a"
+    },
+    "sapka_ek": "yok",
+    "sapka_renk": "#000000",
+    "sag_el": "mizrak",
+    "sol_el": "yok",
+    "goz_bandi": false,
+    "animasyonlar": [
+     "idle",
+     "walk",
+     "interact"
+    ]
+   },
+   "cikti": "varliklar/uretilen/karakterler/koylu_muhafiz_sprite_sheet.png"
+  },
+  {
+   "ad": "koylu_tuccar",
+   "hat": "chibi",
+   "chibi": {
+    "tip": "barbarian",
+    "renk": {
+     "ust": "#2f7a4a",
+     "ust2": "#e8c04a",
+     "alt": "#4a3a2a",
+     "bot": "#2a1a12",
+     "sac": "#1a1a1a",
+     "ten": "#c48a5e"
+    },
+    "sapka_ek": "yok",
+    "sapka_renk": "#000000",
+    "sag_el": "yok",
+    "sol_el": "yok",
+    "goz_bandi": false,
+    "animasyonlar": [
+     "idle",
+     "walk",
+     "interact"
+    ]
+   },
+   "cikti": "varliklar/uretilen/karakterler/koylu_tuccar_sprite_sheet.png"
   }
  ]
 }

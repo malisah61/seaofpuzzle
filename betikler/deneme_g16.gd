@@ -320,7 +320,7 @@ static func onizleme(o: Node, klasor: String) -> void:
 			break
 	var v := Uretici.uret({"tohum": 4242, "tur": "koy", "bolge": "tropik", "ad": "", "merkez": m})
 	var ada := ada_kaydi(o, v, m)
-	var ciz = DenizBetik.AdaCizici.new()
+	var ciz := AdaCiz.new()
 	ciz.d = o.deniz
 	ciz.a = ada
 	o.add_child(ciz)
@@ -338,3 +338,12 @@ static func onizleme(o: Node, klasor: String) -> void:
 	o.gemiye_bin()
 	yk.queue_free()
 	ciz.queue_free()
+
+
+## Önizleme için tek adayı çizen küçük düğüm (deniz.gd artık parça düğümleriyle çiziyor)
+class AdaCiz extends Node2D:
+	var d: Node2D
+	var a: Dictionary
+
+	func _draw() -> void:
+		d.ada_ciz(self, a)

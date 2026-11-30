@@ -33,6 +33,7 @@ const MAKS_SEVIYE := 10
 const DEMIR_SN := 45.0
 const LIMAN_ZIYARETCI_MAKS := 2     # bir kasabada aynı anda en çok 2 korsan (telefon performansı)
 const KASABA_ZIYARET_MESAFE := 6000.0   # G15: büyük dünyada korsan yalnız yakındaki kasabaya yanaşır (hepsi başlangıca göçmesin)
+var kasaba_alisveris: Callable   # G18: func(korsan, kasaba_no, istekler) -> Array — kasabadaki satıcıların stoğundan alım (oyun.gd)
 var kasaba_iskeleleri: Array = []   # [Vector2] AI demir yerleri (oyun.gd kurar)
 
 var deniz: Node2D
@@ -68,7 +69,7 @@ func kur(d: Node2D, tohum := 61) -> void:
 		# G15: tanınmış (adlı) korsanlar başlangıca yakın sularda doğar (oyuncu ilk saatlerde onlarla karşılaşır)
 		var vv: Dictionary = (v as Dictionary).duplicate()
 		if deniz != null and deniz.has_method("bolgede_nokta"):
-			vv["_p"] = _bos_nokta("korsan", _agirlikli({"tropik": 2.0, "acik": 2.0, "korsan": 1.0}))
+			vv["_p"] = _bos_nokta("korsan", _agirlikli({"tropik": 1.5, "acik": 2.0, "korsan": 2.0}))
 		liste.append(_kayit(vv))
 	while liste.size() < HEDEF:
 		liste.append(_yeni_kucuk())
@@ -316,10 +317,8 @@ static func guc_puani(k: Dictionary) -> float:
 	var kadro: Array = k.get("kadro", [])
 	var ek := Dukkan.taraf_bonusu(k.kaptan, kadro, k.gemi, "bordalama")
 	var c := Rpg.carpanlar(kadro, ek)
-	var can := float(k.kaptan.get("can_max", 190))
-	for u in kadro:
-		if Rpg.ayakta(u):
-			can += float(u.get("can_max", 40)) * 0.6
+	# G21(d): kalabalık kadronun canı azalan getiriyle (ön saf 6 tam, yedekler azalan payla) — Match-3 ile aynı kural
+	var can := float(k.kaptan.get("can_max", 190)) + Rpg.kadro_can_katkisi(kadro)
 	var g: Dictionary = k.gemi
 	var top := 1.0 + 0.04 * float(g.get("top_sayi", 0)) * float(g.get("top_kalite", 1))
 	return can * float(c.A) * float(c.D) * top * (0.5 + float(k.get("govde", 100.0)) / 200.0)
@@ -430,7 +429,7 @@ func gun_isle() -> void:
 		var ea: Dictionary = Rpg.veri("ekonomi").get("ai", {})
 		var gelir := int((float(ea.get("gelir_taban", 20)) + float(ea.get("gelir_seviye", 5)) * float(k.seviye) + float(ea.get("gelir_sinif", 4)) * sira) \
 			* (float(ea.get("tuccar_carpan", 1.6)) if tuccar and korsan_mi(k) else 1.0) * float(tur_veri(k).get("gelir_carpan", 1.0)) * hiz) + _rng.randi() % 12
-		var maas := (k.kadro as Array).size() * int(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 2)) + sira * int(ea.get("maas_sinif", 3)) \
+		var maas := int(round((k.kadro as Array).size() * (float(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 1.0)) + float(Rpg.veri("ekonomi").get("maas", {}).get("yiyecek_kisi_gun", 0.0))))) + sira * int(ea.get("maas_sinif", 3)) \
 			+ int(pow(float(k.seviye), 1.5) * float(ea.get("maas_un_kat", 2.0)))   # ünlü kaptanın tayfası daha çok ister
 		k.altin = int(k.altin) + gelir - maas
 		if int(k.altin) < 0:
@@ -506,7 +505,7 @@ func gun_isle() -> void:
 
 
 ## Limanda alışveriş: kişiliğin harcama sırasıyla, dukkan.gd ile aynı fiyat ve kurallar (kolay modda %25 pahalı).
-func alisveris(k: Dictionary) -> void:
+func alisveris(k: Dictionary, kasaba_no := -1) -> void:
 	var carpan := 1.25 if kolay else 1.0
 	var g: Dictionary = k.gemi
 	# Önce rehin fidyesi ve onarım
@@ -514,6 +513,14 @@ func alisveris(k: Dictionary) -> void:
 		k.altin = int(k.altin) + int(r.get("deger", 40))
 		istatistik.fidye += 1
 	(k.rehineler as Array).clear()
+	# G18: karaya inilen kasabada her satıcı yalnız kendi stoğundan satar (oyuncuyla aynı fiyat ve stok)
+	if kasaba_no >= 0 and kasaba_alisveris.is_valid():
+		var alinan: Array = kasaba_alisveris.call(k, kasaba_no, kisilik(k).get("harcama", []))
+		istatistik.alisveris += alinan.size()
+		istatistik["satici_alim"] = int(istatistik.get("satici_alim", 0)) + alinan.size()
+		if not alinan.is_empty():
+			Rpg.adlari_tekillestir(k.kadro, _rng)
+			return
 	var yedek := 50
 	var alinan := 0
 	for istek in kisilik(k).get("harcama", []):
@@ -710,6 +717,7 @@ func hedefe_vardi(k: Dictionary) -> Vector2:
 
 
 func demirle(k: Dictionary, ki: int) -> void:
+	k.son_kasaba = ki
 	k.demir = {"kasaba": ki, "gecen": 0.0, "sure": DEMIR_SN}
 	k.p = kasaba_iskeleleri[ki]
 	k.hedef = k.p
@@ -735,7 +743,7 @@ func demir_isle(k: Dictionary, dt: float) -> bool:
 func limandan_ayril(k: Dictionary) -> void:
 	k.demir = {}
 	k.son_ziyaret = gun
-	alisveris(k)
+	alisveris(k, int(k.get("son_kasaba", -1)))
 	istatistik.ziyaret += 1
 	k.bekleme = maxf(float(k.bekleme), 8.0)
 	k.hedef = yeni_hedef(k)

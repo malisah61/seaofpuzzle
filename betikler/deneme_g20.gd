@@ -1,7 +1,7 @@
 extends RefCounted
 ## G20 (karakter güçleri) + G21 (a, c, d) denge denemeleri ve simülasyonları.
 ## --deneme: yetenek etkileri, bekleme, ağaç, AI yetenek kullanımı + kısa AI-AI denge turu (hedef aralık denetimi).
-## --denge: uzun simülasyonlar (500 strateji savaşı, güç oranı eğrisi, mürettebat sayısı) → belgeler/DENGE_SAVAS.md tabloları stdout'a.
+## --denge: uzun simülasyonlar (500 strateji savaşı, güç oranı eğrisi, mürettebat sayısı) → TASARIM.md 14 (DENGE ANALİZİ) tabloları stdout'a.
 
 const SavasBetik := preload("res://betikler/savas/savas_yoneticisi.gd")
 const Motor := preload("res://betikler/savas/match3_motoru.gd")
