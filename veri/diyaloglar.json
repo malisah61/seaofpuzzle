@@ -1949,5 +1949,143 @@
     ]
    }
   }
+ },
+ "tuccar_gemi": {
+  "ad": "{korsan}",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Selam kaptan! Ambarımız baharat ve kumaş dolu, limana yetiştirmemiz lazım. Rüzgârın bol olsun!",
+    "duygu": "happy",
+    "secenekler": [
+     {
+      "metin": "Selamla ve yoluna devam et",
+      "git": "son"
+     },
+     {
+      "metin": "Yağmala! Bordala (kötü ün +15, donanma seni arar)",
+      "etki": [
+       "savas:bordalama"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "balikci": {
+  "ad": "{korsan}",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Hey kaptan, ağlarımıza dikkat! Bugün palamut bol, istersen limanda taze balık bulursun.",
+    "duygu": "happy",
+    "secenekler": [
+     {
+      "metin": "Bol kısmet! Yoluna devam et",
+      "git": "son"
+     },
+     {
+      "metin": "Teknesine saldır (kötü ün +20, halk öfkelenir)",
+      "etki": [
+       "savas:bordalama"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "kacakci": {
+  "ad": "{korsan}",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Sessiz ol... Biz burada yokuz, sen de bizi görmedin. Gizli koylarda iyi mallar saklanır, anladın mı?",
+    "duygu": "neutral",
+    "secenekler": [
+     {
+      "metin": "Görmedim say. Yoluna devam et",
+      "git": "son"
+     },
+     {
+      "metin": "Kaçak malına el koy! Bordala",
+      "etki": [
+       "savas:bordalama"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "donanma": {
+  "ad": "{korsan}",
+  "giris": [
+   {
+    "git": "selam"
+   }
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Donanma devriyesi! Bu sular güvende tutulur. Korsan görürsen haber ver, kaptan.",
+    "duygu": "neutral",
+    "secenekler": [
+     {
+      "metin": "Baş üstüne! Yoluna devam et",
+      "git": "son"
+     },
+     {
+      "metin": "Devriyeye saldır! (çok güçlü, kötü ün +10)",
+      "etki": [
+       "savas:bordalama"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "donanma_takip": {
+  "ad": "{korsan}",
+  "giris": [
+   {
+    "git": "tehdit"
+   }
+  ],
+  "dugumler": {
+   "tehdit": {
+    "metin": "Adın tüccar yağmalayan korsanlar listesinde! Yelkenleri indir ve teslim ol!",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Bordala! (Mürettebatla Match-3)",
+      "etki": [
+       "savas:bordalama"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Kaç! Rüzgârı arkana al! (şans {kac_sans})",
+      "etki": [
+       "savas:kac"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
  }
 }

@@ -45,9 +45,11 @@ func kur(d: Node2D, s: Node, tohum := 71) -> void:
 				if str(v.ad) == str(a.ad):
 					l = (v as Dictionary).duplicate(true)
 		if l.is_empty():
-			# Küçük ada limanı: kasabasız, yalnız denizden yanaşılır
+			# Küçük ada limanı: kasabasız, yalnız denizden yanaşılır.
+			# G15: büyük dünyada köy/şehir/kale adaları da liman; adları adanın kendisi (ör. "Yunus Köyü", "Amiral Kalesi")
 			kucuk_no += 1
-			var ad := "%s Limanı" % a.ad
+			var tur := str(a.get("tur", "koy"))
+			var ad := "%s Limanı" % a.ad if int(a.get("no", 0)) < 32 else str(a.ad)
 			for ek in ["İskelesi", "Koyu İskelesi", "Barınağı"]:
 				if liste.filter(func(x): return str(x.ad) == ad).is_empty():
 					break
@@ -55,6 +57,21 @@ func kur(d: Node2D, s: Node, tohum := 71) -> void:
 			l = {"id": "ada_%d" % kucuk_no, "ad": ad, "sahip": "tarafsiz", "vergi": 12 + (kucuk_no * 7) % 10,
 				"tamir_fiyat": 1, "alim": [["tayfa", "topcu"], ["tayfa", "dumenci"], ["tayfa", "cerrah"]][kucuk_no % 3],
 				"garnizon": {"guc": 1 + kucuk_no % 2, "kadro": "tayfa"}, "hakimiyet_yaricap": 700, "fidye_carpani": 0.9}
+			# G15: yerleşim türüne göre vergi/garnizon (şehir zengin, kale ağır garnizonlu ve kale muhafızlarının)
+			if tur == "sehir":
+				l.vergi = 26 + (kucuk_no * 5) % 12
+				l.garnizon = {"guc": 2, "kadro": "kilic_ustasi"}
+				l.hakimiyet_yaricap = 950
+				l.fidye_carpani = 1.1
+				l.tamir_fiyat = 1
+			elif tur == "kale":
+				l.sahip = "kale"
+				l.vergi = 32 + (kucuk_no * 3) % 14
+				l.garnizon = {"guc": 3, "kadro": "kilic_ustasi"}
+				l.hakimiyet_yaricap = 1100
+				l.fidye_carpani = 1.3
+				l.tamir_fiyat = 2
+			l.bolge = str(a.get("bolge", "tropik"))
 		l.kasaba = a.kasaba != null
 		l.merkez = (a.rect as Rect2).get_center()
 		l.rect = a.rect
@@ -228,6 +245,8 @@ func gun_isle() -> void:
 		for k in sim.liste:
 			if not sim.aktif(k) or float(k.bekleme) > 0.0 or str(l.korsan_id) == str(k.id):
 				continue
+			if str(k.get("tur", "korsan")) != "korsan":
+				continue   # G17: yalnız korsanlar liman kuşatır
 			if (k.p as Vector2).distance_to(l.merkez) > float(l.hakimiyet_yaricap):
 				continue
 			if liste.filter(func(x): return str(x.korsan_id) == str(k.id)).size() >= KORSAN_MAKS_LIMAN:
@@ -336,8 +355,16 @@ func yukle(v: Dictionary) -> void:
 func _draw() -> void:
 	var f := ThemeDB.fallback_font
 	var kule := V.uretilen("liman/kale_kule.png")
+	# G15: büyük dünyada yalnız ekran çevresindeki limanlar çizilir
+	var kam := get_viewport().get_camera_2d()
+	var gorus := Rect2(-1e9, -1e9, 2e9, 2e9)
+	if kam != null:
+		var ekran := get_viewport_rect().size / kam.zoom
+		gorus = Rect2(kam.get_screen_center_position() - ekran / 2.0, ekran).grow(1300.0)
 	for l in liste:
 		if deniz != null and not deniz.acik_mi(l.merkez):
+			continue
+		if not gorus.has_point(l.merkez):
 			continue
 		var renk := sahip_rengi(l)
 		var r: Rect2 = l.rect

@@ -11,6 +11,13 @@ extends Node
 ## Batan/zayıflayanların yerine birkaç gün sonra yeni küçük korsanlar doğar (nüfus HEDEF civarında kalır).
 ## Telefon performansı: hareket korsanlar.gd'de (ekran dışı seyrek), gün hesabı sadece gün sonunda.
 ## Oyuncu bir korsanla karşılaşınca savas_yoneticisi bu kaydın O ANKİ gerçek gücünü kullanır.
+## G17: dünyada aynı anda ~50 gemi: korsanlar (22) + tüccarlar, donanma devriyeleri, balıkçılar, kaçakçılar
+## (veri/gemi_turleri.json). Hepsi aynı kayıt şemasındadır (`tur` alanı ayırır); bölgelere göre doğarlar (bolgeler.json
+## `gemi` ağırlıkları). Rotaları türe göre: korsan avlanır, tüccar limandan limana, donanma kendi bölgesinde devriye
+## gezip korsan avlar, balıkçı ev adasının kıyısında, kaçakçı gizli koy ile liman arasında. AI-AI savaşları türlerin
+## `saldirir` listesine göre (donanma→korsan, korsan→tüccar...). Oyuncu tüccar/balıkçı/donanma batırınca KÖTÜ ÜN artar;
+## kötü ün eşiği aşılınca donanma oyuncuyu da kovalar. Yakındaki gemiler korsanlar.gd'de tam simüle edilir,
+## uzaktakiler `soyut_adim` ile (düğüm yok, takip/çarpışma kararı yok, yalnız rotada ilerleme).
 
 signal haber(metin: String, onemli: bool)
 signal gun_bitti                 # Aşama C: limanlar vergi ve AI kuşatmalarını bu sinyalle işler
@@ -18,13 +25,14 @@ signal gun_bitti                 # Aşama C: limanlar vergi ve AI kuşatmaların
 const Dukkan := preload("res://betikler/dukkan.gd")
 const Rpg := preload("res://betikler/durum/rpg.gd")
 const GUN_SN := 30.0
-const HEDEF := 10
+const HEDEF := 22                # G17: aynı anda dünyadaki korsan sayısı hedefi (eskiden 10)
 const SAVAS_MESAFE := 320.0
 const MAKS_SEVIYE := 10
 ## G13: AI korsanlar kasaba limanlarına yanaşıp demirler; kaptan + birkaç tayfa karaya inip meyhane/dükkân/tersane
 ## dolaşır (kasaba.gd çizer), DEMIR_SN sonunda alışverişi yapıp gemiye döner ve yola çıkar.
 const DEMIR_SN := 45.0
 const LIMAN_ZIYARETCI_MAKS := 2     # bir kasabada aynı anda en çok 2 korsan (telefon performansı)
+const KASABA_ZIYARET_MESAFE := 6000.0   # G15: büyük dünyada korsan yalnız yakındaki kasabaya yanaşır (hepsi başlangıca göçmesin)
 var kasaba_iskeleleri: Array = []   # [Vector2] AI demir yerleri (oyun.gd kurar)
 
 var deniz: Node2D
@@ -40,6 +48,10 @@ var _rng := RandomNumberGenerator.new()
 var _veri := {}
 var _ad_sira := 0
 var _sonraki_no := 0
+var _turler := {}                # veri/gemi_turleri.json → turler
+var kotu_un := 0.0               # G17: oyuncunun kötü ünü (tüccar/balıkçı/donanma batırınca artar)
+var tam_say := 0                 # G17: son karede tam simüle edilen gemi sayısı (korsanlar.gd yazar)
+var soyut_say := 0
 
 
 func _ready() -> void:
@@ -50,11 +62,145 @@ func kur(d: Node2D, tohum := 61) -> void:
 	deniz = d
 	_rng.seed = tohum
 	_veri = Dukkan._json("res://veri/korsanlar.json")
+	_turler = Dukkan._json("res://veri/gemi_turleri.json").get("turler", {})
 	liste.clear()
 	for v in _veri.get("korsanlar", []):
-		liste.append(_kayit(v))
+		# G15: tanınmış (adlı) korsanlar başlangıca yakın sularda doğar (oyuncu ilk saatlerde onlarla karşılaşır)
+		var vv: Dictionary = (v as Dictionary).duplicate()
+		if deniz != null and deniz.has_method("bolgede_nokta"):
+			vv["_p"] = _bos_nokta("korsan", _agirlikli({"tropik": 2.0, "acik": 2.0, "korsan": 1.0}))
+		liste.append(_kayit(vv))
 	while liste.size() < HEDEF:
 		liste.append(_yeni_kucuk())
+	# G17: diğer gemi türleri (korsanlar listenin başında kalır: eski denemeler ilk 10 kaydı korsan bekler)
+	for t in _turler:
+		if t == "korsan":
+			continue
+		for i in int(_turler[t].get("hedef", 0)):
+			liste.append(_tur_yeni(t))
+
+
+## Gemi türü verisi (gemi_turleri.json).
+func tur_veri(k_ya_da_tur) -> Dictionary:
+	var t: String = k_ya_da_tur if k_ya_da_tur is String else str((k_ya_da_tur as Dictionary).get("tur", "korsan"))
+	return _turler.get(t, {})
+
+
+func tur(k: Dictionary) -> String:
+	return str(k.get("tur", "korsan"))
+
+
+func korsan_mi(k: Dictionary) -> bool:
+	return tur(k) == "korsan"
+
+
+## G17: bu gemi oyuncuyu kovalar mı? Korsan hep; donanma oyuncunun kötü ünü eşiği aşınca; diğerleri asla.
+func dusman_oyuncu(k: Dictionary) -> bool:
+	var d = tur_veri(k).get("dusman_oyuncu", true)
+	if d is String and d == "kotu_un":
+		return kotu_un >= float(Dukkan._json("res://veri/gemi_turleri.json").get("kotu_un_esik", 30))
+	return bool(d)
+
+
+## G17: karşılaşma konuşması (diyaloglar.json): korsan "korsan", diğer türler kendi konuşması.
+func diyalog_id(k: Dictionary) -> String:
+	if tur(k) == "donanma" and dusman_oyuncu(k):
+		return "donanma_takip"
+	return str(tur_veri(k).get("diyalog", "korsan"))
+
+
+## A, B'ye AI-AI savaşta saldırır mı?
+func saldirir_mi(a: Dictionary, b: Dictionary) -> bool:
+	return (tur_veri(a).get("saldirir", ["korsan"]) as Array).has(tur(b))
+
+
+func tur_sayilari() -> Dictionary:
+	var d := {}
+	for k in liste:
+		if aktif(k):
+			d[tur(k)] = int(d.get(tur(k), 0)) + 1
+	return d
+
+
+## Yeni (korsan olmayan) tür gemisi: veri/gemi_turleri.json'dan sınıf, kadro, kaptan, kese.
+func _tur_yeni(t: String) -> Dictionary:
+	var tv: Dictionary = _turler.get(t, {})
+	var sinif := _agirlikli(tv.get("sinif", {"slup": 1}))
+	var kap: Dictionary = tv.get("kaptan", {})
+	var kd: Dictionary = tv.get("kadro", {})
+	var havuz: Array = kd.get("havuz", ["tayfa"])
+	var kadro: Array = []
+	for i in _rng.randi_range(int(kd.get("min", 1)), int(kd.get("max", 2))):
+		kadro.append(str(havuz[_rng.randi() % havuz.size()]))
+	var adlar: Array = tv.get("adlar", [str(tv.get("ad", t))])
+	var kullanilan := {}
+	for k in liste:
+		kullanilan[str(k.get("ad", ""))] = true
+	var ad := "%s %s" % [str(tv.get("ad", t)), str(adlar[_rng.randi() % adlar.size()])]
+	for deneme in 20:
+		if not kullanilan.has(ad):
+			break
+		ad = "%s %s" % [str(tv.get("ad", t)), str(adlar[_rng.randi() % adlar.size()])]
+	if kullanilan.has(ad):
+		ad = "%s %d" % [ad, _sonraki_no]
+	var al: Array = tv.get("altin", [100, 200])
+	var sira := int(Dukkan.sinif(sinif).get("sira", 1))
+	var v := {"id": "%s_%d" % [t, _sonraki_no], "ad": ad, "tur": t,
+		"kisilik": {"tuccar": "tuccar", "donanma": "saldirgan", "balikci": "tuccar", "kacakci": "temkinli"}.get(t, "temkinli"),
+		"yelken": tv.get("yelken", [0.9, 0.9, 0.85]), "bayrak": tv.get("bayrak", [0.3, 0.3, 0.3]),
+		"altin": _rng.randi_range(int(al[0]), int(al[1])), "un": 20.0 * sira if t == "donanma" else 5.0,
+		"gemi": {"sinif": sinif, "govde": 1, "yelken": 1, "top_sayi": 1 + sira * (2 if t == "donanma" else 1), "top_kalite": 2 if t == "donanma" else 1, "ambar": 1 if t == "tuccar" else 0, "esyalar": []},
+		"kaptan": {"saldiri": _aralik(kap, "saldiri", 8), "savunma": _aralik(kap, "savunma", 7), "hiz": _aralik(kap, "hiz", 9), "can_max": _aralik(kap, "can_max", 180), "kusanilan": {}},
+		"kadro": kadro}
+	var k := _kayit(v)
+	if t == "balikci" and deniz != null:
+		var evler: Array = deniz.adalar.filter(func(a): return bool(a.liman) and str(a.get("bolge", "")) != "korsan")
+		if not evler.is_empty():
+			var ev: Dictionary = evler[_rng.randi() % evler.size()]
+			k.ev_ada = int(ev.get("no", deniz.adalar.find(ev)))
+			k.p = _kiyi_noktasi(ev)
+			k.hedef = k.p
+	if t == "donanma":
+		k.ev_bolge = deniz.bolge_id(k.p) if deniz != null and deniz.has_method("bolge_id") else "donanma"
+	return k
+
+
+func _aralik(kap: Dictionary, alan: String, v0: float) -> float:
+	var a: Array = kap.get(alan, [v0, v0])
+	return _rng.randf_range(float(a[0]), float(a[1]))
+
+
+func _agirlikli(agirlik: Dictionary) -> String:
+	var top := 0.0
+	for a in agirlik:
+		top += float(agirlik[a])
+	var z := _rng.randf() * top
+	for a in agirlik:
+		z -= float(agirlik[a])
+		if z <= 0.0:
+			return str(a)
+	return str(agirlik.keys()[0]) if not agirlik.is_empty() else ""
+
+
+## Türün doğacağı bölge (bolgeler.json `gemi` ağırlıkları).
+func _dogum_bolgesi(t: String) -> String:
+	if deniz == null or not deniz.has_method("bolge_id"):
+		return ""
+	var ag := {}
+	for id in deniz.bolgeler.idler():
+		ag[id] = float(deniz.bolgeler.bolge(id).get("gemi", {}).get(t, 0.0))
+	return _agirlikli(ag)
+
+
+func _kiyi_noktasi(a: Dictionary) -> Vector2:
+	var r: Rect2 = (a.rect as Rect2)
+	var c := r.get_center()
+	for deneme in 12:
+		var p := c + Vector2.from_angle(_rng.randf() * TAU) * (r.size.length() * 0.5 + _rng.randf_range(180.0, 420.0))
+		p = p.clamp(Vector2(200, 200), deniz.boyut - Vector2(200, 200))
+		if deniz.carpisma(p).itme == Vector2.ZERO:
+			return p
+	return c + Vector2(r.size.x * 0.5 + 250.0, 0)
 
 
 func kisilik(k: Dictionary) -> Dictionary:
@@ -77,8 +223,9 @@ func _kayit(v: Dictionary) -> Dictionary:
 	for s in v.get("kadro", []):
 		kadro.append(Dukkan.yeni_uye(str(s), _rng))
 	Rpg.adlari_tekillestir(kadro, _rng)
-	var p := _bos_nokta()
-	var k := {"id": str(v.get("id", "k%d" % _sonraki_no)), "ad": str(v.get("ad", "Korsan")), "kisilik": str(v.get("kisilik", "temkinli")),
+	var t := str(v.get("tur", "korsan"))
+	var p: Vector2 = v["_p"] if v.has("_p") else _bos_nokta(t)
+	var k := {"id": str(v.get("id", "k%d" % _sonraki_no)), "ad": str(v.get("ad", "Korsan")), "kisilik": str(v.get("kisilik", "temkinli")), "tur": t,
 		"altin": int(v.get("altin", 100)), "un": float(v.get("un", 10)), "gemi": g, "kaptan": kp, "kadro": kadro, "rehineler": [],
 		"moral": 70.0, "govde": 100.0, "kazandi": 0, "kaybetti": 0, "yendikleri": [], "dogum": gun,
 		"p": p, "hedef": p, "aci": _rng.randf() * TAU, "bekleme": 0.0, "batik": 0.0, "no": _sonraki_no, "ton": _rng.randf(),
@@ -114,19 +261,36 @@ func _yeni_kucuk() -> Dictionary:
 	var ad := _yeni_ad()
 	var kis: String = ["saldirgan", "tuccar", "temkinli"][_rng.randi() % 3]
 	var r := Color.from_hsv(_rng.randf(), 0.55, 0.8)
+	# G15/G17: doğduğu bölgenin tehlikesi korsanın kesesini ve kadrosunu büyütür (Korsan Denizi'nde iri korsanlar)
+	var bolge := _dogum_bolgesi("korsan")
+	var p := _bos_nokta("korsan", bolge)
+	var tehlike := float(deniz.bolgeler.bolge(bolge).get("tehlike", 1.0)) if deniz != null and bolge != "" else 1.0
+	var kadro: Array = ["tayfa", ["tayfa", "topcu", "kilic_ustasi", "cerrah"][_rng.randi() % 4]]   # G17: yeni korsan iki kişiyle başlar (tekel dengesi)
+	if tehlike >= 1.5:
+		kadro.append(["topcu", "kilic_ustasi", "casus"][_rng.randi() % 3])
+	if tehlike >= 1.9 and _rng.randf() < 0.5:
+		kadro.append("tayfa")
 	var v := {"id": "yeni_%d" % _sonraki_no, "ad": ad, "kisilik": kis, "yelken": [r.r, r.g, r.b], "bayrak": [r.r * 0.4, r.g * 0.4, r.b * 0.4],
-		"altin": 60 + _rng.randi() % 60, "un": 0,
-		"gemi": {"sinif": "sandal" if _rng.randf() < 0.6 else "slup", "govde": 1, "yelken": 1, "top_sayi": 2, "top_kalite": 1, "ambar": 0, "esyalar": []},
-		"kaptan": {"saldiri": 8, "savunma": 6, "hiz": 9, "can_max": 170, "kusanilan": {}}, "kadro": ["tayfa"]}
+		"altin": int((60 + _rng.randi() % 60) * tehlike), "un": 0, "_p": p,
+		"gemi": {"sinif": "sandal" if _rng.randf() < 0.4 / tehlike else "slup", "govde": 1, "yelken": 1, "top_sayi": 1 + int(tehlike), "top_kalite": 1, "ambar": 0, "esyalar": []},
+		"kaptan": {"saldiri": 8, "savunma": 6, "hiz": 9, "can_max": 170, "kusanilan": {}}, "kadro": kadro}
 	istatistik.dogan += 1
 	var k := _kayit(v)
 	k.bekleme = GUN_SN * 4.0   # yeni doğan 4 gün kavgaya girmez (dünya dengesi)
 	return k
 
 
-func _bos_nokta() -> Vector2:
+func _bos_nokta(t := "korsan", bolge := "") -> Vector2:
 	if deniz == null:
 		return Vector2(_rng.randf_range(500, 9500), _rng.randf_range(500, 7000))
+	# G17: türün bölge ağırlıklarına göre doğum yeri
+	if deniz.has_method("bolgede_nokta"):
+		if bolge == "":
+			bolge = _dogum_bolgesi(t)
+		if bolge != "":
+			var bp: Vector2 = deniz.bolgede_nokta(bolge, _rng, deniz.baslangic_noktasi(), 1300.0)
+			if bp != Vector2.INF:
+				return bp
 	for deneme in 200:
 		var p := Vector2(_rng.randf_range(300, deniz.boyut.x - 300), _rng.randf_range(300, deniz.boyut.y - 300))
 		if p.distance_to(deniz.baslangic_noktasi()) < 1300.0:
@@ -226,14 +390,15 @@ func batir(k: Dictionary) -> void:
 
 ## Batık kaydın yerine (aynı sözlük nesnesinde) yeni küçük korsan doğar.
 func _dogur(k: Dictionary) -> void:
-	var y := _yeni_kucuk()
+	var y := _yeni_kucuk() if korsan_mi(k) else _tur_yeni(tur(k))
 	var no: int = k.no
 	k.clear()
 	for a in y:
 		k[a] = y[a]
 	k.no = no
 	k.dogum = gun
-	_haber("Yeni bir korsan denize açıldı: %s (%s)" % [k.ad, Dukkan.sinif(str(k.gemi.sinif)).ad], false)
+	if korsan_mi(k):
+		_haber("Yeni bir korsan denize açıldı: %s (%s)" % [k.ad, Dukkan.sinif(str(k.gemi.sinif)).ad], false)
 
 
 # --- Gün döngüsü ------------------------------------------------------------------------------
@@ -264,7 +429,7 @@ func gun_isle() -> void:
 		# G11: gelir ve maaş ekonomi tablosundan (veri/ekonomi.json ai, maas) — oyuncuyla aynı maaş birimi
 		var ea: Dictionary = Rpg.veri("ekonomi").get("ai", {})
 		var gelir := int((float(ea.get("gelir_taban", 20)) + float(ea.get("gelir_seviye", 5)) * float(k.seviye) + float(ea.get("gelir_sinif", 4)) * sira) \
-			* (float(ea.get("tuccar_carpan", 1.6)) if tuccar else 1.0) * hiz) + _rng.randi() % 12
+			* (float(ea.get("tuccar_carpan", 1.6)) if tuccar and korsan_mi(k) else 1.0) * float(tur_veri(k).get("gelir_carpan", 1.0)) * hiz) + _rng.randi() % 12
 		var maas := (k.kadro as Array).size() * int(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 2)) + sira * int(ea.get("maas_sinif", 3)) \
 			+ int(pow(float(k.seviye), 1.5) * float(ea.get("maas_un_kat", 2.0)))   # ünlü kaptanın tayfası daha çok ister
 		k.altin = int(k.altin) + gelir - maas
@@ -285,7 +450,17 @@ func gun_isle() -> void:
 			if str(u.durum) == "yarali":
 				Rpg.tedavi(u, float(u.can_max) * 0.3)
 		# Limana yakınsa alışveriş
-		if not demirde(k) and (deniz != null and deniz.limanda_mi(k.p) or (deniz == null and _rng.randf() < 0.3)):
+		if not korsan_mi(k):
+			# G17: tüccar/donanma/balıkçı/kaçakçı alışveriş yapmaz (kârını yurduna götürür: kese tavanı 2 × başlangıç üst sınırı)
+			k.altin = mini(int(k.altin), 2 * int((tur_veri(k).get("altin", [100, 300]) as Array)[1]))
+			# kadrosu azaldıysa tayfa tamamlar
+			var kd: Dictionary = tur_veri(k).get("kadro", {})
+			if (k.kadro as Array).size() < int(kd.get("min", 1)) and int(k.altin) > 60:
+				var havuz: Array = kd.get("havuz", ["tayfa"])
+				(k.kadro as Array).append(Dukkan.yeni_uye(str(havuz[_rng.randi() % havuz.size()]), _rng))
+				Rpg.adlari_tekillestir(k.kadro, _rng)
+				k.altin = int(k.altin) - 40
+		elif not demirde(k) and (deniz != null and deniz.limanda_mi(k.p) or (deniz == null and _rng.randf() < 0.3)):
 			alisveris(k)   # kasabası olmayan küçük limanlar; kasabada alışveriş karaya inince (G13)
 		_seviye_guncelle(k)
 	# Karşılaşmalar (AI-AI)
@@ -299,7 +474,14 @@ func gun_isle() -> void:
 				continue
 			if (a.p as Vector2).distance_to(b.p) > SAVAS_MESAFE:
 				continue
-			var istek := maxf(float(kisilik(a).savas_istegi), float(kisilik(b).savas_istegi))
+			# G17: yalnız saldırı ilişkisi olan türler çarpışır (donanma→korsan, korsan→tüccar/balıkçı/kaçakçı)
+			var ab := saldirir_mi(a, b)
+			var ba := saldirir_mi(b, a)
+			if not ab and not ba:
+				continue
+			var istek := maxf(float(kisilik(a).savas_istegi) if ab else 0.0, float(kisilik(b).savas_istegi) if ba else 0.0)
+			if (ab and tur(a) == "donanma") or (ba and tur(b) == "donanma"):
+				istek = 0.9
 			var ga := guc_puani(a)
 			var gb := guc_puani(b)
 			var zayif: Dictionary = a if ga < gb else b
@@ -315,10 +497,10 @@ func gun_isle() -> void:
 				a.bekleme = 20.0
 				b.bekleme = 20.0
 	# Nüfus dengesi: aktif korsan HEDEF'in çok altındaysa batık beklemeyi kısalt
-	var aktif_say := liste.filter(func(x): return aktif(x)).size()
+	var aktif_say := liste.filter(func(x): return aktif(x) and korsan_mi(x)).size()
 	if aktif_say < HEDEF - 3:
 		for k in liste:
-			if not aktif(k):
+			if not aktif(k) and korsan_mi(k):
 				k.batik = minf(float(k.batik), 1.0)
 	gun_bitti.emit()
 
@@ -403,13 +585,23 @@ func _en_yakin_liman(p: Vector2) -> Vector2:
 ## Yeni rota hedefi (korsanlar.gd hedefe varınca çağırır): bazen limana alışverişe, saldırganlar avlanır.
 func yeni_hedef(k: Dictionary) -> Vector2:
 	var p: Vector2 = k.p
+	match str(tur_veri(k).get("davranis", "avci")):
+		"rota":
+			return _rota_hedefi(k)
+		"devriye":
+			return _devriye_hedefi(k)
+		"kiyi":
+			if deniz != null and int(k.get("ev_ada", -1)) >= 0 and int(k.ev_ada) < deniz.adalar.size():
+				return _kiyi_noktasi(deniz.adalar[int(k.ev_ada)])
+		"gizli":
+			return _gizli_hedef(k)
 	# G13: kasaba limanına yanaşma (alışveriş karada yapılır)
-	if not kasaba_iskeleleri.is_empty() and int(k.get("son_ziyaret", -9)) < gun - 4 and (_rng.randf() < 0.25 or float(k.govde) < 50.0 or int(k.altin) > 400):
+	if korsan_mi(k) and not kasaba_iskeleleri.is_empty() and int(k.get("son_ziyaret", -9)) < gun - 4 and (_rng.randf() < 0.25 or float(k.govde) < 50.0 or int(k.altin) > 400):
 		var en := -1
 		var mes := INF
 		for i in kasaba_iskeleleri.size():
 			var d := (kasaba_iskeleleri[i] as Vector2).distance_to(p)
-			if d < mes and ziyaretciler(i).size() < LIMAN_ZIYARETCI_MAKS:
+			if d < mes and d < KASABA_ZIYARET_MESAFE and ziyaretciler(i).size() < LIMAN_ZIYARETCI_MAKS:
 				mes = d
 				en = i
 		if en >= 0:
@@ -434,8 +626,80 @@ func yeni_hedef(k: Dictionary) -> Vector2:
 	return h
 
 
+## G17: tüccar rotası — 2500-9000 px uzaktaki bir limana (varınca ticaret kazancı).
+func _rota_hedefi(k: Dictionary) -> Vector2:
+	if deniz == null:
+		return k.p
+	var limanlar_: Array = deniz.adalar.filter(func(a): return bool(a.liman))
+	var adaylar: Array = []
+	for a in limanlar_:
+		var d: float = (a.merkez as Vector2).distance_to(k.p)
+		if d > 2500.0 and d < 9000.0:
+			adaylar.append(a)
+	if adaylar.is_empty():
+		adaylar = limanlar_
+	if adaylar.is_empty():
+		return k.p
+	var a: Dictionary = adaylar[_rng.randi() % adaylar.size()]
+	k.hedef_liman = str(a.ad)
+	return _liman_onu(a)
+
+
+func _liman_onu(a: Dictionary) -> Vector2:
+	return (a.iskele as Vector2) + Vector2(3.0 * 64.0 + 120.0, 32.0 + _rng.randf_range(-60.0, 60.0))
+
+
+## G17: donanma devriyesi — 2500 px içindeki korsanı avlar, yoksa kendi bölgesinde dolaşır.
+func _devriye_hedefi(k: Dictionary) -> Vector2:
+	var p: Vector2 = k.p
+	var en := 2500.0
+	var av := {}
+	for d in liste:
+		if aktif(d) and saldirir_mi(k, d) and (d.p as Vector2).distance_to(p) < en:
+			en = (d.p as Vector2).distance_to(p)
+			av = d
+	if not av.is_empty():
+		return av.p
+	if deniz != null and deniz.has_method("bolge_id"):
+		var ev := str(k.get("ev_bolge", deniz.bolge_id(p)))
+		for deneme in 10:
+			var h := p + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(800, 2200)
+			h = h.clamp(Vector2(250, 250), deniz.boyut - Vector2(250, 250))
+			if deniz.bolge_id(h) == ev and deniz.carpisma(h).itme == Vector2.ZERO:
+				return h
+		var bp: Vector2 = deniz.bolgede_nokta(ev, _rng)
+		if bp != Vector2.INF:
+			return bp
+	return p + Vector2.from_angle(_rng.randf() * TAU) * 800.0
+
+
+## G17: kaçakçı — gizli koy ile liman arasında gidip gelir.
+func _gizli_hedef(k: Dictionary) -> Vector2:
+	if deniz == null:
+		return k.p
+	var koya := not bool(k.get("koydan", false))
+	k.koydan = koya
+	var adaylar: Array = []
+	for a in deniz.adalar:
+		if (koya and str(a.get("tur", "")) == "gizli_koy") or (not koya and bool(a.liman)):
+			adaylar.append(a)
+	if adaylar.is_empty():
+		return _rota_hedefi(k)
+	var kp: Vector2 = k.p
+	adaylar.sort_custom(func(a, b): return (a.merkez as Vector2).distance_to(kp) < (b.merkez as Vector2).distance_to(kp))
+	var sec: Dictionary = adaylar[_rng.randi() % mini(4, adaylar.size())]
+	if koya:
+		return _kiyi_noktasi(sec)
+	return _liman_onu(sec)
+
+
 ## G13: korsan hedefe vardı — kasaba limanıysa demirler, değilse yeni rota.
 func hedefe_vardi(k: Dictionary) -> Vector2:
+	if str(tur_veri(k).get("davranis", "avci")) == "rota" and str(k.get("hedef_liman", "")) != "":
+		# G17: tüccar limana vardı — mal sattı
+		k.altin = int(k.altin) + 30 + _rng.randi() % 50
+		k.hedef_liman = ""
+		istatistik.ticaret = int(istatistik.get("ticaret", 0)) + 1
 	var ki := int(k.get("hedef_kasaba", -1))
 	k.hedef_kasaba = -1
 	if ki >= 0 and ki < kasaba_iskeleleri.size() and (k.p as Vector2).distance_to(kasaba_iskeleleri[ki]) < 90.0 \
@@ -491,9 +755,14 @@ func konum_isle(dt: float) -> void:
 	for k in liste:
 		if not aktif(k):
 			continue
+		soyut_adim(k, dt)
+
+
+## G17: SOYUT SİMÜLASYON adımı (uzaktaki gemi): düğümsüz, kovalama/saldırı kararı yok; rotada ilerler.
+func soyut_adim(k: Dictionary, dt: float) -> void:
 		k.bekleme = maxf(0.0, float(k.bekleme) - dt)
 		if demir_isle(k, dt):
-			continue
+			return
 		var f: Vector2 = (k.hedef as Vector2) - (k.p as Vector2)
 		var adim := 60.0 * Dukkan.gemi_harita_hiz(k.gemi) * dt
 		if f.length() <= adim + 30.0:
@@ -534,16 +803,18 @@ func hizli_simule(gun_sayisi: int) -> Dictionary:
 		"altin_once": altin0, "altin_sonra": toplam_altin(), "istatistik": istatistik.duplicate()}
 
 
+## Korsanların toplam altını (enflasyon denetimi; tüccar/donanma kesesi tavanlıdır, sayılmaz).
 func toplam_altin() -> int:
 	var t := 0
 	for k in liste:
-		t += int(k.altin)
+		if korsan_mi(k):
+			t += int(k.altin)
 	return t
 
 
 ## Ün sırasına göre aktif korsanlar.
 func siralama() -> Array:
-	var l := liste.filter(func(x): return aktif(x))
+	var l := liste.filter(func(x): return aktif(x) and korsan_mi(x))
 	l.sort_custom(func(a, b): return float(a.un) > float(b.un))
 	return l
 
@@ -593,7 +864,17 @@ func oyuncu_yendi(k: Dictionary, rehin_adlari: Array, kalan_kadro: Array, ganime
 	k.kadro = yeni
 	k.moral = maxf(0.0, float(k.moral) - 15.0)
 	batir(k)
-	_haber("Kaptan (sen), %s batırdı!" % ek_i(str(k.ad)), true)
+	var ku := float(tur_veri(k).get("kotu_un", 0))
+	kotu_un = maxf(0.0, kotu_un + ku) if ku > 0.0 else maxf(0.0, kotu_un - 3.0)   # korsan batırmak kötü ünü biraz siler
+	match tur(k):
+		"tuccar":
+			_haber("Kaptan (sen), %s yağmaladı! Donanma seni arıyor." % ek_i(str(k.ad)), true)
+		"balikci":
+			_haber("Kaptan (sen), zavallı %s batırdı! Halk öfkeli." % ek_i(str(k.ad)), true)
+		"donanma":
+			_haber("Kaptan (sen), %s batırdı! Artık donanmanın düşmanısın." % ek_i(str(k.ad)), true)
+		_:
+			_haber("Kaptan (sen), %s batırdı!" % ek_i(str(k.ad)), true)
 
 
 ## Oyuncu bu korsana yenildi ya da kaçtı.
@@ -617,7 +898,7 @@ func kaydet() -> Dictionary:
 		c.p = [float((k.p as Vector2).x), float((k.p as Vector2).y)]
 		c.hedef = [float((k.hedef as Vector2).x), float((k.hedef as Vector2).y)]
 		l.append(c)
-	return {"gun": gun, "haberler": haberler, "korsanlar": l, "istatistik": istatistik, "ad_sira": _ad_sira, "sonraki_no": _sonraki_no}
+	return {"gun": gun, "haberler": haberler, "korsanlar": l, "istatistik": istatistik, "ad_sira": _ad_sira, "sonraki_no": _sonraki_no, "kotu_un": kotu_un}
 
 
 func yukle(d: Dictionary) -> bool:
@@ -642,6 +923,16 @@ func yukle(d: Dictionary) -> bool:
 	for a in ist:
 		istatistik[a] = ist[a]
 	_ad_sira = int(d.get("ad_sira", 0))
+	kotu_un = float(d.get("kotu_un", 0.0))
+	# G17: eski kayıt (yalnız korsanlar) → eksik türleri tamamla
+	if _turler.is_empty():
+		_turler = Dukkan._json("res://veri/gemi_turleri.json").get("turler", {})
+	for t in _turler:
+		if t == "korsan":
+			continue
+		var var_olan := liste.filter(func(x): return tur(x) == t).size()
+		for i in maxi(0, int(_turler[t].get("hedef", 0)) - var_olan):
+			liste.append(_tur_yeni(t))
 	_sonraki_no = int(d.get("sonraki_no", liste.size()))
 	return true
 

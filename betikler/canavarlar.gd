@@ -12,7 +12,7 @@ const TURLER := [
 	{"tur": "yilan", "ad": "Derin Yılanı", "renk": Color(0.2, 0.62, 0.52)},
 	{"tur": "ahtapot", "ad": "Dev Ahtapot", "renk": Color(0.62, 0.32, 0.72)},
 ]
-const ADET := 6
+const ADET := 16   # G15: büyük dünyada daha çok canavar (bölgelere dağılır)
 const GORUS := 380.0
 const SALDIRI_MESAFE := 140.0
 

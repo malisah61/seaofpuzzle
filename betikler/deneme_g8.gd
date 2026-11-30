@@ -163,7 +163,7 @@ static func _g11(o: Node) -> void:
 	var ihlal: Array = []
 	var sayilan = 0
 	for id in veri:
-		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci"]:
+		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci", "tuccar_gemi", "balikci", "kacakci", "donanma", "donanma_takip"]:   # G17: deniz karşılaşmaları NPC değil
 			continue
 		if not npc_sinif.has(id):
 			ihlal.append("%s: sınıf yok" % id)
@@ -317,7 +317,7 @@ static func _g14(o: Node) -> void:
 	var az: Array = []
 	var dallanan = 0
 	for id in veri:
-		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci"]:
+		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci", "tuccar_gemi", "balikci", "kacakci", "donanma", "donanma_takip"]:   # G17: deniz karşılaşmaları NPC değil
 			continue
 		var n = 0
 		for dk in veri[id].dugumler:

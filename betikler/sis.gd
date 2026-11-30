@@ -45,15 +45,23 @@ func _process(_d: float) -> void:
 	if not _kirli or deniz == null:
 		return
 	_kirli = false
-	if _img == null or _img.get_width() != deniz.sis_w:
+	if _img == null or _img.get_width() != deniz.sis_w or _img.get_height() != deniz.sis_h:
 		_kur()
+		deniz.degisen.clear()
 		return
-	for y in deniz.sis_h:
-		for x in deniz.sis_w:
-			var hedef := ACIK if deniz.acik[y * deniz.sis_w + x] == 1 else PUS
-			if _img.get_pixel(x, y).a != hedef.a:
-				_img.set_pixel(x, y, hedef)
+	# G15: büyük dünyada bütün hücreleri taramadan yalnız açılan hücreler güncellenir
+	var w: int = deniz.sis_w
+	for i in deniz.degisen:
+		_img.set_pixel(i % w, i / w, ACIK if deniz.acik[i] == 1 else PUS)
+	deniz.degisen.clear()
 	_doku.update(_img)
+
+
+## Kayıttan sis yüklenince tüm doku yeniden kurulur.
+func yeniden_kur() -> void:
+	if deniz != null:
+		_kur()
+		deniz.degisen.clear()
 
 
 ## Test: noktadaki sis örtüsü (0 = açık, PUS.a = örtülü). Siyah değil, açık renkli mi?

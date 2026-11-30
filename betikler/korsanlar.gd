@@ -4,6 +4,10 @@ extends Node2D
 ## Bu düğüm hareketi ve çizimi yapar: oyuncuya yakın olanlar her karede, uzaktakiler 0,5 sn'de bir kaba adımla
 ## (telefon performansı). Saldırgan kişilik oyuncuyu daha uzaktan görür ve kovalar, tüccar pek kovalamaz.
 ## Yakına gelince saldiri sinyali → karşılaşma konuşması → Match-3 savaşı (korsanın O ANKİ gücüyle).
+## G17: aynı liste tüccar, donanma, balıkçı ve kaçakçı gemilerini de taşır (sim.tur). YAKIN içindekiler TAM simüle edilir
+## (kovalama, çarpışma, karşılaşma), uzaktakiler sim.soyut_adim ile 0,5 sn'de bir (düğümsüz, toplu çizimde de yok).
+## Barışçıl gemiler kovalamaz; oyuncu yanlarına sokulursa (YANASMA) karşılaşma açılır ve oyuncu bordalamayı seçebilir.
+## Donanma, oyuncunun kötü ünü eşiği aşınca korsan gibi kovalar.
 
 signal saldiri(korsan: Dictionary)
 ## G9: korsan takibi bıraktı (neden: "uzak" | "sure" | "guvenli") → oyun "Kaçtın!" bildirir.
@@ -24,6 +28,8 @@ const TAKIP_SURE := 16.0
 const TAKIP_ARA := 30.0
 const KOVALAMA_HIZ := 150.0      # oyuncu tabanı 175 (gemi.gd): iyi rüzgar + yelken yükseltmesiyle kaçılabilir
 const DOLASMA_HIZ := 60.0
+const YANASMA := 120.0           # G17: barışçıl gemiye bu kadar sokulunca karşılaşma (oyuncu saldırmayı seçebilir)
+const TUR_YAZI := {"korsan": Color(1, 0.75, 0.65), "tuccar": Color(1, 0.92, 0.55), "donanma": Color(0.7, 0.85, 1.0), "balikci": Color(0.92, 0.96, 1.0), "kacakci": Color(0.85, 0.7, 1.0)}
 
 var deniz: Node2D
 var gemi: Node2D
@@ -34,6 +40,9 @@ var _rng := RandomNumberGenerator.new()
 var _zaman := 0.0
 var _uzak_sayac := 0.0
 var cizilen := 0                 # deneme: son karede çizilen korsan gemisi
+var tam_say := 0                 # G17: son güncellemede tam simüle edilen gemi
+var soyut_say := 0               # G17: soyut (uzak) simüle edilen gemi
+var gecis := {"tama": 0, "soyuta": 0}   # G17: yakın↔uzak geçişleri (deneme)
 
 
 func kur() -> void:
@@ -53,21 +62,44 @@ func _process(delta: float) -> void:
 		return
 	_uzak_sayac += delta
 	var uzak_adim := _uzak_sayac >= UZAK_ADIM
+	var guvenli := guvenli_bolge(gemi.position)
+	var tam := 0
+	var soyut := 0
 	for k in liste:
 		if float(k.batik) > 0.0:
 			continue
 		var mesafe: float = (k.p as Vector2).distance_to(gemi.position)
 		var dt := delta
 		if mesafe > YAKIN:
-			if not uzak_adim:
-				continue
-			dt = _uzak_sayac
+			# G17: SOYUT simülasyon (uzak): yalnız rotada ilerler, kovalama/karşılaşma yok
+			if bool(k.get("tam", false)):
+				k.tam = false
+				k.takipte = false
+				gecis.soyuta += 1
+			soyut += 1
+			if uzak_adim:
+				sim.soyut_adim(k, _uzak_sayac)
+			continue
+		if not bool(k.get("tam", false)):
+			k.tam = true
+			gecis.tama += 1
+		tam += 1
 		k.bekleme = maxf(0.0, float(k.bekleme) - dt)
 		if sim.demir_isle(k, dt):
 			continue   # G13: limanda demirli, kaptanı karada
-		var kis: Dictionary = sim.kisilik(k)
 		var hiz := DOLASMA_HIZ * Dukkan.gemi_harita_hiz(k.gemi)
-		var guvenli := guvenli_bolge(gemi.position)
+		var dusman: bool = sim.dusman_oyuncu(k) if sim.has_method("dusman_oyuncu") else true
+		if not dusman:
+			# G17: barışçıl gemi — kovalamaz; oyuncu sokulursa karşılaşma (bordala ya da selamla geç)
+			if bool(k.get("takipte", false)):
+				k.takipte = false
+			if (k.p as Vector2).distance_to(k.hedef) < 30.0:
+				k.hedef = sim.hedefe_vardi(k)
+			_ilerle(k, hiz, dt)
+			if mesafe < YANASMA and float(k.bekleme) <= 0.0:
+				k.bekleme = 30.0
+				saldiri.emit(k)
+			continue
 		k.takip_ara = maxf(0.0, float(k.get("takip_ara", 0.0)) - dt)
 		if bool(k.get("takipte", false)):
 			k.takip = float(k.get("takip", 0.0)) + dt
@@ -84,21 +116,30 @@ func _process(delta: float) -> void:
 			hiz = kovalama_hizi(k)
 		elif (k.p as Vector2).distance_to(k.hedef) < 30.0:
 			k.hedef = sim.hedefe_vardi(k)
-		var fark: Vector2 = (k.hedef as Vector2) - (k.p as Vector2)
-		if fark.length() > 1.0:
-			k.aci = rotate_toward(float(k.aci), fark.angle(), 1.8 * dt)
-			k.p = (k.p as Vector2) + Vector2.from_angle(float(k.aci)) * hiz * dt
-		var c: Dictionary = deniz.carpisma(k.p)
-		if c.itme != Vector2.ZERO:
-			k.p = (k.p as Vector2) + c.itme
-			k.hedef = (k.p as Vector2) + Vector2.from_angle(_rng.randf() * TAU) * 300.0
+		_ilerle(k, hiz, dt)
 		if mesafe < SALDIRI_MESAFE and float(k.bekleme) <= 0.0 and not guvenli and float(k.takip_ara) <= 0.0:
 			k.bekleme = 20.0
 			k.takipte = false
 			saldiri.emit(k)
 	if uzak_adim:
 		_uzak_sayac = 0.0
+	tam_say = tam
+	soyut_say = soyut
+	sim.tam_say = tam
+	sim.soyut_say = soyut
 	queue_redraw()
+
+
+## Tam simülasyon adımı: hedefe dön, ilerle, karaya/kayaya çarpınca sapar.
+func _ilerle(k: Dictionary, hiz: float, dt: float) -> void:
+	var fark: Vector2 = (k.hedef as Vector2) - (k.p as Vector2)
+	if fark.length() > 1.0:
+		k.aci = rotate_toward(float(k.aci), fark.angle(), 1.8 * dt)
+		k.p = (k.p as Vector2) + Vector2.from_angle(float(k.aci)) * hiz * dt
+	var c: Dictionary = deniz.carpisma(k.p)
+	if c.itme != Vector2.ZERO:
+		k.p = (k.p as Vector2) + c.itme
+		k.hedef = (k.p as Vector2) + Vector2.from_angle(_rng.randf() * TAU) * 300.0
 
 
 ## G9: korsanın oyuncuyu fark ettiği mesafe (kişiliğe göre).
@@ -156,11 +197,12 @@ func _draw() -> void:
 		cizilen += 1
 		if sis_alti:
 			continue
-		var yazi_s: String = "%s (Sv %d)" % [k.ad, int(k.get("seviye", 1))]
+		var t := str(k.get("tur", "korsan"))
+		var yazi_s: String = "%s (Sv %d)" % [k.ad, int(k.get("seviye", 1))] if t == "korsan" or t == "donanma" else str(k.ad)
 		var gen := font.get_string_size(yazi_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		var yp: Vector2 = k.p + Vector2(-gen / 2.0, -GemiGorunum.boyut(k.gemi).x * 0.55 - 20)
 		draw_string_outline(font, yp, yazi_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Color(0.25, 0.02, 0.02, 0.9))
-		draw_string(font, yp, yazi_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.75, 0.65))
+		draw_string(font, yp, yazi_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, TUR_YAZI.get(t, Color(1, 0.75, 0.65)))
 		# Kovalama uyarısı
 		if bool(k.get("takipte", false)):
 			draw_string_outline(font, yp + Vector2(gen / 2.0 - 6, -22), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 6, Color(0, 0, 0))

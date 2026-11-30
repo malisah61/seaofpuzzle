@@ -10,6 +10,7 @@ const JoystickBetik := preload("res://betikler/joystick.gd")
 var oyun: Node2D
 var gostergeler: Control
 var mini_harita: Control
+var pusula: Control
 var tuslar: VBoxContainer
 var bildirim: Label
 var _bildirim_sure := 0.0
@@ -56,12 +57,18 @@ class Gostergeler extends Control:
 
 
 class MiniHarita extends Control:
+	## G15: büyük dünyanın mini haritası. Bölge renkleri (deniz.bolge_doku), keşif sisi (sis.gd dokusu — tek çizim),
+	## keşfedilmiş adalar (yerleşimler türüne göre renkli), liman sahipleri, yakındaki gemiler (türüne göre renk), oyuncu.
+	const TUR_RENK := {"korsan": Color(0.95, 0.25, 0.2), "tuccar": Color(1.0, 0.85, 0.3), "donanma": Color(0.3, 0.55, 1.0),
+		"balikci": Color(0.95, 0.97, 1.0), "kacakci": Color(0.75, 0.4, 0.95)}
+	const ADA_RENK := {"issiz": Color(0.85, 0.78, 0.5), "koy": Color(0.95, 0.6, 0.35), "sehir": Color(0.45, 0.85, 0.4),
+		"kale": Color(0.75, 0.72, 0.7), "gizli_koy": Color(0.55, 0.45, 0.35)}
 	var oyun: Node2D
 	var _sayac := 0.0
 
 	func _process(d: float) -> void:
 		_sayac += d
-		if _sayac > 0.2:
+		if _sayac > 0.25:
 			_sayac = 0.0
 			queue_redraw()
 
@@ -70,41 +77,107 @@ class MiniHarita extends Control:
 			return
 		var dz: Node2D = oyun.deniz
 		var olcek: Vector2 = size / dz.boyut
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.58, 0.78, 0.92))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.58, 0.78, 0.95))
+		if dz.get("bolge_doku") != null:
+			draw_texture_rect(dz.bolge_doku, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, 1.6))
 		for a in dz.adalar:
 			if dz.acik_mi(a.merkez):
 				var ar: Rect2 = a.rect
-				var renk := Color(0.95, 0.6, 0.35) if a.liman else Color(0.85, 0.78, 0.5)
+				var renk: Color = ADA_RENK.get(str(a.get("tur", "issiz")), Color(0.85, 0.78, 0.5))
 				if a.kasaba != null:
 					renk = Color(0.45, 0.85, 0.4)
-				draw_rect(Rect2(ar.position * olcek, ar.size * olcek), renk)
+				var rr := Rect2(ar.position * olcek, ar.size * olcek)
+				rr.size = rr.size.max(Vector2(2, 2))
+				draw_rect(rr, renk)
 		# Aşama C: liman sahipliği (sahibin rengiyle halka)
 		if oyun.limanlar != null:
 			for l in oyun.limanlar.liste:
 				if dz.acik_mi(l.merkez):
 					var lp: Vector2 = l.merkez * olcek
-					draw_circle(lp, 5.0, oyun.limanlar.sahip_rengi(l))
-					draw_arc(lp, 5.0, 0, TAU, 12, Color(0.1, 0.08, 0.05), 1.5)
-		var hs: Vector2 = 200.0 * olcek
-		for y in dz.sis_h:
-			for x in dz.sis_w:
-				if dz.acik[y * dz.sis_w + x] == 0:
-					draw_rect(Rect2(Vector2(x, y) * hs, hs + Vector2(0.5, 0.5)), Color(0.72, 0.8, 0.86, 0.55))   # haritadaki gibi açık pus
+					draw_circle(lp, 3.0, oyun.limanlar.sahip_rengi(l))
+					draw_arc(lp, 3.0, 0, TAU, 10, Color(0.1, 0.08, 0.05), 1.0)
+		# Keşif sisi: sis.gd'nin hücre dokusu (tek çizim, hücre hücre dikdörtgen yok)
+		if oyun.sis != null and oyun.sis.texture != null:
+			draw_texture_rect(oyun.sis.texture, Rect2(Vector2.ZERO, Vector2(dz.sis_w, dz.sis_h) * dz.HUCRE * olcek), false, Color(1, 1, 1, 1.35))
 		if oyun.korsanlar != null:
 			for k in oyun.korsanlar.liste:
 				if oyun.korsanlar.gorunur_mu(k):
-					# seviyesi büyük korsan daha iri işaret (yaşayan dünya, G7)
-					var sv := float(k.get("seviye", 1))
-					draw_circle(k.p * olcek, 3.0 + minf(4.0, sv * 0.5), Color(0.95, 0.25, 0.2))
-					draw_arc(k.p * olcek, 3.0 + minf(4.0, sv * 0.5), 0, TAU, 10, Color(0.3, 0.05, 0.05), 1.0)
+					var t := str(k.get("tur", "korsan"))
+					var sv := float(k.get("seviye", 1)) if t == "korsan" else 1.0
+					var rr := 2.0 + minf(3.0, sv * 0.4)
+					draw_circle(k.p * olcek, rr, TUR_RENK.get(t, Color(0.95, 0.25, 0.2)))
+					draw_arc(k.p * olcek, rr, 0, TAU, 8, Color(0.2, 0.05, 0.05), 1.0)
 		var g: Node2D = oyun.gemi
-		draw_circle(g.position * olcek, 5.5, Color(1, 0.85, 0.3))
-		draw_circle(g.position * olcek, 4.0, Color(0.3, 1, 0.4))
+		draw_circle(g.position * olcek, 4.5, Color(1, 0.85, 0.3))
+		draw_circle(g.position * olcek, 3.0, Color(0.3, 1, 0.4))
 		if oyun.karada:
 			draw_circle(oyun.korsan_kara.p * olcek, 3.0, Color(1, 1, 0.4))
 		if g.hareketli:
 			draw_line(g.position * olcek, g.hedef * olcek, Color(1, 1, 1, 0.5), 1.0)
+		# Görüş çerçevesi (ekranın dünyadaki karşılığı)
+		var ekran: Vector2 = oyun.get_viewport_rect().size
+		draw_rect(Rect2((oyun.kamera_noktasi() - ekran / 2.0) * olcek, ekran * olcek), Color(1, 1, 1, 0.6), false, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.85, 0.65, 0.35), false, 2.0)
+
+
+class Pusula extends Control:
+	## G15: PUSULA — ekran dışındaki en yakın 3 BİLİNEN (keşfedilmiş) yerleşime ekran kenarında yön oku + mesafe.
+	var oyun: Node2D
+	var _sayac := 0.0
+	var hedefler: Array = []      # [{ad, p, d}] deneme/önizleme için
+
+	func _process(d: float) -> void:
+		_sayac += d
+		if _sayac > 0.1:
+			_sayac = 0.0
+			queue_redraw()
+
+	func hesapla() -> Array:
+		var dz: Node2D = oyun.deniz
+		var merkez: Vector2 = oyun.kamera_noktasi()
+		var ekran: Vector2 = get_viewport_rect().size
+		var gorus := Rect2(merkez - ekran / 2.0, ekran)
+		var l: Array = []
+		for a in dz.adalar:
+			if not bool(a.get("yerlesim", a.liman)):
+				continue
+			if not dz.acik_mi(a.merkez) or gorus.has_point(a.merkez):
+				continue
+			l.append({"ad": str(a.ad), "p": a.merkez, "d": (a.merkez as Vector2).distance_to(merkez), "tur": str(a.get("tur", "koy"))})
+		l.sort_custom(func(x, y): return float(x.d) < float(y.d))
+		return l.slice(0, 3)
+
+	func _draw() -> void:
+		if oyun == null or oyun.karada or oyun.savasta:
+			hedefler = []
+			return
+		hedefler = hesapla()
+		var f := ThemeDB.fallback_font
+		var ekran := size
+		var orta := ekran / 2.0
+		var merkez: Vector2 = oyun.kamera_noktasi()
+		var ic := Rect2(Vector2(230, 200), ekran - Vector2(310, 330))   # sol tuşlar, joystick ve üst çubuk dışında
+		for h in hedefler:
+			var yon: Vector2 = ((h.p as Vector2) - merkez).normalized()
+			# Kenara kadar ışın: iç dikdörtgenle kesişim
+			var tx := INF
+			var ty := INF
+			if absf(yon.x) > 0.001:
+				tx = ((ic.end.x if yon.x > 0 else ic.position.x) - orta.x) / yon.x
+			if absf(yon.y) > 0.001:
+				ty = ((ic.end.y if yon.y > 0 else ic.position.y) - orta.y) / yon.y
+			var p := orta + yon * minf(tx, ty)
+			var renk := Color(1, 0.88, 0.45) if str(h.tur) != "kale" else Color(1, 0.6, 0.5)
+			var uc := p + yon * 22.0
+			var dik := yon.orthogonal() * 12.0
+			draw_colored_polygon(PackedVector2Array([uc, p - yon * 6.0 + dik, p - yon * 6.0 - dik]), renk)
+			draw_polyline(PackedVector2Array([uc, p - yon * 6.0 + dik, p - yon * 6.0 - dik, uc]), Color(0.15, 0.08, 0.02), 2.0)
+			var yazi := "%s %.1f km" % [str(h.ad), float(h.d) / 1000.0]
+			var gen := f.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var yp := p - yon * 34.0 - Vector2(gen / 2.0, -6)
+			yp.x = clampf(yp.x, 8.0, ekran.x - gen - 8.0)
+			draw_string_outline(f, yp, yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0.05, 0.08, 0.12, 0.9))
+			draw_string(f, yp, yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, renk)
 
 
 func kur(o: Node2D) -> void:
@@ -165,9 +238,14 @@ func kur(o: Node2D) -> void:
 		if ad == "liman":
 			b.visible = false   # yalnız limana yanaşınca / liman kasabasındayken görünür (Aşama C)
 
+	pusula = Pusula.new()
+	pusula.oyun = o
+	pusula.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pusula)
+
 	mini_harita = MiniHarita.new()
 	mini_harita.oyun = o
-	mini_harita.size = Vector2(170, 170)
+	mini_harita.size = Vector2(212, 159)   # G15: dünya 4:3
 	mini_harita.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mini_harita)
 
@@ -205,6 +283,7 @@ func savas_modu(acik: bool) -> void:
 	gostergeler.visible = not acik
 	tuslar.visible = not acik and not _kara
 	mini_harita.visible = not acik
+	pusula.visible = not acik
 	ust_tuslar.visible = not acik
 	bildirim.visible = not acik
 	joystick.visible = not acik
@@ -248,6 +327,8 @@ func bildir(metin: String) -> void:
 func _process(delta: float) -> void:
 	var ekran := get_viewport().get_visible_rect().size
 	mini_harita.position = Vector2(ekran.x - mini_harita.size.x - 16, 16)
+	pusula.position = Vector2.ZERO
+	pusula.size = ekran
 	ust_tuslar.position = Vector2(mini_harita.position.x - ust_tuslar.size.x - 12, 16)
 	eylem.position = Vector2(ekran.x - eylem.size.x - 30, ekran.y - eylem.size.y - 40)
 	var sag_bosluk: float = oyun.panel_genisligi() if oyun != null else 0.0

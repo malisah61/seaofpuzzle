@@ -8,7 +8,7 @@ extends Node2D
 ## karşılaşmada "Bordala" (kaptan + mürettebat) ya da "Kaptan düellosu" seçilir.
 ## Komut satırı: -- --onizleme=klasor  (ekran görüntüsü alır)  |  -- --deneme  (kısa çalışma testi)
 
-const DUNYA := Vector2(10000, 7500)
+const DUNYA := Vector2(24000, 18000)   # G15: büyük açık dünya (eski 10000x7500 = başlangıç bölgesi Tropik Sığlar)
 const KasabaBetik := preload("res://betikler/kasaba.gd")
 const DiyalogBetik := preload("res://betikler/diyalog.gd")
 const KAYIT := "user://kayit.json"
@@ -38,6 +38,7 @@ const LimanBetik := preload("res://betikler/liman.gd")
 const SansOyunu := preload("res://betikler/sans_oyunu.gd")
 const Ticaret := preload("res://betikler/ticaret.gd")
 const DenemeG8 := preload("res://betikler/deneme_g8.gd")
+const DenemeG15 := preload("res://betikler/deneme_g15.gd")
 const V := preload("res://betikler/varlik.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
@@ -95,6 +96,14 @@ var _karsilasma: Dictionary = {}
 var test_modu := false
 var _kayit_sayac := 0.0
 var son_mini_sonuc := ""
+## G15: kasaba verisi olan adalar (sıra = kasaba no = sim.kasaba_iskeleleri sırası). Tembel kasabalar (kasaba_uretici
+## ile üretilen) yalnız gemi yakındayken düğüm olarak kurulur; uzaklaşınca silinir (karaya çıkılan asla silinmez).
+var kasaba_adalari: Array = []
+var _tembel_kasaba := {}         # kasaba no → KasabaBetik
+var _tembel_sayac := 0.0
+var _son_bolge := ""
+const TEMBEL_KUR := 4200.0
+const TEMBEL_SIL := 7000.0
 
 
 func _ready() -> void:
@@ -113,14 +122,17 @@ func _ready() -> void:
 
 	deniz = DenizBetik.new()
 	add_child(deniz)
+	deniz.tohum = _dunya_tohumu()   # G15: kayıttaki tohum (yoksa yeni oyunda rastgele, denemede sabit)
 	deniz.olustur(DUNYA)
 
 	for a in deniz.adalar:
 		if a.kasaba != null:
-			var k := KasabaBetik.new()
-			add_child(k)
-			k.kur(a.kasaba, a, self)
-			kasabalar.append(k)
+			kasaba_adalari.append(a)
+			if not a.get("tembel", false):
+				var k := KasabaBetik.new()
+				add_child(k)
+				k.kur(a.kasaba, a, self)
+				kasabalar.append(k)
 
 	hazineler = HazineBetik.new()
 	hazineler.deniz = deniz
@@ -138,8 +150,9 @@ func _ready() -> void:
 	sim.kur(deniz)
 	# G13: AI korsanların kasaba limanlarındaki demir yerleri (oyuncunun yanaşma noktasının biraz altı)
 	for i in kasabalar.size():
-		kasabalar[i].no = i
-		sim.kasaba_iskeleleri.append(yanasma_noktasi(kasabalar[i]) + Vector2(150, 200))
+		kasabalar[i].no = kasaba_adalari.find(kasabalar[i].ada)
+	for a in kasaba_adalari:
+		sim.kasaba_iskeleleri.append((a.iskele as Vector2) + Vector2(3.0 * 64.0 + 60.0, 32.0) + Vector2(150, 200))
 	sim.kolay = Rpg.zorluk == "kolay"
 	sim.haber.connect(_haber)
 	sim.gun_bitti.connect(_gun_bitti_maas)
@@ -196,6 +209,7 @@ func _ready() -> void:
 
 	deniz.kesfet(gemi.position)
 	sis.yenile()
+	deniz.parca_guncelle(gemi.position, get_viewport_rect().size, 0.0, true)
 	murettebat_hazirla()
 	arayuz.bildir("Joystick ile yelken aç! Kasabaya yanaşınca karaya çık.")
 
@@ -214,6 +228,61 @@ func _ready() -> void:
 			_test()
 		elif a == "--dunya":
 			_dunya_denemesi()   # yalnız 100 günlük dünya dengesi (hızlı ayar için)
+
+
+## G15: dünya tohumu — kayıtta varsa o (aynı dünya), yoksa yeni oyunda rastgele; deneme/önizlemede sabit.
+func _dunya_tohumu() -> int:
+	for a in OS.get_cmdline_user_args():
+		if a == "--deneme" or a == "--dunya" or a.begins_with("--onizleme="):
+			return DenizBetik.VARSAYILAN_TOHUM
+	if FileAccess.file_exists(KAYIT):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
+		if d is Dictionary:
+			var h = d.get("harita", {})
+			if h is Dictionary and h.has("tohum"):
+				return int(h.tohum)
+			return DenizBetik.VARSAYILAN_TOHUM   # eski kayıt: tohumsuz dünya = varsayılan
+	return randi() & 0x7fffffff
+
+
+## G15: tembel kasabaları gemi yaklaşınca kurar, uzaklaşınca siler (telefon belleği).
+func tembel_kasabalar_guncelle() -> void:
+	var merkez := kamera_noktasi()
+	for i in kasaba_adalari.size():
+		var a: Dictionary = kasaba_adalari[i]
+		if not a.get("tembel", false):
+			continue
+		var d := (a.merkez as Vector2).distance_to(merkez)
+		if d < TEMBEL_KUR and not _tembel_kasaba.has(i):
+			var k := KasabaBetik.new()
+			add_child(k)
+			move_child(k, deniz.get_index() + 1)   # gemilerin ve sisin altında çizilsin
+			k.kur(a.kasaba, a, self)
+			k.no = i
+			kasabalar.append(k)
+			_tembel_kasaba[i] = k
+		elif d > TEMBEL_SIL and _tembel_kasaba.has(i):
+			var k: Node2D = _tembel_kasaba[i]
+			if k == aktif_kasaba and karada:
+				continue
+			if k == aktif_kasaba:
+				aktif_kasaba = null
+			kasabalar.erase(k)
+			_tembel_kasaba.erase(i)
+			k.queue_free()
+
+
+## G15: yeni bölgeye girince kısa bildirim (ad + tehlike).
+func _bolge_bildir() -> void:
+	if karada or savasta:
+		return
+	var b: String = deniz.bolge_id(gemi.position)
+	if b != _son_bolge:
+		if _son_bolge != "":
+			var bv: Dictionary = deniz.bolgeler.bolge(b)
+			var t := float(bv.get("tehlike", 1.0))
+			arayuz.bildir("%s — tehlike %s" % [str(bv.get("ad", b)), "düşük" if t < 1.2 else ("orta" if t < 1.6 else "YÜKSEK")])
+		_son_bolge = b
 
 
 func panel_genisligi() -> float:
@@ -490,6 +559,13 @@ func _process(delta: float) -> void:
 	# Panel açıkken gemi, görünen sol alanın ortasında kalsın
 	kamera.offset.x = lerpf(kamera.offset.x, panel_genisligi() / 2.0, minf(1.0, delta * 6.0))
 	kamera.position = kamera_noktasi()
+	# G15: dünya parçaları (görüş + 1 parça + gidiş yönü) ve tembel kasabalar
+	deniz.parca_guncelle(kamera.position, get_viewport_rect().size / kamera.zoom, delta)
+	_tembel_sayac -= delta
+	if _tembel_sayac <= 0.0:
+		_tembel_sayac = 1.0
+		tembel_kasabalar_guncelle()
+		_bolge_bildir()
 	_kayit_sayac += delta
 	if _kayit_sayac > 20.0:
 		_kayit_sayac = 0.0
@@ -903,7 +979,8 @@ func karsilasma(k: Dictionary) -> void:
 	gemi.hareketli = false
 	istasyon_kapat()
 	ses.cal("carpma", -4.0)
-	diyalog.ac("canavar" if k.get("canavar", false) else "korsan", "", {"korsan": str(k.ad), "kac_sans": "%%%d" % int(round(kacis_sansi(k) * 100.0))})
+	var dy: String = "canavar" if k.get("canavar", false) else (sim.diyalog_id(k) if k.has("tur") else "korsan")   # G17: tüccar/donanma/balıkçı/kaçakçı
+	diyalog.ac(dy, "", {"korsan": str(k.ad), "kac_sans": "%%%d" % int(round(kacis_sansi(k) * 100.0))})
 
 
 ## G9: kaçış şansı oyuncu ile rakibin harita hızı farkından: eşit hızda %50, 1,5 kat hızlıysan ~%90, yavaşsan %15'e kadar düşer.
@@ -1385,7 +1462,7 @@ func kayit_sozlugu() -> Dictionary:
 			"konum": [gemi.position.x, gemi.position.y]},
 		"murettebat": durum.murettebat, "rehineler": durum.rehineler, "moral": durum.moral,
 		"gemi_veri": durum.gemi, "sandik": durum.sandik, "un": durum.un, "zafer": durum.zafer, "yenilgi": durum.yenilgi,
-		"kargo": durum.kargo, "dunya": sim.kaydet(), "limanlar": limanlar.kaydet(),
+		"kargo": durum.kargo, "dunya": sim.kaydet(), "limanlar": limanlar.kaydet(), "harita": deniz.kaydet(),
 	}
 
 
@@ -1422,6 +1499,9 @@ func kayit_uygula(d) -> void:
 	var lv = d.get("limanlar", {})
 	if lv is Dictionary:
 		limanlar.yukle(lv)
+	var hv = d.get("harita", {})
+	if hv is Dictionary and int(hv.get("tohum", -1)) == deniz.tohum and deniz.yukle(hv):
+		sis.yeniden_kur()   # G15: keşfedilmiş deniz geri gelir
 	murettebat_hazirla()
 	var g: Dictionary = d.get("gemi", {})
 	gemi.govde = float(g.get("govde", 100.0))
@@ -1794,6 +1874,7 @@ func _onizleme_g(klasor: String) -> void:
 	diyalog.kapat()
 	await _onizleme_c(klasor)
 	await DenemeG8.onizleme(self, klasor)   # G8-G14
+	await DenemeG15.onizleme(self, klasor)   # G15/G17: büyük harita, bölgeler, çok gemi
 
 
 ## Aşama C önizlemesi: Mercan'da liman ekranı (Sevda'dan), kendi limanın, haritada liman bayrakları, kuşatma savaşı.
@@ -1953,6 +2034,7 @@ func _test() -> void:
 	await _g_testleri()
 	await _c_testleri()
 	await DenemeG8.calistir(self)   # G8-G14 (30 Kasım sabahı geri bildirimi)
+	await DenemeG15.calistir(self)   # G15 büyük dünya + G17 çok gemi
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()
@@ -2235,6 +2317,11 @@ func _dunya_denemesi(cik := true) -> void:
 	print("TEST G7 dünya 100 gün (%d ms): en büyük=%s (Sv%d, %s, %d galibiyet) aktif=%d sınıflar=%s" % [sure, oz.en_buyuk, oz.en_seviye, oz.en_sinif, oz.en_galibiyet, oz.aktif, str(oz.siniflar)])
 	print("TEST G7 denge: güç %.0f..%.0f (başta %.0f..%.0f) altın %d->%d istatistik=%s" % [oz.guc_min, oz.guc_max, guc0.min(), guc0.max(), oz.altin_once, oz.altin_sonra, str(oz.istatistik)])
 	var ist2: Dictionary = oz.istatistik
+	# G17: dünyadaki gemi sayısı ve tür dağılımı 100 gün sonra da 30-60 aralığında
+	var ts: Dictionary = ds.tur_sayilari()
+	var top_gemi: int = ts.values().reduce(func(a, b): return a + b, 0)
+	print("TEST G17 dünya 100 gün gemiler: toplam=%d türler=%s ticaret seferi=%d" % [top_gemi, str(ts), int(ist2.get("ticaret", 0))])
+	_hata(top_gemi >= 30 and top_gemi <= 60, "G17 100 gün gemi sayısı")
 	var guc_s: Array = ds.siralama().map(func(x): return DunyaSim.guc_puani(x))
 	guc_s.sort()
 	var medyan: float = guc_s[guc_s.size() / 2] if not guc_s.is_empty() else 1.0

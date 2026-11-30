@@ -1,0 +1,23 @@
+{
+ "_sema": "G17 dünyadaki gemi türleri (dunya_sim.gd). hedef: dünyada aynı anda bulunması istenen sayı (batan aynı türden yeniden doğar). sinif: gemi sınıfı ağırlıkları (gemi_yukseltme.json). kadro: mürettebat sınıf havuzu ve kişi aralığı. kaptan: stat aralığı. altin: başlangıç kesesi aralığı. gelir_carpan: AI günlük gelir çarpanı (ekonomi.json ai). davranis: rota türü (avci: korsan avlanır | rota: limanlar arası ticaret | devriye: kendi bölgesinde korsan avlar | kiyi: ada kıyısında balık | gizli: gizli koy ile liman arası). saldirir: AI-AI'de saldırdığı türler. dusman_oyuncu: oyuncuyu kovalar mı (\"kotu_un\": yalnız oyuncunun kötü ünü kotu_un_esik'i aşınca). diyalog: karşılaşma konuşması (diyaloglar.json). kotu_un: oyuncu bu türü yenince eklenen kötü ün.",
+ "kotu_un_esik": 30,
+ "turler": {
+  "korsan": {"ad": "Korsan", "hedef": 22, "davranis": "avci", "saldirir": ["korsan", "tuccar", "balikci", "kacakci"], "dusman_oyuncu": true, "diyalog": "korsan", "kotu_un": 0, "renk": [0.95, 0.25, 0.2], "gelir_carpan": 1.0},
+  "tuccar": {"ad": "Tüccar", "hedef": 12, "davranis": "rota", "saldirir": [], "dusman_oyuncu": false, "diyalog": "tuccar_gemi", "kotu_un": 15, "renk": [1.0, 0.85, 0.3],
+   "sinif": {"slup": 4, "brigantin": 3, "kalyon": 1}, "kadro": {"havuz": ["tayfa", "tayfa", "dumenci", "topcu"], "min": 2, "max": 4},
+   "kaptan": {"saldiri": [6, 8], "savunma": [7, 9], "hiz": [8, 10], "can_max": [170, 200]}, "altin": [250, 600], "gelir_carpan": 1.6,
+   "adlar": ["Bereket", "Uğur", "Yıldız", "Hilal", "Lale", "Sünbül", "Gülbahar", "Nimet", "Bolluk", "Simurg", "Kervan", "Kumru", "Sedef", "Bahar"], "yelken": [0.95, 0.9, 0.78], "bayrak": [0.2, 0.55, 0.25]},
+  "donanma": {"ad": "Donanma", "hedef": 7, "davranis": "devriye", "saldirir": ["korsan", "kacakci"], "dusman_oyuncu": "kotu_un", "diyalog": "donanma", "kotu_un": 10, "renk": [0.3, 0.55, 1.0],
+   "sinif": {"slup": 2, "brigantin": 4, "kalyon": 1}, "kadro": {"havuz": ["topcu", "kilic_ustasi", "tayfa", "cerrah", "dumenci"], "min": 3, "max": 5},
+   "kaptan": {"saldiri": [10, 12], "savunma": [9, 11], "hiz": [9, 10], "can_max": [200, 230]}, "altin": [150, 300], "gelir_carpan": 1.2,
+   "adlar": ["Muzaffer", "Hamidiye", "Mesudiye", "Şahin", "Akdoğan", "Yavuz", "Tunca", "Atak", "Sancaktar", "Bora"], "yelken": [0.92, 0.94, 1.0], "bayrak": [0.12, 0.25, 0.7]},
+  "balikci": {"ad": "Balıkçı", "hedef": 9, "davranis": "kiyi", "saldirir": [], "dusman_oyuncu": false, "diyalog": "balikci", "kotu_un": 20, "renk": [0.92, 0.95, 0.98],
+   "sinif": {"sandal": 1}, "kadro": {"havuz": ["tayfa"], "min": 1, "max": 1},
+   "kaptan": {"saldiri": [5, 6], "savunma": [5, 6], "hiz": [8, 9], "can_max": [140, 160]}, "altin": [20, 60], "gelir_carpan": 0.6,
+   "adlar": ["Hamsi", "Lüfer", "Palamut", "Barbun", "Kefal", "Çipura", "Levrek", "İstavrit", "Mercan", "Kalkan"], "yelken": [0.85, 0.8, 0.65], "bayrak": [0.3, 0.5, 0.6]},
+  "kacakci": {"ad": "Kaçakçı", "hedef": 5, "davranis": "gizli", "saldirir": [], "dusman_oyuncu": false, "diyalog": "kacakci", "kotu_un": 5, "renk": [0.75, 0.4, 0.95],
+   "sinif": {"sandal": 2, "slup": 3}, "kadro": {"havuz": ["casus", "tayfa", "dumenci"], "min": 1, "max": 3},
+   "kaptan": {"saldiri": [8, 9], "savunma": [6, 8], "hiz": [11, 12], "can_max": [170, 190]}, "altin": [200, 450], "gelir_carpan": 1.4,
+   "adlar": ["Gölge", "Sessiz Martı", "Gece Kuşu", "Kara Kedi", "Tilki", "Yarasa", "Duman", "Fısıltı"], "yelken": [0.22, 0.22, 0.26], "bayrak": [0.2, 0.1, 0.25]}
+ }
+}
