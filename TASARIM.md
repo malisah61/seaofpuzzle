@@ -523,6 +523,7 @@ kale garnizonları ve donanma amiral gemileri büyütülmeli; geç oyun para yut
 - `dunya_sim._gun_parcali_isle()`: gün sonu kare başına 1,5 ms bütçeyle sıraya bölünür; sonuç `gun_isle()` ile birebir aynı (denemede 6 gün JSON karşılaştırması). `korsanlar.gd`: kare başına en çok 8 uzak gemi adımı, gemi başına biriken süreyle (hiçbiri geri kalmaz).
 - `tam_ekran_opak` işaretli ekran açıkken `oyun._ortu_guncelle()` dünya düğümlerini gizler (yalnız çizim; mantık sürer), kapanınca aynen açar.
 - `Cizim` taş atlası: 5 taş + ikonu 48 px'te bir kez SubViewport'ta çizilir, tahtada tek dokudan birebir piksel çizilir (atlas açık/kapalı karşılaştırma: en büyük piksel farkı 0,004 = yuvarlama, belirgin farklı piksel %0). Düşen/solan taş animasyonu ve diğer boyutlar eski yoldan.
+- Karo atlası (`V.karo_atlasi_kur`): 96 ada/kayalık karosu açılışta tek dokuya (kenar pikselleri 2 px uzatılmış, saydam piksel rengi komşudan — içe aktarmadaki fix_alpha_border ile aynı) birebir çizilir; `V.karo()` aynı atlasa işaret eden AtlasTexture verir. Açık/kapalı karşılaştırma: en büyük fark 0,027 (yuvarlama), belirgin farklı piksel %0.
 - Android: 120/180/240 Hz ekranda 60 FPS sınırı (60'ın katı → V-Sync ile pürüzsüz; ısınma azalır), 90/144 Hz'de sınır yok. Kalite ayarı düşürülmedi.
 
 **Önce / sonra — CPU (headless, masaüstü, ms)**
@@ -546,11 +547,12 @@ kale garnizonları ve donanma amiral gemileri büyütülmeli; geç oyun para yut
 
 | Sahne | Önce | Sonra |
 |---|---|---|
-| Match-3 savaşı | 1502 | **477** |
-| Liman ekranı | 1578 | **391** |
-| Gemi içi | 1072 | **418** |
-| Kasaba | 685 | 660-780 (NPC'ye göre) |
-| Deniz | 313 | 315 |
+| Match-3 savaşı | 1502 | **456** |
+| Liman ekranı | 1578 | **390** |
+| Gemi içi | 1072 | **420** |
+| Kasaba | 685 | **426** |
+| Deniz seyri | 313 | **184** |
+| Karaya çıkış | 657 | **393** |
 
 Bellek: GL'de ~58 MB (dokular GPU'da); headless'ta 230 MB görünmesi sahte renderer'ın doku kopyası tutmasından.
-**Sıradaki (performans bütçesi):** kasaba ve deniz karoları için atlas (kenar uzatmalı, dikiş yapmadan) ve kasaba etiketlerini toplu çizme — kasabada ~700 çağrı hâlâ en yüksek kalan.
+**Sıradaki (performans bütçesi):** kasaba binaları/ağaçları ve NPC etiketlerini toplu çizme (kasaba ~430 çağrı), savaş kadro panelindeki yazıları toplu çizme; gerçek telefonda (orta seviye Android) ölçüm.

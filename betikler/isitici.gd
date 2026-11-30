@@ -23,6 +23,12 @@ func _ready() -> void:
 	# Taş atlası (savaş tahtası çizim çağrılarını toplar) — ebeveyn kurulumu bitince
 	var ebeveyn := get_parent()
 	(func(): preload("res://betikler/harita/cizim.gd").atlas_kur(ebeveyn)).call_deferred()
+	# Karo atlası (ada/kayalık karoları tek doku) — hazır olunca yüklü dünya parçaları yeniden çizilir
+	(func():
+		if await V.karo_atlasi_kur(ebeveyn) and ebeveyn.get("deniz") != null:
+			for n in ebeveyn.deniz.yuklu.values():
+				n.queue_redraw()
+	).call_deferred()
 	position = Vector2(-100000, -100000)
 	z_index = -100
 	var parcalar: Array = [HARFLER.substr(0, 48), HARFLER.substr(48)]

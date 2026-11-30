@@ -117,6 +117,10 @@ static func calistir(o) -> Array:
 		if a.begins_with("--sahne="):
 			sadece = a.trim_prefix("--sahne=")   # ör. --sahne=savas: yalnız Match-3 ölçümü
 	var g: Node2D = o.gemi
+	if (sadece == "" or sadece == "karo") and DisplayServer.get_name() != "headless":
+		await karo_karsilastir(o)
+	if sadece == "karo":
+		return sonuc
 	if sadece == "":
 		await _sahneler_1_6(o, olcer, sonuc)
 
@@ -311,3 +315,56 @@ static func atlas_karsilastir(o) -> void:
 				if d > 0.05:
 					sayi_farkli += 1
 	print("ATLAS KARŞILAŞTIRMA: ort fark %.4f, en çok %.3f, belirgin farklı piksel %%%.2f" % [fark / maxf(1, n), en, 100.0 * sayi_farkli / maxf(1, n)])
+
+
+## G22 kalite denetimi: karo atlası açık/kapalı aynı deniz/ada görüntüsü (su gizli, oyun duraklatılmış).
+static func karo_karsilastir(o) -> void:
+	var V := preload("res://betikler/varlik.gd")
+	var bas := Time.get_ticks_msec()
+	while V.karo_atlas_doku == null and Time.get_ticks_msec() - bas < 3000:
+		await o.get_tree().process_frame
+	if V.karo_atlas_doku == null:
+		print("KARO ATLASI yok (kurulmadı)")
+		return
+	var g: Node2D = o.gemi
+	g.position = o.kasaba_adalari[0].merkez + Vector2(500, 300)
+	o.kamera.reset_smoothing()
+	await _sure(o, 0.5)
+	o.get_tree().paused = true
+	var su: CanvasItem = null
+	for c in o.get_children():
+		if c is ColorRect:
+			su = c
+			break
+	if su != null:
+		su.visible = false
+	var kayit: Array = V._karo_atlas.duplicate()
+	var resimler: Array = []
+	for acik in [true, false]:
+		V._karo_atlas = kayit.duplicate() if acik else []
+		for n in o.deniz.yuklu.values():
+			n.queue_redraw()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		resimler.append(o.get_viewport().get_texture().get_image())
+	V._karo_atlas = kayit
+	for n in o.deniz.yuklu.values():
+		n.queue_redraw()
+	if su != null:
+		su.visible = true
+	o.get_tree().paused = false
+	var a: Image = resimler[0]
+	var b: Image = resimler[1]
+	var en := 0.0
+	var farkli := 0
+	var n := 0
+	for y in range(0, a.get_height(), 2):
+		for x in range(0, a.get_width(), 2):
+			var ca := a.get_pixel(x, y)
+			var cb := b.get_pixel(x, y)
+			var d: float = maxf(maxf(absf(ca.r - cb.r), absf(ca.g - cb.g)), absf(ca.b - cb.b))
+			en = maxf(en, d)
+			n += 1
+			if d > 0.05:
+				farkli += 1
+	print("KARO ATLASI KARŞILAŞTIRMA: en çok fark %.3f, belirgin farklı piksel %%%.3f" % [en, 100.0 * farkli / maxf(1, n)])

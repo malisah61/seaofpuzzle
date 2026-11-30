@@ -88,12 +88,7 @@ static func atlas_kur(ebeveyn: Node) -> void:
 	if img == null or img.is_empty():
 		return
 	img.convert(Image.FORMAT_RGBA8)
-	# Saydam hedefte karışım rengi alfayla çarpılmış (premultiplied) yazılır: düz alfaya geri çevir
-	for y in img.get_height():
-		for x in img.get_width():
-			var px := img.get_pixel(x, y)
-			if px.a > 0.0 and px.a < 1.0:
-				img.set_pixel(x, y, Color(px.r / px.a, px.g / px.a, px.b / px.a, px.a))
+	V.duz_alfa(img)   # saydam hedefte renk alfayla çarpılmış yazılır: düz alfaya geri çevir
 	_atlas = ImageTexture.create_from_image(img)
 
 
