@@ -273,6 +273,15 @@ static func istasyonlar(kadro: Array) -> Dictionary:
 		if d == "baygin" or (d == "yarali" and float(u.get("can", 0)) < float(u.get("can_max", 1)) * 0.35):
 			yer[u.id] = "revir_yatak"
 			continue
+		# G19: kaptan gemi içinde tayfaya görev yeri verdiyse sınıfın yerine o geçer
+		var gy := str(u.get("gorev_yeri", ""))
+		if gy == "top":
+			yer[u.id] = "top:%d" % topcu_no
+			topcu_no += 1
+			continue
+		if gy in ["dumen", "direk", "revir", "ambar", "nobet"]:
+			yer[u.id] = {"dumen": "dumen", "direk": "gozcu", "revir": "revir", "ambar": "ambar", "nobet": "pruva"}[gy]
+			continue
 		match str(u.sinif):
 			"topcu":
 				yer[u.id] = "top:%d" % topcu_no
@@ -305,20 +314,49 @@ class GemiIc extends Control:
 	const RpgS := preload("res://betikler/durum/rpg.gd")
 	const UZUNLUK := [520.0, 680.0, 840.0, 1000.0]
 	const GENISLIK := [200.0, 240.0, 280.0, 320.0]
+	const Hareket := preload("res://betikler/gemi_ici_hareket.gd")
+	## G19: bir oyun saati kaç gerçek saniye (gemide bir gün 6 dakika)
+	const SAAT_SN := 15.0
+	const YURU := 70.0           # gemi birimi / sn
+	const KOS := 190.0           # savaş alarmında koşu
+	const MERDIVEN_SN := 0.35    # merdivende inip çıkma süresi
+	const HAMAK := 4
+	const GOREV_YERLERI := [["top", "Top"], ["dumen", "Dümen"], ["direk", "Direk/Gözcü"], ["revir", "Revir"], ["ambar", "Ambar"], ["nobet", "Nöbet"]]
+	const REPLIK := {
+		"topcu": ["Barut kuru, gülleler istif, kaptan!", "Bir işaret ver, borda ateşi açayım!", "Bu topun sesi yedi adadan duyulur."],
+		"dumenci": ["Rüzgâr pupadan, rota sağlam.", "Dümen bende, gönlün rahat olsun.", "Şu bulutları sevmedim kaptan, fırtına kokuyor."],
+		"cerrah": ["Revir temiz, sargılar hazır.", "Yaralı getirin, dikerim.", "Biraz rom... dezenfekte için tabii."],
+		"casus": ["Ambarda fare var, kulakları da var.", "Rakip geminin kilitlerini bilirim.", "Sessiz ol kaptan, gölgeler dinliyor."],
+		"kilic_ustasi": ["Pruvada nöbetteyim, kimse geçemez.", "Kılıcım bilendi, bordaya hazırım!", "Bir düello, bir şarkı... ikisi de bende."],
+		"tayfa": ["Güverteyi fırçaladım, ayna gibi!", "Halatlar sıkı, yelkenler dolu.", "Akşama balık çorbası varmış!"],
+	}
+	const KOTU_MORAL := ["Maaşlar ne zaman kaptan?", "Tayfa homurdanıyor... rom da bitti.", "Bu gidişle isyan çıkar, benden söylemesi."]
 	signal kapandi
 
 	var gemi: Dictionary = {}
 	var kaptan: Dictionary = {}
 	var kadro: Array = []
 	var rehineler: Array = []
-	var kat := 0                 # 0 = üst güverte, 1 = alt kat
+	var kat := 0                 # 0 = üst güverte, 1 = alt kat (görünen kat; kaptanı izler)
 	var saydam := 1.0            # geçiş: kat değişince kısa kararma
+	var moral := 70.0
+	var saat := 8.0              # G19: gemideki saat (rutin buna göre)
+	var alarm_acik := false
+	var alarm_t := 0.0
+	var hareket = Hareket.new()  # yol bulma (AStarGrid2D, kat başına bir ızgara)
+	var cizim_sirasi: Array = [] # deneme: son çizimin [y, tür, id] sırası
 	var _zaman := 0.0
 	var _secili := ""
-	var _yerler := {}            # id -> {uv, ev, hedef, istasyon, kat, faz, bekle}
+	var _menu := ""              # "" | "gorev" (görev yeri seçimi açık)
+	var _replik := ""
+	var _yerler := {}            # id -> {uv, kat, istasyon, etkinlik, yol, hedef_kat, hedef_uv, kos, yukari, sabit, vardiya, no, varis, ...}
+	var _rutin_sayac := 0.0
 	var _kapat_r := Rect2()
 	var _kat_r := Rect2()
+	var _alarm_r := Rect2()
 	var _yedek_r := Rect2()
+	var _gorev_r := Rect2()
+	var _yer_r: Array = []       # [[Rect2, görev yeri]]
 	var _L := 680.0
 	var _W := 240.0
 	var _olcek := 1.0
@@ -341,6 +379,13 @@ class GemiIc extends Control:
 		var x := u - _L * 0.5
 		return _merkez + Vector2((x + v) * 0.866, (-x + v) * 0.5) * _olcek - Vector2(0, z * _olcek)
 
+	## Ekran noktası → güverte (z = 0) üzerindeki gemi koordinatı (iso'nun tersi; dokunma için).
+	func ekrandan_uv(p: Vector2) -> Vector2:
+		var q := (p - _merkez) / _olcek
+		var a := q.x / 0.866      # x + v
+		var b := q.y / 0.5        # v - x
+		return Vector2((a - b) * 0.5 + _L * 0.5, (a + b) * 0.5)
+
 	## Güverte kenarının u'daki yarı genişliği (pruvada daralır).
 	func _yari(u: float) -> float:
 		var t := u / _L
@@ -349,6 +394,56 @@ class GemiIc extends Control:
 		if t > 0.68:
 			return _W * 0.5 * maxf(0.0, 1.0 - pow((t - 0.68) / 0.32, 1.6))
 		return _W * 0.5
+
+	# --- Yerleşim: engeller, yol bulma ızgarası, kişilerin ilk yeri -------------------------
+	func _top_sayi() -> int:
+		return maxi(1, int(ceil(int(gemi.get("top_sayi", 2)) / 2.0)))
+
+	func _direk_u(i: int) -> float:
+		return _L * (0.5 if _direk_sayisi() == 1 else (0.3 + 0.32 * float(i) / float(_direk_sayisi() - 1)))
+
+	func _sandik_ust(i: int) -> Vector2:
+		return Vector2(_L * (0.06 + 0.05 * (i % 3)), _W * (0.3 - 0.11 * (i / 3)))
+
+	func _sandik_alt(i: int) -> Vector2:
+		return Vector2(_L * (0.56 + 0.04 * (i % 3)), -_W * (0.25 - 0.1 * (i / 3)))
+
+	func merdiven_uv() -> Vector2:
+		return Vector2(_L * 0.38, -_W * 0.06)
+
+	func _kazan_uv() -> Vector2:
+		return Vector2(_L * 0.6, _W * 0.3)
+
+	func _hamak_uv(i: int) -> Vector2:
+		return Vector2(_L * (0.29 + 0.055 * (i % HAMAK)), -_W * 0.27)
+
+	func _hareket_kur() -> void:
+		var ust: Array = []
+		var tn := _top_sayi()
+		for i in tn:
+			var u := _L * (0.22 + 0.46 * (i + 0.5) / tn)
+			for yan in [-1.0, 1.0]:
+				ust.append({"m": Vector2(u, yan * _yari(u) * 0.78), "r": 26.0})
+		ust.append({"m": Vector2(_L * 0.08, 0), "r": 24.0})                 # dümen
+		for i in _direk_sayisi():
+			ust.append({"m": Vector2(_direk_u(i), 0), "r": 18.0})           # direkler
+		ust.append({"m": Vector2(_L * 0.14, -_W * 0.3), "r": 30.0})         # hazine
+		for i in 2 + (3 if GG.esyali(gemi, "sandiklar") else 0):
+			ust.append({"m": _sandik_ust(i), "r": 18.0})
+		var alt: Array = []
+		for i in 3:
+			alt.append({"m": Vector2(_L * (0.33 + 0.08 * i), _W * 0.28), "r": 30.0})   # revir yatakları
+		alt.append({"m": Vector2(_L * 0.72, _W * 0.1), "r": 48.0})          # rehine kafesi
+		alt.append({"m": Vector2(_L * 0.13, 0), "r": 34.0})                 # kaptan masası
+		for i in 4 + int(gemi.get("ambar", 0)):
+			alt.append({"m": _sandik_alt(i), "r": 18.0})
+		for i in 3:
+			alt.append({"m": Vector2(_L * (0.8 + 0.04 * i), -_W * 0.05), "r": 16.0})  # barut fıçıları
+		alt.append({"m": _kazan_uv(), "r": 18.0})
+		var duvar: Array = []
+		for bu in [0.25, 0.52, 0.78]:
+			duvar.append({"u": _L * bu, "kapi": 30.0})
+		hareket.kur(_L, _W, _yari, ust, alt, duvar, merdiven_uv())
 
 	func _yerlesim() -> void:
 		var ekran := size if size.x > 100 else Vector2(1280, 720)
@@ -359,43 +454,53 @@ class GemiIc extends Control:
 		_merkez = Vector2(ekran.x * 0.5, ekran.y * 0.5 + 45.0)
 		_kapat_r = Rect2(Vector2(ekran.x - 170, 20), Vector2(150, 54))
 		_kat_r = Rect2(Vector2(ekran.x - 380, 20), Vector2(196, 54))
+		_alarm_r = Rect2(Vector2(ekran.x - 380, 80), Vector2(360, 44))
+		_hareket_kur()
 		_yerler.clear()
 		var ist := GG.istasyonlar(kadro)
-		var tn := maxi(1, int(ceil(int(gemi.get("top_sayi", 2)) / 2.0)))
-		var yatak := 0
+		var no := 0
 		for u in kadro:
 			if not ist.has(u.id):
 				continue
-			var st: String = ist[u.id]
-			var uv := Vector2(_L * 0.4, 0)
-			var k := 0
-			if st.begins_with("top:"):
-				var i := int(st.substr(4))
-				var yan := -1.0 if i % 2 == 0 else 1.0
-				var sira_i := (i / 2) % tn
-				uv = Vector2(_L * (0.22 + 0.46 * (sira_i + 0.5) / tn), yan * _W * 0.24)
-			elif st == "dumen":
-				uv = Vector2(_L * 0.11, 0)
-			elif st == "gozcu":
-				uv = Vector2(_L * (0.5 if _direk_sayisi() == 1 else 0.6), 0)
-			elif st == "pruva":
-				uv = Vector2(_L * 0.8, 0)
-			elif st == "revir":
-				uv = Vector2(_L * 0.42, -_W * 0.1)
-				k = 1
-			elif st == "revir_yatak":
-				uv = Vector2(_L * (0.33 + 0.08 * yatak), _W * 0.28)
-				yatak += 1
-				k = 1
-			elif st == "ambar":
-				uv = Vector2(_L * 0.62, _W * 0.05)
-				k = 1
-			else:
-				var i := int(st.substr(8))
-				uv = Vector2(_L * (0.3 + 0.08 * (i % 5)), (_W * 0.08) * (1.0 if i % 2 == 0 else -1.0))
-			_yerler[u.id] = {"uv": uv, "ev": uv, "hedef": uv, "istasyon": st, "kat": k, "faz": randf() * TAU, "bekle": randf_range(0.5, 3.0)}
+			_yerler[u.id] = {"uv": Vector2.ZERO, "istasyon": ist[u.id], "kat": 0, "faz": randf() * TAU, "bekle": randf_range(0.5, 3.0),
+				"yol": PackedVector2Array(), "hedef_kat": 0, "hedef_uv": Vector2.ZERO, "hedef_yukari": false, "etkinlik": "", "kos": false,
+				"yukari": false, "sabit": ist[u.id] == "revir_yatak", "vardiya": no % 3, "no": no, "varis": 0.0, "merdiven": 0.0, "emir": 0.0, "alarmli": false}
+			no += 1
+		# İlk açılışta herkes o saatteki işinin başında (yürümeden)
+		for id in _yerler:
+			var y: Dictionary = _yerler[id]
+			var k := _etkinlik_konum(id, _etkinlik(y))
+			y.etkinlik = k.etkinlik
+			y.kat = k.kat
+			y.uv = k.uv
+			y.hedef_kat = k.kat
+			y.hedef_uv = k.uv
+			y.yukari = k.yukari
+			y.hedef_yukari = k.yukari
+			y.ev = k.uv
 		var kuv := Vector2(_L * 0.17, _W * 0.22)
-		_yerler["kaptan"] = {"uv": kuv, "ev": kuv, "hedef": kuv, "istasyon": "kaptan", "kat": 0, "faz": 0.0, "bekle": 2.0}
+		_yerler["kaptan"] = {"uv": kuv, "ev": kuv, "istasyon": "kaptan", "kat": 0, "faz": 0.0, "bekle": 2.0, "yol": PackedVector2Array(),
+			"hedef_kat": 0, "hedef_uv": kuv, "hedef_yukari": false, "etkinlik": "kaptan", "kos": false, "yukari": false, "sabit": false,
+			"vardiya": 0, "no": -1, "varis": 0.0, "merdiven": 0.0, "emir": 0.0, "alarmli": false}
+
+	## Herkesi o saatteki işinin yerine anında koyar (açılış, denemeler, önizleme).
+	func yerlestir_simdi() -> void:
+		for id in _yerler:
+			if id == "kaptan":
+				continue
+			var y: Dictionary = _yerler[id]
+			var k := _etkinlik_konum(id, _etkinlik(y))
+			y.etkinlik = k.etkinlik
+			y.kat = k.kat
+			y.uv = k.uv
+			y.ev = k.uv
+			y.hedef_kat = k.kat
+			y.hedef_uv = k.uv
+			y.yukari = k.yukari
+			y.hedef_yukari = k.yukari
+			y.yol = PackedVector2Array()
+			y.merdiven = 0.0
+			y.varis = _zaman
 
 	func _direk_sayisi() -> int:
 		return int(Dk.sinif(str(gemi.get("sinif", "slup"))).get("direk", 1))
@@ -403,10 +508,263 @@ class GemiIc extends Control:
 	func istasyon(id: String) -> String:
 		return str(_yerler.get(id, {}).get("istasyon", ""))
 
+	## Bir görev yerinin konumu; aynı yere düşen ikinci, üçüncü kişi yana kayar.
+	func _istasyon_konum(id: String) -> Dictionary:
+		var y: Dictionary = _yerler[id]
+		var st: String = y.istasyon
+		var ayni := 0
+		for d in _yerler.values():
+			if d.istasyon == st and int(d.no) < int(y.no):
+				ayni += 1
+		var kay := Vector2(-_L * 0.04, _W * 0.1) * ayni
+		var uv := Vector2(_L * 0.4, 0)
+		var k := 0
+		var yukari := false
+		if st.begins_with("top:"):
+			var i := int(st.substr(4))
+			var tn := _top_sayi()
+			var yan := -1.0 if i % 2 == 0 else 1.0
+			uv = Vector2(_L * (0.22 + 0.46 * ((i / 2) % tn + 0.5) / tn), yan * _W * 0.24)
+		elif st == "dumen":
+			uv = Vector2(_L * 0.11, 0) + kay
+		elif st == "gozcu":
+			uv = Vector2(_direk_u(0) if _direk_sayisi() == 1 else _L * 0.6, 0)
+			yukari = ayni == 0
+			if not yukari:
+				uv += Vector2(-_L * 0.05, _W * 0.08 * ayni)
+		elif st == "pruva":
+			uv = Vector2(_L * 0.8, 0) + Vector2(-_L * 0.04, _W * 0.08) * ayni
+		elif st == "revir":
+			uv = Vector2(_L * 0.42, -_W * 0.1) + Vector2(_L * 0.03, 0) * ayni
+			k = 1
+		elif st == "revir_yatak":
+			uv = Vector2(_L * (0.33 + 0.08 * ayni), _W * 0.28)
+			k = 1
+		elif st == "ambar":
+			uv = Vector2(_L * 0.62, _W * 0.05) + Vector2(-_L * 0.03, 0) * ayni
+			k = 1
+		else:
+			var i := int(st.substr(8))
+			uv = Vector2(_L * (0.3 + 0.08 * (i % 5)), (_W * 0.08) * (1.0 if i % 2 == 0 else -1.0))
+		return {"etkinlik": "gorev", "kat": k, "uv": uv, "yukari": yukari}
+
+	## G19 günlük rutin: saat ve vardiyaya göre ne yapıyor? (uyku, yemek, görev, dolaşma, nöbet)
+	func _etkinlik(y: Dictionary) -> String:
+		if y.sabit:
+			return "yatak"
+		if alarm_acik and y.alarmli:
+			return "gorev"
+		if float(y.emir) > 0.0:
+			return "gorev"
+		var h := fmod(saat + float(y.vardiya) * 0.5, 24.0)
+		if h < 5.0 or h >= 22.5:
+			return "uyku"
+		if h < 6.0 or (h >= 12.0 and h < 13.0) or (h >= 18.0 and h < 19.0):
+			return "yemek"
+		if h >= 19.0 and h < 21.0:
+			return "dolas"
+		if h >= 21.0:
+			return "nobet" if int(y.vardiya) == 0 else "dolas"
+		return "gorev"
+
+	func _etkinlik_konum(id: String, et: String) -> Dictionary:
+		var y: Dictionary = _yerler[id]
+		var no := int(y.no)
+		match et:
+			"gorev", "yatak":
+				var k := _istasyon_konum(id)
+				k.etkinlik = et
+				return k
+			"yemek":
+				# kazanın kafesten uzak yarısında halka olur
+				return {"etkinlik": et, "kat": 1, "uv": _kazan_uv() + Vector2.from_angle(deg_to_rad(60.0 + 50.0 * (no % 5))) * (56.0 + 26.0 * (no / 5)), "yukari": false}
+			"uyku":
+				return {"etkinlik": et, "kat": 1, "uv": _hamak_uv(no) + Vector2(0, 26.0 * (no / HAMAK)), "yukari": false}
+			"nobet":
+				return {"etkinlik": et, "kat": 0, "uv": Vector2(_L * (0.74 + 0.03 * (no % 3)), _W * 0.1 * ((no % 2) * 2 - 1)), "yukari": false}
+		# dolaşma: üst güvertede rastgele bir nokta
+		var u := randf_range(_L * 0.2, _L * 0.72)
+		return {"etkinlik": "dolas", "kat": 0, "uv": Vector2(u, randf_range(-1.0, 1.0) * _yari(u) * 0.6), "yukari": false}
+
+	## Kişiyi hedefe yürüt (gerekirse merdivenden kat değiştirir). kos = savaş alarmı koşusu.
+	func _git(id: String, k: Dictionary, kos := false) -> void:
+		var y: Dictionary = _yerler[id]
+		y.etkinlik = k.etkinlik
+		y.hedef_kat = int(k.kat)
+		y.hedef_uv = k.uv
+		y.hedef_yukari = bool(k.get("yukari", false))
+		y.kos = kos
+		y.yukari = false
+		y.varis = -1.0
+		y.merdiven = 0.0
+		if int(y.kat) == int(k.kat):
+			y.yol = hareket.yol(y.kat, y.uv, k.uv)
+		else:
+			y.yol = hareket.yol(y.kat, y.uv, merdiven_uv())
+
+	func _vardi(id: String, y: Dictionary) -> void:
+		if int(y.kat) != int(y.hedef_kat):
+			y.merdiven = MERDIVEN_SN
+			return
+		y.yukari = y.hedef_yukari
+		y.ev = y.uv
+		if float(y.varis) < 0.0:
+			y.varis = _zaman
+
+	func _yuru(id: String, y: Dictionary, delta: float) -> void:
+		if float(y.merdiven) > 0.0:
+			y.merdiven -= delta
+			if y.merdiven <= 0.0:
+				y.kat = y.hedef_kat
+				y.uv = merdiven_uv()
+				y.yol = hareket.yol(y.kat, y.uv, y.hedef_uv)
+				if id == "kaptan":
+					_gorunen_kat(int(y.kat))
+				if y.yol.is_empty():
+					_vardi(id, y)
+			return
+		if y.yol.size() > 0:
+			var kalan := (KOS if y.kos else YURU) * (1.3 if id == "kaptan" else 1.0) * delta
+			while kalan > 0.0 and y.yol.size() > 0:
+				var h: Vector2 = y.yol[0]
+				var d: float = (y.uv as Vector2).distance_to(h)
+				if d <= kalan:
+					y.uv = h
+					kalan -= d
+					y.yol.remove_at(0)
+				else:
+					y.uv = (y.uv as Vector2).move_toward(h, kalan)
+					kalan = 0.0
+			if y.yol.is_empty():
+				_vardi(id, y)
+		elif float(y.varis) < 0.0:
+			_vardi(id, y)
+		elif id != "kaptan" and y.etkinlik in ["gorev", "dolas", "nobet"] and not y.yukari and not y.istasyon.begins_with("top:"):
+			# görev yerinde küçük gezinme (engel içine girmeden)
+			y.bekle -= delta
+			if y.bekle <= 0.0:
+				y.bekle = randf_range(1.5, 4.0)
+				var h: Vector2 = y.ev + Vector2(randf_range(-20, 20), randf_range(-14, 14))
+				if hareket.gecilir(y.kat, h):
+					y.yol = PackedVector2Array([h])
+
+	func _gorunen_kat(k: int) -> void:
+		if kat == k:
+			return
+		kat = k
+		saydam = 0.0
+		if _secili != "" and _secili != "kaptan" and int(_yerler.get(_secili, {}).get("kat", -1)) != kat:
+			_secili = ""
+			_menu = ""
+
+	## Eski "kat değiştir" (anında): görünen kat değişir, kaptan o katın merdiven başına geçer.
 	func kat_degistir() -> void:
 		kat = 1 - kat
 		saydam = 0.0
 		_secili = ""
+		_menu = ""
+		var y: Dictionary = _yerler.get("kaptan", {})
+		if not y.is_empty():
+			y.kat = kat
+			y.hedef_kat = kat
+			y.uv = merdiven_uv() + Vector2(24, 0)
+			y.hedef_uv = y.uv
+			y.yol = PackedVector2Array()
+			y.merdiven = 0.0
+
+	## G19: "Alt Kata İn / Güverteye Çık": kaptan merdivene yürür, iner/çıkar; görünüm onu izler.
+	func kata_git() -> void:
+		var y: Dictionary = _yerler["kaptan"]
+		_git("kaptan", {"etkinlik": "kaptan", "kat": 1 - int(y.kat), "uv": merdiven_uv() + Vector2(24, 0)})
+		_secili = ""
+		_menu = ""
+
+	## G19: kaptanı gemi koordinatındaki bir noktaya yürüt (kendi katında).
+	func kaptan_yurut(uv: Vector2) -> void:
+		var y: Dictionary = _yerler["kaptan"]
+		_git("kaptan", {"etkinlik": "kaptan", "kat": int(y.kat), "uv": uv})
+
+	func kaptan_hedefi() -> Vector2:
+		var y: Dictionary = _yerler["kaptan"]
+		return y.yol[y.yol.size() - 1] if y.yol.size() > 0 else y.uv
+
+	## G19: tayfaya dokunuldu → seçilir, durur; kaptan yanına yürür ve konuşma balonu açılır.
+	func sec(id: String) -> void:
+		_secili = id
+		_menu = ""
+		_replik = ""
+		if id == "kaptan" or not _yerler.has(id):
+			return
+		var y: Dictionary = _yerler[id]
+		_replik = _replik_sec(id)
+		if not y.sabit and not y.yukari:
+			y.yol = PackedVector2Array()
+			y.etkinlik = "konus"
+			y.varis = 0.0
+		var kp: Dictionary = _yerler["kaptan"]
+		if int(kp.kat) == int(y.kat):
+			var yon: Vector2 = ((kp.uv as Vector2) - (y.uv as Vector2))
+			yon = yon.normalized() if yon.length() > 1.0 else Vector2(-1, 0)
+			kaptan_yurut((y.uv as Vector2) + yon * 36.0)
+
+	func _replik_sec(id: String) -> String:
+		var u := _uye(id)
+		var y: Dictionary = _yerler[id]
+		if y.sabit:
+			return "Ah... yaram sızlıyor kaptan. Cerrah ilgileniyor."
+		if y.etkinlik == "uyku":
+			return "Hı... ne? Uyuyordum kaptan! Hemen kalkıyorum."
+		if y.etkinlik == "yemek":
+			return "Afiyetle kaptan! Kazanda balık çorbası var."
+		var liste: Array = KOTU_MORAL if moral < 35.0 else REPLIK.get(str(u.get("sinif", "tayfa")), REPLIK.tayfa)
+		return liste[(int(y.no) + int(_zaman)) % liste.size()]
+
+	## G19: kaptanın verdiği görev yeri (top, dümen, direk, revir, ambar, nöbet). Kalıcı (u.gorev_yeri), 3 oyun saati rutin dışı orada çalışır.
+	func gorev_ver(id: String, yer: String) -> void:
+		var u := _uye(id)
+		if u.is_empty() or id == "kaptan" or not _yerler.has(id) or _yerler[id].sabit:
+			return
+		u["gorev_yeri"] = yer
+		var ist := GG.istasyonlar(kadro)
+		for i2 in _yerler:
+			if ist.has(i2) and not _yerler[i2].sabit:
+				_yerler[i2].istasyon = ist[i2]
+		_yerler[id].emir = SAAT_SN * 3.0
+		for i2 in _yerler:
+			if i2 != "kaptan" and (i2 == id or _yerler[i2].etkinlik == "gorev") and not _yerler[i2].sabit:
+				_git(i2, _etkinlik_konum(i2, "gorev"), alarm_acik)
+		_secili = ""
+		_menu = ""
+
+	## G19 savaş alarmı: savaş kadrosu görev yerlerine KOŞAR. alarm_suresi() herkes varınca süreyi verir.
+	func alarm() -> void:
+		alarm_acik = true
+		alarm_t = _zaman
+		var liste := savas_listesi()
+		for id in _yerler:
+			var y: Dictionary = _yerler[id]
+			y.alarmli = false
+			if id == "kaptan" or y.sabit or not liste.has(_uye(id)):
+				continue
+			y.alarmli = true
+			_git(id, _etkinlik_konum(id, "gorev"), true)
+
+	func alarm_bitir() -> void:
+		alarm_acik = false
+		for y in _yerler.values():
+			y.alarmli = false
+			y.kos = false
+
+	## Alarmdaki herkes görev yerine vardıysa geçen süre (sn), yoksa -1.
+	func alarm_suresi() -> float:
+		var en := 0.0
+		for y in _yerler.values():
+			if not y.alarmli:
+				continue
+			if float(y.varis) < 0.0 or int(y.kat) != int(y.hedef_kat) or y.yol.size() > 0:
+				return -1.0
+			en = maxf(en, float(y.varis) - alarm_t)
+		return en
 
 	func yedek_degistir(id: String) -> bool:
 		var u := _uye(id)
@@ -432,40 +790,82 @@ class GemiIc extends Control:
 	func _process(delta: float) -> void:
 		_zaman += delta
 		saydam = move_toward(saydam, 1.0, delta * 3.0)
+		if not alarm_acik:
+			saat = fmod(saat + delta / SAAT_SN, 24.0)
+		_rutin_sayac -= delta
+		var rutin := _rutin_sayac <= 0.0
+		if rutin:
+			_rutin_sayac = 1.0
 		for id in _yerler:
 			var y: Dictionary = _yerler[id]
-			if y.kat != kat or y.istasyon in ["revir_yatak", "gozcu"]:
+			if y.sabit:
 				continue
-			y.bekle -= delta
-			if y.bekle <= 0.0:
-				var men := 40.0 if y.istasyon.begins_with("guverte") or y.istasyon == "kaptan" else 14.0
-				var h: Vector2 = y.ev + Vector2(randf_range(-men, men), randf_range(-men, men) * 0.6)
-				h.y = clampf(h.y, -_yari(h.x) * 0.8, _yari(h.x) * 0.8)
-				y.hedef = h
-				y.bekle = randf_range(1.5, 4.0)
-			y.uv = (y.uv as Vector2).move_toward(y.hedef, delta * 32.0)
+			if id != "kaptan":
+				if float(y.emir) > 0.0:
+					y.emir -= delta
+				if rutin and not (id == _secili and y.etkinlik == "konus"):
+					var et := _etkinlik(y)
+					if et != y.etkinlik or (et == "dolas" and y.yol.is_empty() and randf() < 0.25):
+						_git(id, _etkinlik_konum(id, et), alarm_acik and y.alarmli)
+			_yuru(id, y, delta)
 		queue_redraw()
 
 	func _gui_input(e: InputEvent) -> void:
+		# Dokunmatik ekran fareye çevrilir (Godot varsayılanı): ikisi de buradan geçer.
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
-			if _kapat_r.has_point(e.position):
-				kapandi.emit()
-				return
-			if _kat_r.has_point(e.position):
-				kat_degistir()
-				return
-			if _secili != "" and _yedek_r.has_point(e.position):
+			dokun(e.position)
+
+	## Ekrana dokunma/tıklama (denemeler de bunu çağırır).
+	func dokun(p: Vector2) -> void:
+		if _kapat_r.has_point(p):
+			kapandi.emit()
+			return
+		if _kat_r.has_point(p):
+			kata_git()
+			return
+		if _alarm_r.has_point(p):
+			if alarm_acik:
+				alarm_bitir()
+			else:
+				alarm()
+			return
+		if _secili != "":
+			if _yedek_r.has_point(p):
 				yedek_degistir(_secili)
 				return
-			_secili = ""
-			for id in _yerler:
-				var y: Dictionary = _yerler[id]
-				if y.kat == kat and _ekran(y).distance_to(e.position + Vector2(0, 30)) < 34.0:
-					_secili = id
+			if _gorev_r.has_point(p):
+				_menu = "" if _menu == "gorev" else "gorev"
+				return
+			for r in _yer_r:
+				if (r[0] as Rect2).has_point(p):
+					gorev_ver(_secili, r[1])
+					return
+		var en := ""
+		var en_d := 34.0
+		for id in _yerler:
+			var y: Dictionary = _yerler[id]
+			if int(y.kat) == kat and float(y.merdiven) <= 0.0:
+				var d := _ekran(y).distance_to(p + Vector2(0, 30))
+				if d < en_d:
+					en_d = d
+					en = id
+		if en != "":
+			sec(en)
+			return
+		_secili = ""
+		_menu = ""
+		var mu := merdiven_uv()
+		if iso(mu.x, mu.y).distance_to(p) < 36.0 * maxf(_olcek, 0.7):
+			kata_git()
+			return
+		var y: Dictionary = _yerler["kaptan"]
+		if int(y.kat) != kat:
+			return
+		kaptan_yurut(ekrandan_uv(p))
 
 	func _ekran(y: Dictionary) -> Vector2:
-		if y.istasyon == "gozcu":
+		if y.yukari:
 			return iso(y.uv.x, y.uv.y, 300.0 + 30.0 * _direk_sayisi())
 		return iso(y.uv.x, y.uv.y)
 
@@ -558,17 +958,40 @@ class GemiIc extends Control:
 			for i in 3:
 				var bp := iso(_L * (0.8 + 0.04 * i), -_W * 0.05)
 				nesneler.append([bp.y, "fici", bp])
+		if kat == 1:
+			# G19: hamaklar (uyku), aşçı kazanı (yemek), merdiven (üst kata)
+			for i in HAMAK:
+				var hp := iso(_hamak_uv(i).x, _hamak_uv(i).y)
+				nesneler.append([hp.y - 3, "hamak", hp])
+			var kz := iso(_kazan_uv().x, _kazan_uv().y)
+			nesneler.append([kz.y, "kazan", kz])
+		var mu := merdiven_uv()
+		if kat == 1:
+			nesneler.append([iso(mu.x, mu.y).y - 4, "merdiven", iso(mu.x, mu.y)])
+		# G19: kaptanın yürüme hedefi işareti (zeminde, kişilerin altında)
+		var kp: Dictionary = _yerler.get("kaptan", {})
+		if not kp.is_empty() and kp.yol.size() > 0 and int(kp.kat) == kat:
+			var hu: Vector2 = kp.yol[kp.yol.size() - 1]
+			var hp := iso(hu.x, hu.y)
+			draw_set_transform(hp, 0, Vector2(1, 0.5))
+			var nab := 1.0 + 0.15 * sin(_zaman * 8.0)
+			draw_arc(Vector2.ZERO, 20 * _olcek * nab, 0, TAU, 24, Color(1, 0.9, 0.3, 0.95), 3.0)
+			draw_arc(Vector2.ZERO, 10 * _olcek * nab, 0, TAU, 16, Color(1, 0.9, 0.3, 0.6), 2.0)
+			draw_set_transform(Vector2.ZERO)
 		for id in _yerler:
 			var y: Dictionary = _yerler[id]
-			if y.kat == kat:
-				nesneler.append([_ekran(y).y if y.istasyon != "gozcu" else 0.0, "kisi", id])
+			if y.kat == kat and float(y.merdiven) <= 0.0:
+				# Y-sıralama: ayağının ekran y'si; direk tepesindeki gözcü direğin üstüne çizilir
+				nesneler.append([iso(y.uv.x, y.uv.y).y + (2.0 if y.yukari else 0.0), "kisi", id])
 		if kat == 1:
 			for i in rehineler.size():
 				var rp := iso(_L * (0.69 + 0.03 * (i % 3)), _W * (0.05 + 0.08 * (i / 3)))
 				nesneler.append([rp.y, "rehine", rp, i])
 		nesneler.sort_custom(func(a, b): return a[0] < b[0])
 		cizilen_karakter = 0
+		cizim_sirasi.clear()
 		for o in nesneler:
+			cizim_sirasi.append([o[0], o[1], o[2] if o[1] in ["kisi", "direk"] else ""])
 			_nesne_ciz(o)
 		# Küpeşte (izleyiciye yakın taraf) en önde: kırmızı korkuluk ve babalar
 		if kat == 0:
@@ -588,8 +1011,10 @@ class GemiIc extends Control:
 		for bol in [[0.25, "Kaptan Kamarası", 0.12], [0.52, "Revir", 0.38], [0.78, "Ambar", 0.64], [1.0, "Barut", 0.86]]:
 			var u: float = _L * bol[0]
 			if bol[0] < 1.0:
+				# Bölme duvarı; ortada kapı aralığı (G19: tayfa içinden geçer)
 				var y := _yari(u)
-				draw_line(iso(u, -y), iso(u, y), Color(0.3, 0.18, 0.09), 6.0 * _olcek)
+				draw_line(iso(u, -y), iso(u, -30.0), Color(0.3, 0.18, 0.09), 6.0 * _olcek)
+				draw_line(iso(u, 30.0), iso(u, y), Color(0.3, 0.18, 0.09), 6.0 * _olcek)
 			var tp := iso(_L * bol[2], -_yari(_L * bol[2]) * 0.82) + Vector2(10, 0)
 			draw_string_outline(f, tp + Vector2(-40, -6), bol[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.8))
 			draw_string(f, tp + Vector2(-40, -6), bol[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.9, 0.7))
@@ -597,34 +1022,73 @@ class GemiIc extends Control:
 			var lp := iso(_L * (0.1 + 0.16 * i), 0, 0)
 			draw_circle(lp, 60.0 * _olcek, Color(1, 0.8, 0.4, 0.07 + 0.02 * sin(_zaman * 3.0 + i)))   # fener ışığı
 
+	func _vakit_adi() -> String:
+		if saat < 5.0 or saat >= 22.5:
+			return "gece (tayfa uyuyor)"
+		if saat < 6.0 or (saat >= 12.0 and saat < 13.0) or (saat >= 18.0 and saat < 19.0):
+			return "yemek vakti"
+		if saat >= 19.0:
+			return "akşam (dolaşma, nöbet)"
+		return "çalışma vakti"
+
 	func _ust_bilgi(f: Font) -> void:
 		var s := Dk.sinif(str(gemi.get("sinif", "slup")))
 		var baslik := "%s — %s  ·  Savaş kadrosu %d/%d (ayakta %d)  ·  Rehin %d/%d" % [str(s.get("ad", "")), "Üst Güverte" if kat == 0 else "Alt Kat",
 			savas_listesi().size(), Dk.gemi_kadro(gemi), _ayakta(), rehineler.size(), Dk.gemi_ambar(gemi)]
-		draw_rect(Rect2(12, 12, f.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 28, 72), Color(0.08, 0.05, 0.03, 0.78))
+		draw_rect(Rect2(12, 12, maxf(f.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, 560.0) + 28, 72), Color(0.08, 0.05, 0.03, 0.78))
 		draw_string(f, Vector2(24, 46), baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.9, 0.6))
-		draw_string(f, Vector2(24, 72), "Kişiye dokun: adı, durumu; savaş kadrosuna al ya da yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.85))
-		for r in [[_kat_r, "Alt Kata İn" if kat == 0 else "Güverteye Çık", Color(0.2, 0.35, 0.5)], [_kapat_r, "Kapat", Color(0.45, 0.2, 0.12)]]:
+		var saat_yazi := "Saat %02d:%02d · %s" % [int(saat), int(fmod(saat, 1.0) * 60.0), "SAVAŞ ALARMI!" if alarm_acik else _vakit_adi()]
+		draw_string(f, Vector2(24, 72), "Yürümek için güverteye, konuşmak için tayfaya dokun  ·  " + saat_yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.85) if not alarm_acik else Color(1, 0.5, 0.4))
+		for r in [[_kat_r, "Alt Kata İn" if kat == 0 else "Güverteye Çık", Color(0.2, 0.35, 0.5)], [_kapat_r, "Kapat", Color(0.45, 0.2, 0.12)],
+				[_alarm_r, "Alarmı Kes" if alarm_acik else "Savaş Alarmı", Color(0.6, 0.1, 0.08) if alarm_acik else Color(0.42, 0.16, 0.1)]]:
 			draw_rect(r[0], r[2])
 			draw_rect(r[0], Color(1, 0.85, 0.45), false, 2.0)
 			var w := f.get_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			draw_string(f, (r[0] as Rect2).position + Vector2(((r[0] as Rect2).size.x - w) / 2.0, 36), r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.95, 0.85))
+			draw_string(f, (r[0] as Rect2).position + Vector2(((r[0] as Rect2).size.x - w) / 2.0, (r[0] as Rect2).size.y * 0.5 + 9.0), r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.95, 0.85))
 		_yedek_r = Rect2()
 		if _secili != "" and _yerler.has(_secili):
 			var u := _uye(_secili)
-			var yp: Vector2 = _ekran(_yerler[_secili]) + Vector2(-100, -130)
-			yp.x = clampf(yp.x, 10, size.x - 330)
-			yp.y = maxf(yp.y, 90)
+			# Balon kişinin yanında (üstünü örtmesin): sağa sığmazsa sola
+			var kp_e: Vector2 = _ekran(_yerler[_secili])
+			var yp: Vector2 = kp_e + Vector2(46, -120)
+			if yp.x + 400 > size.x:
+				yp.x = kp_e.x - 46 - 400
+			yp.x = clampf(yp.x, 10, size.x - 340)
+			yp.y = clampf(yp.y, 132, size.y - 200)
 			var dur: String = {"saglam": "Sağlam", "yarali": "Yaralı", "baygin": "Baygın", "olu": "Ölü"}.get(str(u.get("durum", "saglam")), "")
 			var satir := "%s · %s · Can %d/%d · %s" % [str(u.get("ad", "Kaptan")), RpgS.sinif_adi(str(u.get("sinif", "kaptan"))), int(u.get("can", 0)), int(u.get("can_max", 0)), dur]
 			var w := f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20
 			draw_rect(Rect2(yp, Vector2(w, 30)), Color(0.1, 0.06, 0.03, 0.92))
 			draw_string(f, yp + Vector2(10, 21), satir, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.92, 0.7))
+			var alt_y := 34.0
+			if _replik != "" and _secili != "kaptan":
+				# G19 konuşma balonu
+				var rw := f.get_string_size("“" + _replik + "”", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24
+				var br := Rect2(yp + Vector2(0, 34), Vector2(rw, 32))
+				draw_rect(br, Color(1, 0.97, 0.88, 0.96))
+				draw_rect(br, Color(0.3, 0.18, 0.08), false, 2.0)
+				draw_string(f, br.position + Vector2(12, 22), "“" + _replik + "”", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.2, 0.12, 0.05))
+				alt_y += 38.0
+			_gorev_r = Rect2()
+			_yer_r.clear()
 			if _secili != "kaptan" and RpgS.ayakta(u):
-				_yedek_r = Rect2(yp + Vector2(0, 34), Vector2(150, 36))
+				_yedek_r = Rect2(yp + Vector2(0, alt_y), Vector2(150, 36))
 				draw_rect(_yedek_r, Color(0.2, 0.35, 0.5, 0.95))
 				draw_rect(_yedek_r, Color(1, 0.85, 0.45), false, 2.0)
 				draw_string(f, _yedek_r.position + Vector2(12, 25), "Savaşa al" if u.get("yedek", false) else "Yedeğe ayır", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.85))
+				if not _yerler[_secili].sabit:
+					_gorev_r = Rect2(yp + Vector2(158, alt_y), Vector2(170, 36))
+					draw_rect(_gorev_r, Color(0.25, 0.42, 0.2, 0.95))
+					draw_rect(_gorev_r, Color(1, 0.85, 0.45), false, 2.0)
+					draw_string(f, _gorev_r.position + Vector2(12, 25), "Görev yerine git", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.95, 0.85))
+					if _menu == "gorev":
+						for i in GOREV_YERLERI.size():
+							var r := Rect2(yp + Vector2((i % 3) * 112, alt_y + 42 + (i / 3) * 40), Vector2(106, 34))
+							var secili_mi: bool = str(u.get("gorev_yeri", "")) == GOREV_YERLERI[i][0]
+							draw_rect(r, Color(0.35, 0.22, 0.1, 0.96) if not secili_mi else Color(0.6, 0.45, 0.12, 0.96))
+							draw_rect(r, Color(1, 0.85, 0.45), false, 2.0)
+							draw_string(f, r.position + Vector2(8, 23), GOREV_YERLERI[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
+							_yer_r.append([r, GOREV_YERLERI[i][0]])
 
 	func _nesne_ciz(n: Array) -> void:
 		var k := _olcek
@@ -709,6 +1173,35 @@ class GemiIc extends Control:
 				var p: Vector2 = n[2]
 				draw_colored_polygon(PackedVector2Array([p + Vector2(-36, 0) * k, p + Vector2(-4, -18) * k, p + Vector2(36, 2) * k, p + Vector2(4, 20) * k]), Color(0.55, 0.36, 0.18))
 				draw_colored_polygon(PackedVector2Array([p + Vector2(-30, -3) * k, p + Vector2(-4, -16) * k, p + Vector2(28, 0) * k, p + Vector2(4, 14) * k]), Color(0.93, 0.93, 0.88))
+			"hamak":
+				var p: Vector2 = n[2]
+				draw_line(p + Vector2(-40, -22) * k, p + Vector2(-40, 4) * k, Color(0.4, 0.25, 0.12), 3.0)
+				draw_line(p + Vector2(40, -2) * k, p + Vector2(40, 24) * k, Color(0.4, 0.25, 0.12), 3.0)
+				var ag := PackedVector2Array()
+				for i in 9:
+					var t := i / 8.0
+					ag.append(p + Vector2(-40 + 80 * t, -22 + 20 * t + sin(t * PI) * 14) * k)
+				draw_polyline(ag, Color(0.85, 0.78, 0.6), 7.0 * k)
+			"kazan":
+				var p: Vector2 = n[2]
+				draw_circle(p + Vector2(0, 2) * k, 16 * k, Color(1, 0.5, 0.1, 0.5 + 0.2 * sin(_zaman * 7.0)))   # ateş
+				draw_rect(Rect2(p + Vector2(-16, -24) * k, Vector2(32, 22) * k), Color(0.2, 0.2, 0.22))
+				draw_set_transform(p + Vector2(0, -24) * k, 0, Vector2(1, 0.45))
+				draw_circle(Vector2.ZERO, 16 * k, Color(0.75, 0.55, 0.3))
+				draw_set_transform(Vector2.ZERO)
+				for i in 2:
+					var b := fmod(_zaman * 0.8 + i * 0.5, 1.0)
+					draw_circle(p + Vector2(-4 + i * 8, -30 - b * 26) * k, (4 + b * 4) * k, Color(1, 1, 1, 0.35 * (1.0 - b)))
+			"merdiven":
+				var p: Vector2 = n[2]
+				var tepe := p + Vector2(0, -90) * k
+				for yan in [-12.0, 12.0]:
+					draw_line(p + Vector2(yan, 0) * k, tepe + Vector2(yan, 0) * k, Color(0.5, 0.32, 0.15), 4.0 * k)
+				for i in 6:
+					var s := p + (tepe - p) * (0.1 + 0.16 * i)
+					draw_line(s + Vector2(-12, 0) * k, s + Vector2(12, 0) * k, Color(0.62, 0.42, 0.2), 3.0 * k)
+				draw_rect(Rect2(tepe + Vector2(-26, -10) * k, Vector2(52, 12) * k), Color(1, 0.9, 0.6, 0.25))   # yukarıdan süzülen ışık
+				draw_string(ThemeDB.fallback_font, p + Vector2(-30, 22) * k, "merdiven", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.95, 0.8, 0.8))
 			"kafes":
 				var p: Vector2 = n[2]
 				draw_colored_polygon(PackedVector2Array([p + Vector2(-60, 0) * k, p + Vector2(0, -34) * k, p + Vector2(60, 0) * k, p + Vector2(0, 34) * k]), Color(0.12, 0.1, 0.1, 0.4))
@@ -731,16 +1224,26 @@ class GemiIc extends Control:
 				var u := _uye(id)
 				var p := _ekran(y)
 				var palet: String = KG.gorunum(u, id == "kaptan").palet
-				var hedef_e := iso((y.hedef as Vector2).x, (y.hedef as Vector2).y)
-				var yuruyor: bool = (y.hedef as Vector2).distance_to(y.uv) > 1.0
-				var yon := ((hedef_e - p).normalized() if yuruyor else Vector2(0.3, 1))
-				if y.istasyon == "revir_yatak":
+				var yuruyor: bool = y.yol.size() > 0
+				var yon := Vector2(0.3, 1)
+				if yuruyor:
+					var sonraki: Vector2 = y.yol[0]
+					var fark := iso(sonraki.x, sonraki.y) - iso(y.uv.x, y.uv.y)
+					if fark.length() > 0.5:
+						yon = fark.normalized()
+				var uyuyor: bool = y.etkinlik == "uyku" and not yuruyor and float(y.varis) >= 0.0
+				if y.istasyon == "revir_yatak" or uyuyor:
 					KG.yatik_ciz(self, u, p + Vector2(4, -8) * k, 1.1 * k, false, id == "kaptan")
-					if str(u.get("durum", "")) == "baygin":
-						var z := fmod(_zaman, 2.0)
+					if str(u.get("durum", "")) == "baygin" or uyuyor:
+						var z := fmod(_zaman + y.faz, 2.0)
 						draw_string(ThemeDB.fallback_font, p + Vector2(-16 + z * 4, -30 - z * 8), "zZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 1.0 - z * 0.45))
 				else:
-					KG.ciz(self, u, p, yon, _zaman * 9.0 if yuruyor else 0.0, yuruyor, 1.35 * k, _zaman + y.faz, "", id == "kaptan")   # G12
+					KG.ciz(self, u, p, yon, _zaman * (16.0 if y.kos else 9.0) if yuruyor else 0.0, yuruyor, 1.35 * k, _zaman + y.faz, "", id == "kaptan")   # G12
+					if y.etkinlik == "yemek" and not yuruyor:
+						draw_circle(p + Vector2(12, -34) * k, 7 * k, Color(0.55, 0.35, 0.18))   # çorba kâsesi
+						draw_circle(p + Vector2(12, -36) * k, 5 * k, Color(0.95, 0.8, 0.45))
+					if y.kos and yuruyor:
+						draw_string(ThemeDB.fallback_font, p + Vector2(14, -70) * k, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.3, 0.2))
 					if id == "kaptan":
 						KG.kaydet("gemi_ici", u, true)
 					if y.istasyon.begins_with("top:") and sin(_zaman * 2.0 + y.faz) > 0.9:
