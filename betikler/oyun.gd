@@ -43,6 +43,8 @@ const DenemeG15 := preload("res://betikler/deneme_g15.gd")
 const Satici := preload("res://betikler/satici.gd")
 const DenemeG16 := preload("res://betikler/deneme_g16.gd")
 const V := preload("res://betikler/varlik.gd")
+const Karakter := preload("res://betikler/karakter.gd")
+const Isitici := preload("res://betikler/isitici.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
 	"tamir": preload("res://betikler/puzzle/tamir.gd"),
@@ -111,7 +113,15 @@ const TEMBEL_SIL := 7000.0
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.3, 0.6, 0.8))   # G1: kamera kenarında bile siyah değil deniz rengi
+	# G22: 120/180/240 Hz ekranlı telefonlarda 60 FPS'e sabitle (ısınma ve kare düşmesi olmasın; 60'ın katı olduğu için
+	# V-Sync ile pürüzsüz). 90/144 Hz ekranda sınır konmaz (katı olmadığından takılmalı görünürdü).
+	if OS.has_feature("mobile"):
+		var hz := DisplayServer.screen_get_refresh_rate()
+		if hz > 100.0 and absf(hz / 60.0 - roundf(hz / 60.0)) < 0.05:
+			Engine.max_fps = 60
 	_dokulari_on_yukle()
+	Karakter.sayfalari_on_yukle()   # G22: tüm sprite sayfaları arka planda (ilk çizimde takılma olmasın)
+	add_child(Isitici.new())   # G22: yazı tipi glifleri karelere bölünerek ısıtılır
 	_rng.randomize()
 	ses = SesBetik.new()
 	add_child(ses)
@@ -220,7 +230,7 @@ func _ready() -> void:
 
 	var argumanlar := OS.get_cmdline_user_args()
 	for a in argumanlar:
-		if a == "--deneme" or a == "--dunya" or a == "--denge" or a == "--ekonomi" or a.begins_with("--onizleme="):
+		if a == "--deneme" or a == "--dunya" or a == "--denge" or a == "--ekonomi" or a == "--performans" or a.begins_with("--onizleme="):
 			test_modu = true
 	sim.etkin = not test_modu   # denemeler simülasyonu elle ilerletir
 	if not test_modu:
@@ -237,6 +247,17 @@ func _ready() -> void:
 			preload("res://betikler/deneme_g20.gd").denge(self)   # G21: uzun AI-AI savaş simülasyonları
 		elif a == "--ekonomi":
 			_ekonomi_denemesi()   # G21(b): 20 saatlik ekonomi + G15/G16/G18 bağlantı denemeleri
+		elif a == "--performans":
+			_performans_denemesi()   # G22: kare süresi ölçümü (ortalama, %1 düşük, en kötü kare, spike)
+
+
+func _performans_denemesi() -> void:
+	await get_tree().process_frame
+	var P := preload("res://betikler/performans.gd")
+	var r: Array = await P.calistir(self)
+	print(P.yazdir("G22 performans (" + RenderingServer.get_video_adapter_name() + ")", r))
+	print("PERFORMANS DENEMESİ BİTTİ")
+	get_tree().quit()
 
 
 func _ekonomi_denemesi() -> void:
@@ -249,7 +270,7 @@ func _ekonomi_denemesi() -> void:
 ## G15: dünya tohumu — kayıtta varsa o (aynı dünya), yoksa yeni oyunda rastgele; deneme/önizlemede sabit.
 func _dunya_tohumu() -> int:
 	for a in OS.get_cmdline_user_args():
-		if a == "--deneme" or a == "--dunya" or a == "--ekonomi" or a.begins_with("--onizleme="):
+		if a == "--deneme" or a == "--dunya" or a == "--ekonomi" or a == "--performans" or a.begins_with("--onizleme="):
 			return DenizBetik.VARSAYILAN_TOHUM
 	if FileAccess.file_exists(KAYIT):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
@@ -602,12 +623,43 @@ func kamera_noktasi() -> Vector2:
 	return korsan_kara.p if karada else gemi.position
 
 
+## G22: opak tam ekran (savaş, gemi içi, liman, dükkân, korsan tablosu) açıkken arkadaki dünya düğümleri gizlenir:
+## ekranda hiçbir şey değişmez (tamamen örtülüdür) ama telefonda boşa giden ~600 çizim çağrısı kalkar. Oyun mantığı
+## (_process) aynen sürer; kapanınca yalnız bizim gizlediklerimiz geri açılır.
+var _ortulu := false
+var _gizlenen: Array = []
+
+
+func _ortu_guncelle() -> void:
+	var ortu := false
+	for c in arayuz.get_children():
+		if c is Control and c.visible and c.get("tam_ekran_opak") == true:
+			ortu = true
+			break
+	if ortu == _ortulu:
+		return
+	_ortulu = ortu
+	if ortu:
+		_gizlenen.clear()
+		for c in get_children():
+			if c is CanvasItem and c.visible and not c is Isitici:
+				c.visible = false
+				_gizlenen.append(c)
+	else:
+		for c in _gizlenen:
+			if is_instance_valid(c):
+				c.visible = true
+		_gizlenen.clear()
+
+
 func _process(delta: float) -> void:
+	_ortu_guncelle()
 	# Panel açıkken gemi, görünen sol alanın ortasında kalsın
 	kamera.offset.x = lerpf(kamera.offset.x, panel_genisligi() / 2.0, minf(1.0, delta * 6.0))
 	kamera.position = kamera_noktasi()
 	# G15: dünya parçaları (görüş + 1 parça + gidiş yönü) ve tembel kasabalar
 	deniz.parca_guncelle(kamera.position, get_viewport_rect().size / kamera.zoom, delta)
+	Karakter.sayfa_yuklemelerini_topla()
 	_tembel_sayac -= delta
 	if _tembel_sayac <= 0.0:
 		_tembel_sayac = 1.0
@@ -2256,6 +2308,7 @@ func _test() -> void:
 	await DenemeG16.calistir(self)   # G16 + G18 (ada NPC'leri, satıcılar)
 	if not preload("res://betikler/deneme_g20.gd").calistir(self): push_error("G20/G21 denemeleri başarısız")   # G20 yetenekler, G21 denge
 	await preload("res://betikler/deneme_g21.gd").calistir(self)   # G21(b) ekonomi + G15/G16/G18 bağlantısı
+	await preload("res://betikler/deneme_g22.gd").calistir(self)   # G22 performans düzeltmeleri oyunu değiştirmez
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()

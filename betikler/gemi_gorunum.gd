@@ -302,6 +302,9 @@ static func istasyonlar(kadro: Array) -> Dictionary:
 
 
 class GemiIc extends Control:
+
+	## G22: tam ekran ve opak — açıkken arkadaki dünya çizilmez
+	var tam_ekran_opak := true
 	## İZOMETRİK GÜVERTE (kullanıcı isteği, 29 Kasım: "geminin içi böyle olsun" — Puzzle Pirates güverte görünümü).
 	## Gemi çapraz üstten görülür: kıç sol altta, pruva sağ üstte. İki kat: ÜST GÜVERTE (dümen, direkler, toplar ve
 	## topçular, sandıklar, kaptan, tayfa, pruvada kılıç ustası, direk tepesinde gözcü) ve ALT KAT (kaptan kamarası,

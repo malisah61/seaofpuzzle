@@ -17,6 +17,9 @@ var aktif_muzik := ""
 var _gurultu := RandomNumberGenerator.new()
 
 
+var _on_gorev := -1   # G22: arka plan sentez görevi (WorkerThreadPool)
+
+
 func _ready() -> void:
 	super._ready()
 	_gurultu.seed = 7
@@ -25,6 +28,31 @@ func _ready() -> void:
 		c.volume_db = -80.0
 		add_child(c)
 		_muzik_calar.append(c)
+	# G22: tüm prosedürel sesler ve iki müzik açılışta ARKA PLANDA bir kez üretilir (önceden ilk kullanımda ana iş
+	# parçacığında üretiliyordu: savaş müziği 37 ms, deniz müziği 90 ms, her efekt 1-6 ms takılma).
+	_on_gorev = WorkerThreadPool.add_task(_hepsini_uret, false, "ses sentezi")
+	set_process(false)
+
+
+func _hepsini_uret() -> void:
+	var s := {}
+	for ad in TARIFLER:
+		if not _akislar.has(ad):
+			s[ad] = _uret(ad)
+	var m := {"savas": _muzik_uret("savas"), "deniz": _muzik_uret("deniz")}
+	_sentez.merge(s)
+	_muzik_akis.merge(m)
+
+
+## Arka plan sentezi bitmediyse bekler (yalnız açılışın ilk anında olabilir); bitince önbellek hazırdır.
+func _on_uretim_bekle() -> void:
+	if _on_gorev >= 0:
+		WorkerThreadPool.wait_for_task_completion(_on_gorev)
+		_on_gorev = -1
+
+
+func _exit_tree() -> void:
+	_on_uretim_bekle()
 
 
 ## Dosya varsa dosya, yoksa prosedürel. perde: 1 = normal.
@@ -59,6 +87,7 @@ func kombo_cal(kademe: int) -> void:
 
 
 func sentez(ad: String) -> AudioStreamWAV:
+	_on_uretim_bekle()
 	if _sentez.has(ad):
 		return _sentez[ad]
 	if not ad in TARIFLER:
@@ -197,8 +226,25 @@ func _uret(ad: String) -> AudioStreamWAV:
 
 # --- Uyarlanabilir müzik ------------------------------------------------------
 
+var _bekleyen_muzik := "-"
+
+
+func _process(_d: float) -> void:
+	# G22: müzik arka planda üretilirken istenmişse, hazır olunca başlat (ana iş parçacığı beklemez)
+	if _bekleyen_muzik != "-" and (_on_gorev < 0 or WorkerThreadPool.is_task_completed(_on_gorev)):
+		var m := _bekleyen_muzik
+		_bekleyen_muzik = "-"
+		muzik(m)
+	if _bekleyen_muzik == "-":
+		set_process(false)
+
+
 func muzik(ad: String) -> void:
 	if ad == aktif_muzik or not muzik_acik:
+		return
+	if _on_gorev >= 0 and not WorkerThreadPool.is_task_completed(_on_gorev):
+		_bekleyen_muzik = ad
+		set_process(true)
 		return
 	aktif_muzik = ad
 	var yeni: AudioStreamPlayer = _muzik_calar[0] if _muzik_calar[1].playing and _muzik_calar[1].volume_db > -40.0 else _muzik_calar[1]
@@ -207,6 +253,7 @@ func muzik(ad: String) -> void:
 		_sondur(eski)
 		_sondur(yeni)
 		return
+	_on_uretim_bekle()
 	if not _muzik_akis.has(ad):
 		_muzik_akis[ad] = _muzik_uret(ad)
 	yeni.stream = _muzik_akis[ad]

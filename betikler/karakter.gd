@@ -92,14 +92,64 @@ static func palet_var(ad: String) -> bool:
 
 
 static var _sayfalar := {}   # id -> {doku, bilgi} ya da null
+static var _sayfa_bekleyen := {}   # G22: arka planda yüklenen sayfalar (id -> {png, bilgi})
+const SAYFA_KLASOR := "res://varliklar/uretilen/karakterler/"
+
+
+## G22: sprite sayfalarını ARKA PLANDA yükler (PNG çözme 8-16 ms/sayfa; ilk çizimde ana iş parçacığında yapılınca
+## kasabaya inişte 40 ms, savaş açılışında 70+ ms takılma yapıyordu). ids boşsa klasördeki tüm sayfalar.
+static func sayfalari_on_yukle(ids: Array = []) -> int:
+	if ids.is_empty():
+		var da := DirAccess.open(SAYFA_KLASOR)
+		if da != null:
+			for f in da.get_files():
+				var ad := f.trim_suffix(".remap").trim_suffix(".import")
+				if ad.ends_with("_sprite_sheet.png"):
+					var id := ad.trim_suffix("_sprite_sheet.png")
+					if not ids.has(id):
+						ids.append(id)
+	var n := 0
+	for id in ids:
+		if _sayfalar.has(id) or _sayfa_bekleyen.has(id):
+			continue
+		var png: String = SAYFA_KLASOR + str(id) + "_sprite_sheet.png"
+		var js: String = SAYFA_KLASOR + str(id) + "_sprite_sheet.json"
+		if not ResourceLoader.exists(png) or not FileAccess.file_exists(js):
+			continue
+		var bilgi = JSON.parse_string(FileAccess.get_file_as_string(js))
+		if not (bilgi is Dictionary and bilgi.has("anims")):
+			_sayfalar[id] = null
+			continue
+		if ResourceLoader.load_threaded_request(png) == OK:
+			_sayfa_bekleyen[id] = {"png": png, "bilgi": bilgi}
+			n += 1
+	return n
+
+
+## Bekleyen arka plan yüklemelerinden bitenleri önbelleğe alır (her karede çağrılabilir, ucuz).
+static func sayfa_yuklemelerini_topla() -> void:
+	for id in _sayfa_bekleyen.keys():
+		var b: Dictionary = _sayfa_bekleyen[id]
+		if ResourceLoader.load_threaded_get_status(b.png) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_sayfa_al(id)
+
+
+static func _sayfa_al(id: String) -> Variant:
+	var b: Dictionary = _sayfa_bekleyen[id]
+	_sayfa_bekleyen.erase(id)
+	var d = ResourceLoader.load_threaded_get(b.png)   # bitmemişse yalnız kalan süre kadar bekler
+	_sayfalar[id] = {"doku": d, "bilgi": b.bilgi} if d != null else null
+	return _sayfalar[id]
 
 
 ## Atölye sprite sayfası var mı? (varliklar/uretilen/karakterler/<id>_sprite_sheet.png ve .json)
 static func sayfa(id: String) -> Variant:
 	if _sayfalar.has(id):
 		return _sayfalar[id]
-	var png := "res://varliklar/uretilen/karakterler/%s_sprite_sheet.png" % id
-	var js := "res://varliklar/uretilen/karakterler/%s_sprite_sheet.json" % id
+	if _sayfa_bekleyen.has(id):
+		return _sayfa_al(id)
+	var png := SAYFA_KLASOR + "%s_sprite_sheet.png" % id
+	var js := SAYFA_KLASOR + "%s_sprite_sheet.json" % id
 	var sonuc = null
 	if ResourceLoader.exists(png) and FileAccess.file_exists(js):
 		var bilgi = JSON.parse_string(FileAccess.get_file_as_string(js))

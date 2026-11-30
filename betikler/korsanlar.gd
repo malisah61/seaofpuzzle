@@ -21,6 +21,8 @@ const GORUS := 520.0
 const SALDIRI_MESAFE := 150.0
 const YAKIN := 1700.0            # bu mesafeden uzaktakiler seyrek güncellenir
 const UZAK_ADIM := 0.5
+const UZAK_KARE := 8   # G22: kare başına en çok bu kadar soyut (uzak) gemi adımı
+var _udt := PackedFloat32Array()   # uzak gemi başına biriken süre
 ## G9 takip kuralları: görüş × BIRAKMA_KAT mesafeyi aşınca, TAKIP_SURE (× kişilik) dolunca ya da oyuncu liman/kıyı
 ## güvenli bölgesine girince takip biter; korsan TAKIP_ARA sn yeniden kovalamaz ve kendi rotasına döner.
 const BIRAKMA_KAT := 1.5
@@ -60,12 +62,14 @@ func _process(delta: float) -> void:
 	if not etkin:
 		queue_redraw()
 		return
-	_uzak_sayac += delta
-	var uzak_adim := _uzak_sayac >= UZAK_ADIM
 	var guvenli := guvenli_bolge(gemi.position)
 	var tam := 0
 	var soyut := 0
-	for k in liste:
+	if _udt.size() != liste.size():
+		_udt.resize(liste.size())
+	var islenen := 0
+	for i in liste.size():
+		var k: Dictionary = liste[i]
 		if float(k.batik) > 0.0:
 			continue
 		var mesafe: float = (k.p as Vector2).distance_to(gemi.position)
@@ -77,9 +81,14 @@ func _process(delta: float) -> void:
 				k.takipte = false
 				gecis.soyuta += 1
 			soyut += 1
-			if uzak_adim:
-				sim.soyut_adim(k, _uzak_sayac)
+			# G22: uzak gemiler hep birlikte aynı karede değil, sırayla (kare başına en çok UZAK_KARE gemi) ilerler
+			_udt[i] += delta
+			if _udt[i] >= UZAK_ADIM and islenen < UZAK_KARE:
+				sim.soyut_adim(k, _udt[i])
+				_udt[i] = 0.0
+				islenen += 1
 			continue
+		_udt[i] = 0.0
 		if not bool(k.get("tam", false)):
 			k.tam = true
 			gecis.tama += 1
@@ -121,8 +130,6 @@ func _process(delta: float) -> void:
 			k.bekleme = 20.0
 			k.takipte = false
 			saldiri.emit(k)
-	if uzak_adim:
-		_uzak_sayac = 0.0
 	tam_say = tam
 	soyut_say = soyut
 	sim.tam_say = tam

@@ -7,6 +7,9 @@ extends Control
 ## görünür (başlıkta adı, tek sekme, kartta stok adedi; tükenen "Tükendi"); satıcısız açılış (liman tayfa salonu)
 ## yalnız istenen tek sekmeyi gösterir.
 
+## G22: tam ekran ve opak — açıkken arkadaki dünya çizilmez (oyun.gd _ortu_guncelle; görüntü değişmez)
+var tam_ekran_opak := true
+
 signal kapandi
 
 const Dukkan := preload("res://betikler/dukkan.gd")

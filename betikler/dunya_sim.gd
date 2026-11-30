@@ -410,60 +410,113 @@ func _process(delta: float) -> void:
 			k.batik = float(k.batik) - delta
 			if float(k.batik) <= 0.0:
 				_dogur(k)
+	if _gun_asama != "":
+		_gun_parcali_isle()
+		return
 	_sayac += delta
 	if _sayac >= GUN_SN:
 		_sayac = 0.0
-		gun_isle()
+		_gun_hiz = _gun_basla()
+		_gun_asama = "gemi"
+		_gun_i = 0
+		_gun_parcali_isle()
 
 
 func gun_isle() -> void:
-	gun += 1
-	var hiz := 0.8 if kolay else 1.0   # kolay modda AI korsanlar biraz daha yavaş büyür
+	var hiz := _gun_basla()
 	for k in liste:
-		if not aktif(k):
-			continue
-		var sira := int(Dukkan.sinif(str(k.gemi.sinif)).get("sira", 1))
-		var tuccar := str(k.kisilik) == "tuccar"
-		# Gelir (yağma/ticaret) ve maaş
-		# G11: gelir ve maaş ekonomi tablosundan (veri/ekonomi.json ai, maas) — oyuncuyla aynı maaş birimi
-		var ea: Dictionary = Rpg.veri("ekonomi").get("ai", {})
-		var gelir := int((float(ea.get("gelir_taban", 20)) + float(ea.get("gelir_seviye", 5)) * float(k.seviye) + float(ea.get("gelir_sinif", 4)) * sira) \
-			* (float(ea.get("tuccar_carpan", 1.6)) if tuccar and korsan_mi(k) else 1.0) * float(tur_veri(k).get("gelir_carpan", 1.0)) * hiz) + _rng.randi() % 12
-		var maas := int(round((k.kadro as Array).size() * (float(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 1.0)) + float(Rpg.veri("ekonomi").get("maas", {}).get("yiyecek_kisi_gun", 0.0))))) + sira * int(ea.get("maas_sinif", 3)) \
-			+ int(pow(float(k.seviye), 1.5) * float(ea.get("maas_un_kat", 2.0)))   # ünlü kaptanın tayfası daha çok ister
-		k.altin = int(k.altin) + gelir - maas
-		if int(k.altin) < 0:
-			k.altin = 0
-			k.moral = maxf(0.0, float(k.moral) - 10.0)   # maaş ödenemedi
-		else:
-			k.moral = minf(100.0, float(k.moral) + 1.5)
-		# İsyan: moral dibe vurursa bir tayfa gemiyi terk eder (aşama D)
-		if float(k.moral) < 20.0 and (k.kadro as Array).size() > 1 and _rng.randf() < 0.4:
-			var giden: Dictionary = (k.kadro as Array).pop_back()
-			k.moral = 35.0
-			istatistik.isyan += 1
-			_haber("%s gemisinde isyan! %s tayfayı terk etti." % [k.ad, giden.ad], false)
-		# Onarım ve iyileşme
-		k.govde = minf(100.0, float(k.govde) + 8.0)
-		for u in k.kadro:
-			if str(u.durum) == "yarali":
-				Rpg.tedavi(u, float(u.can_max) * 0.3)
-		# Limana yakınsa alışveriş
-		if not korsan_mi(k):
-			# G17: tüccar/donanma/balıkçı/kaçakçı alışveriş yapmaz (kârını yurduna götürür: kese tavanı 2 × başlangıç üst sınırı)
-			k.altin = mini(int(k.altin), 2 * int((tur_veri(k).get("altin", [100, 300]) as Array)[1]))
-			# kadrosu azaldıysa tayfa tamamlar
-			var kd: Dictionary = tur_veri(k).get("kadro", {})
-			if (k.kadro as Array).size() < int(kd.get("min", 1)) and int(k.altin) > 60:
-				var havuz: Array = kd.get("havuz", ["tayfa"])
-				(k.kadro as Array).append(Dukkan.yeni_uye(str(havuz[_rng.randi() % havuz.size()]), _rng))
-				Rpg.adlari_tekillestir(k.kadro, _rng)
-				k.altin = int(k.altin) - 40
-		elif not demirde(k) and (deniz != null and deniz.limanda_mi(k.p) or (deniz == null and _rng.randf() < 0.3)):
-			alisveris(k)   # kasabası olmayan küçük limanlar; kasabada alışveriş karaya inince (G13)
-		_seviye_guncelle(k)
+		_gemi_gun(k, hiz)
+	_karsilasmalar(0, liste.size())
+	_gun_sonu()
+
+
+## G22: gün sonu işi tek karede yapılınca (55 gemi + AI-AI karşılaşmaları + kuşatmalar) telefonda 30+ ms takılma
+## yapıyordu. Oyun sırasında _process bunu karelere böler: kare başına ~1,5 ms bütçe, sıra kuyrukla ilerler.
+## Sonuç gun_isle() ile birebir aynıdır (aynı sıra, aynı rastgele sayı akışı).
+const GUN_BUTCE_US := 1500
+var _gun_asama := ""     # "" | "gemi" | "karsilasma" | "son"
+var _gun_i := 0
+var _gun_hiz := 1.0
+
+
+func _gun_parcali_isle() -> void:
+	var bitis := Time.get_ticks_usec() + GUN_BUTCE_US
+	while _gun_asama != "" and Time.get_ticks_usec() < bitis:
+		match _gun_asama:
+			"gemi":
+				if _gun_i < liste.size():
+					_gemi_gun(liste[_gun_i], _gun_hiz)
+					_gun_i += 1
+				else:
+					_gun_asama = "karsilasma"
+					_gun_i = 0
+			"karsilasma":
+				if _gun_i < liste.size():
+					_karsilasmalar(_gun_i, _gun_i + 1)
+					_gun_i += 1
+				else:
+					_gun_asama = "son"
+			"son":
+				_gun_asama = ""
+				_gun_sonu()
+				return   # gün sonu dinleyicileri (maaş, kuşatma) kendi karelerinde
+
+
+func _gun_basla() -> float:
+	gun += 1
+	return 0.8 if kolay else 1.0   # kolay modda AI korsanlar biraz daha yavaş büyür
+
+
+## Bir gemi için gün sonu (gelir/maaş/moral/isyan/onarım/alışveriş/seviye).
+func _gemi_gun(k: Dictionary, hiz: float) -> void:
+	if not aktif(k):
+		return
+	var sira := int(Dukkan.sinif(str(k.gemi.sinif)).get("sira", 1))
+	var tuccar := str(k.kisilik) == "tuccar"
+	# Gelir (yağma/ticaret) ve maaş
+	# G11: gelir ve maaş ekonomi tablosundan (veri/ekonomi.json ai, maas) — oyuncuyla aynı maaş birimi
+	var ea: Dictionary = Rpg.veri("ekonomi").get("ai", {})
+	var gelir := int((float(ea.get("gelir_taban", 20)) + float(ea.get("gelir_seviye", 5)) * float(k.seviye) + float(ea.get("gelir_sinif", 4)) * sira) \
+		* (float(ea.get("tuccar_carpan", 1.6)) if tuccar and korsan_mi(k) else 1.0) * float(tur_veri(k).get("gelir_carpan", 1.0)) * hiz) + _rng.randi() % 12
+	var maas := int(round((k.kadro as Array).size() * (float(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 1.0)) + float(Rpg.veri("ekonomi").get("maas", {}).get("yiyecek_kisi_gun", 0.0))))) + sira * int(ea.get("maas_sinif", 3)) \
+		+ int(pow(float(k.seviye), 1.5) * float(ea.get("maas_un_kat", 2.0)))   # ünlü kaptanın tayfası daha çok ister
+	k.altin = int(k.altin) + gelir - maas
+	if int(k.altin) < 0:
+		k.altin = 0
+		k.moral = maxf(0.0, float(k.moral) - 10.0)   # maaş ödenemedi
+	else:
+		k.moral = minf(100.0, float(k.moral) + 1.5)
+	# İsyan: moral dibe vurursa bir tayfa gemiyi terk eder (aşama D)
+	if float(k.moral) < 20.0 and (k.kadro as Array).size() > 1 and _rng.randf() < 0.4:
+		var giden: Dictionary = (k.kadro as Array).pop_back()
+		k.moral = 35.0
+		istatistik.isyan += 1
+		_haber("%s gemisinde isyan! %s tayfayı terk etti." % [k.ad, giden.ad], false)
+	# Onarım ve iyileşme
+	k.govde = minf(100.0, float(k.govde) + 8.0)
+	for u in k.kadro:
+		if str(u.durum) == "yarali":
+			Rpg.tedavi(u, float(u.can_max) * 0.3)
+	# Limana yakınsa alışveriş
+	if not korsan_mi(k):
+		# G17: tüccar/donanma/balıkçı/kaçakçı alışveriş yapmaz (kârını yurduna götürür: kese tavanı 2 × başlangıç üst sınırı)
+		k.altin = mini(int(k.altin), 2 * int((tur_veri(k).get("altin", [100, 300]) as Array)[1]))
+		# kadrosu azaldıysa tayfa tamamlar
+		var kd: Dictionary = tur_veri(k).get("kadro", {})
+		if (k.kadro as Array).size() < int(kd.get("min", 1)) and int(k.altin) > 60:
+			var havuz: Array = kd.get("havuz", ["tayfa"])
+			(k.kadro as Array).append(Dukkan.yeni_uye(str(havuz[_rng.randi() % havuz.size()]), _rng))
+			Rpg.adlari_tekillestir(k.kadro, _rng)
+			k.altin = int(k.altin) - 40
+	elif not demirde(k) and (deniz != null and deniz.limanda_mi(k.p) or (deniz == null and _rng.randf() < 0.3)):
+		alisveris(k)   # kasabası olmayan küçük limanlar; kasabada alışveriş karaya inince (G13)
+	_seviye_guncelle(k)
+
+
+## AI-AI karşılaşmaları: i0 ≤ i < i1 için (j > i ile tüm çiftler — sıra gun_isle ile aynı).
+func _karsilasmalar(i0: int, i1: int) -> void:
 	# Karşılaşmalar (AI-AI)
-	for i in liste.size():
+	for i in range(i0, mini(i1, liste.size())):
 		var a: Dictionary = liste[i]
 		if not aktif(a) or float(a.bekleme) > 0.0 or demirde(a):
 			continue
@@ -495,6 +548,9 @@ func gun_isle() -> void:
 			else:
 				a.bekleme = 20.0
 				b.bekleme = 20.0
+
+
+func _gun_sonu() -> void:
 	# Nüfus dengesi: aktif korsan HEDEF'in çok altındaysa batık beklemeyi kısalt
 	var aktif_say := liste.filter(func(x): return aktif(x) and korsan_mi(x)).size()
 	if aktif_say < HEDEF - 3:
@@ -950,6 +1006,9 @@ func yukle(d: Dictionary) -> bool:
 # =====================================================================================
 
 class KorsanTablosu extends Control:
+
+	## G22: tam ekran ve opak — açıkken arkadaki dünya çizilmez
+	var tam_ekran_opak := true
 	const GG := preload("res://betikler/gemi_gorunum.gd")
 	const Dk := preload("res://betikler/dukkan.gd")
 	signal kapandi

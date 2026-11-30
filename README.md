@@ -47,6 +47,9 @@ Her `main` güncellemesinde GitHub Actions APK'yı derler. **Releases → "Sea o
 |---|---|---|---|
 | ![](onizleme/50_buyuk_harita_pusula.png) | ![](onizleme/55_kalabalik_kasaba_sabah.png) | ![](onizleme/60_gemi_ici_yuruyen_kaptan.png) | ![](onizleme/65_yetenek_dugmeleri.png) |
 
+## Akıcılık (G22, 1 Aralık 2026)
+Telefonda takılmalar ölçülüp giderildi (görüntü ve oynanış aynı): karakter sayfaları ve sesler arka planda hazırlanır, yazı tipleri açılışta ısıtılır, dünya günü ve uzak gemiler karelere bölünür, opak ekranlar açıkken arkadaki dünya çizilmez, savaş taşları tek dokudan çizilir. Savaş açılışındaki 115 ms'lik donma 8 ms'ye, savaştaki çizim çağrısı 1502'den 477'ye indi. Ölçüm: `godot --headless --path . -- --performans` (ayrıntı TASARIM.md 15).
+
 ## Görseller
 Tüm görseller, font ve sesler Kenney'nin ücretsiz CC0 paketlerinden (bkz. `varliklar/LISANS.md`). Teşekkürler, [Kenney.nl](https://www.kenney.nl)!
 

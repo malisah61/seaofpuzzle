@@ -5,6 +5,9 @@ extends Control
 ## mod: "bordalama" (kaptan + kadro) | "duello" (yalnız kaptanlar, ekipman bonusu). Canavar: kadrosuz dev, ısırığı zehirler.
 ## Bitiş: bitti(sonuc: "zafer"|"yenilgi"|"kacis", rapor) — rapor: ganimet, rehineler, ölenler, kombo, hasar.
 
+## G22: tam ekran ve opak — açıkken arkadaki dünya çizilmez (oyun.gd _ortu_guncelle; görüntü değişmez)
+var tam_ekran_opak := true
+
 signal bitti(sonuc: String, rapor: Dictionary)
 
 const Motor := preload("res://betikler/savas/match3_motoru.gd")

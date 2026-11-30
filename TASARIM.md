@@ -505,3 +505,52 @@ Kalyona ulaşma saati 6 tohumda: 5-20 (çoğu 10). Gelirin ~%35'i savaş, ~%33'�
 **Enflasyon yok:** 20. saatte eldeki altın toplam gelirin %3'ü; para sürekli gemi, tayfa, eşya (kaptan + ön saf), maaş ve onarıma akıyor.
 **Risk / sonraki iş:** 20. saatte oyuncu gücü ×13; dünyadaki en güçlü AI korsan Sv5 civarı. Geç oyunda dengi rakip için Korsan Denizi tehlike çarpanı,
 kale garnizonları ve donanma amiral gemileri büyütülmeli; geç oyun para yutucuları (liman bina yükseltmeleri, kalyon süsleri) Aşama C'de eklenecek.
+
+## 15. PERFORMANS (G22) — `betikler/performans.gd`, `betikler/isitici.gd`
+**Ölçüm:** `godot --headless --path . -- --performans` (CPU; headless'ın kare başına 6,9 ms uykusu ölçümde kapatılır, kare süresi = gerçek iş) ve aynı komut xvfb + `--rendering-driver opengl3` altında (çizim çağrısı sayısı; yazılım GL olduğu için ms değerleri yalnız göreli). `--sahne=savas` yalnız Match-3 ölçer. Sahneler: hızlı deniz seyri (bölgeler arası, parça yükleme + tembel kasaba), kalabalık deniz, dünya günü bitişi, tembel kasabaya yaklaşma, karaya çıkış, kasabada yürüyüş, gemi içi, liman ekranı, Match-3 savaşı ve geçişler. "%1 düşük" = en kötü %1 karenin ortalaması; spike = 16,6 ms'yi aşan kare. Teşhis için `Perf.bas()/bit()` bölüm ölçümü (bütçeyi aşan karede en pahalı 4 bölüm yazılır).
+
+**Bulunan takılma nedenleri**
+1. **Sprite Atölye sayfaları ilk çizimde ana iş parçacığında yükleniyordu** (1024×768 kayıpsız PNG çözme 8-16 ms/sayfa): karaya çıkışta 40 ms, gemi içinde 55 ms, savaş açılışında 70+ ms.
+2. **Prosedürel ses/müzik ilk kullanımda üretiliyordu:** savaş müziği 37 ms, deniz müziği 90 ms, her efekt 1-6 ms (ilk kombo, ilk zafer...).
+3. **Yazı tipi glifleri** her (boyut, kontur) çifti ilk kullanıldığında çiziliyordu: 46 çift ≈ 80 ms; liman ekranı ve savaş ilk açılışında 20-30 ms.
+4. **Uzak (soyut) gemilerin hepsi aynı karede** (her 0,5 sn) ilerletiliyordu; dünya günü (55 gemi ekonomisi + AI-AI karşılaşmaları) tek karede.
+5. **Boşa çizim:** opak tam ekranlar (savaş, gemi içi, liman, dükkân, korsan tablosu) açıkken arkadaki deniz/kasaba/gemiler çizilmeye devam ediyordu (~600 çizim çağrısı); Match-3 tahtasında her taş + ikonu 3-6 ayrı çağrı (kod çizimi çokgenler toplanamaz): tahta başına ~227 çağrı.
+
+**Düzeltmeler (görüntü ve oynanış aynı)**
+- `Karakter.sayfalari_on_yukle()`: tüm sayfalar açılışta `ResourceLoader.load_threaded_request` ile arka planda; `sayfa()` bitmişi alır.
+- `ses_yoneticisi.gd`: 14 efekt + 2 müzik açılışta `WorkerThreadPool` görevinde bir kez üretilir; müzik hazır değilse ana iş parçacığı beklemez, hazır olunca başlar.
+- `isitici.gd`: oyunda ölçülen 47 (boyut, kontur) çifti + çizgi roman fontunun 7 çifti, kare başına 1,5 ms bütçeyle ekran dışına bir kez çizilir (~1 sn), sonra düğüm silinir.
+- `dunya_sim._gun_parcali_isle()`: gün sonu kare başına 1,5 ms bütçeyle sıraya bölünür; sonuç `gun_isle()` ile birebir aynı (denemede 6 gün JSON karşılaştırması). `korsanlar.gd`: kare başına en çok 8 uzak gemi adımı, gemi başına biriken süreyle (hiçbiri geri kalmaz).
+- `tam_ekran_opak` işaretli ekran açıkken `oyun._ortu_guncelle()` dünya düğümlerini gizler (yalnız çizim; mantık sürer), kapanınca aynen açar.
+- `Cizim` taş atlası: 5 taş + ikonu 48 px'te bir kez SubViewport'ta çizilir, tahtada tek dokudan birebir piksel çizilir (atlas açık/kapalı karşılaştırma: en büyük piksel farkı 0,004 = yuvarlama, belirgin farklı piksel %0). Düşen/solan taş animasyonu ve diğer boyutlar eski yoldan.
+- Android: 120/180/240 Hz ekranda 60 FPS sınırı (60'ın katı → V-Sync ile pürüzsüz; ısınma azalır), 90/144 Hz'de sınır yok. Kalite ayarı düşürülmedi.
+
+**Önce / sonra — CPU (headless, masaüstü, ms)**
+
+| Sahne | Önce ort | Önce en kötü | Sonra ort | Sonra en kötü |
+|---|---|---|---|---|
+| Deniz seyri | 0,68 | 14,0 | 0,69 | 7,1 |
+| Kalabalık deniz | 0,46 | 6,9 | 0,58 | 6,5 |
+| Karaya çıkış (geçiş) | 5,1 | **39,4** | 1,3 | 2,4 |
+| Kasaba | 1,12 | 8,5 | 1,17 | 8,9 |
+| Gemi içi aç (geçiş) | 7,3 | **57,2** | 1,9 | 4,8 |
+| Gemi içi | 1,68 | 6,7 | 1,60 | 8,9 |
+| Liman ekranı (geçiş) | 4,6 | **23,1** | 2,6 | 6,4 |
+| Savaş başlat (geçiş) | 13,9 | **114,7** | 2,1 | 8,4 |
+| Match-3 savaşı | 2,74 | 14,6 | 2,59 | 6,5* |
+| Savaş bitir (geçiş) | 6,8 | **56,7** | 1,8 | 6,5 |
+
+\* bir çalıştırmada tek bir 25 ms kare görüldü; diğer 3 çalıştırmada en kötü 6,6-10,8 ms ve hep farklı bir fonksiyonda — 2 çekirdekli test makinesinin zamanlama gürültüsü.
+
+**Önce / sonra — çizim çağrısı / kare (xvfb + opengl3)**
+
+| Sahne | Önce | Sonra |
+|---|---|---|
+| Match-3 savaşı | 1502 | **477** |
+| Liman ekranı | 1578 | **391** |
+| Gemi içi | 1072 | **418** |
+| Kasaba | 685 | 660-780 (NPC'ye göre) |
+| Deniz | 313 | 315 |
+
+Bellek: GL'de ~58 MB (dokular GPU'da); headless'ta 230 MB görünmesi sahte renderer'ın doku kopyası tutmasından.
+**Sıradaki (performans bütçesi):** kasaba ve deniz karoları için atlas (kenar uzatmalı, dikiş yapmadan) ve kasaba etiketlerini toplu çizme — kasabada ~700 çağrı hâlâ en yüksek kalan.

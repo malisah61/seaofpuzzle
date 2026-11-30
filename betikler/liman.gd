@@ -411,6 +411,9 @@ func _draw() -> void:
 # =====================================================================================
 
 class LimanEkrani extends Control:
+
+	## G22: tam ekran ve opak — açıkken arkadaki dünya çizilmez
+	var tam_ekran_opak := true
 	const YAZI := Color(1.0, 0.95, 0.84)
 	const SOLUK := Color(0.85, 0.78, 0.65)
 	signal kapandi

@@ -5,6 +5,7 @@ extends RefCounted
 ## * İzometrik dönüşümler: iki katmanlı (zemin + nesne) Y-sıralı harita için (aşama C/E).
 
 const V := preload("res://betikler/varlik.gd")
+const Cizim_ref := preload("res://betikler/harita/cizim.gd")
 const KENNEY := [["Red", "04"], ["Blue", "05"], ["Green", "07"], ["Yellow", "09"], ["Pink", "10"]]
 const DOSYA := ["tas_kirmizi", "tas_mavi", "tas_yesil", "tas_sari", "tas_mor"]
 const RENKLER := [Color(0.95, 0.28, 0.25), Color(0.28, 0.58, 1.0), Color(0.35, 0.85, 0.4), Color(1.0, 0.84, 0.2), Color(0.75, 0.4, 0.95)]
@@ -29,7 +30,23 @@ static func tas_ciz(ci: CanvasItem, kutu: Rect2, r: int, oz: int, zaman: float, 
 		return
 	if r < 0 or r > 4:
 		return
-	var u := V.uretilen("taslar/%s.png" % DOSYA[r])
+	if _atlas != null and absf(b - ATLAS_BOY) < 0.01:
+		# G22: taş + ikonu tek dokudan (atlas) — tahta başına ~200 çizim çağrısı yerine birkaç toplu çağrı
+		ci.draw_texture_rect_region(_atlas, Rect2(kutu.position.round(), kutu.size), Rect2(r * (ATLAS_BOY + 4.0) + 2.0, 2.0, ATLAS_BOY, ATLAS_BOY), Color(1, 1, 1, alfa))
+	else:
+		_tas_taban(ci, kutu, r, alfa)
+	if oz == 1 or oz == 2:
+		cizgi_ciz(ci, m, b * 0.42, oz == 1, zaman, alfa)
+
+
+static func _tas_taban(ci: CanvasItem, kutu: Rect2, r: int, alfa: float) -> void:
+	var m := kutu.get_center()
+	var b := kutu.size.x
+	var u: Texture2D = null if r >= _uretilen_tas.size() else _uretilen_tas[r]
+	if _uretilen_tas.is_empty():
+		for d in DOSYA:
+			_uretilen_tas.append(V.uretilen("taslar/%s.png" % d))
+		u = _uretilen_tas[r]
 	if u != null:
 		ci.draw_texture_rect(u, kutu, false, Color(1, 1, 1, alfa))
 	else:
@@ -37,8 +54,47 @@ static func tas_ciz(ci: CanvasItem, kutu: Rect2, r: int, oz: int, zaman: float, 
 		var ton := Color(0.78, 0.62, 1.0, alfa) if r == 4 else Color(1, 1, 1, alfa)
 		ci.draw_texture_rect(V.doku("puzzle/tile%s_%s.png" % KENNEY[r]), kutu, false, ton)
 		ikon_ciz(ci, m, b * 0.22, r, alfa)
-	if oz == 1 or oz == 2:
-		cizgi_ciz(ci, m, b * 0.42, oz == 1, zaman, alfa)
+
+
+# --- G22: taş atlası ---------------------------------------------------------------------------
+## Savaş tahtasındaki taş boyutu (HC 54 - 6). Atlas bu boyutta, birebir piksel olarak çizilir (ölçekleme yok →
+## görüntü aynı). Diğer boyutlar (düşen/solan taş animasyonu, küçük rehber) eski yoldan çizilir.
+const ATLAS_BOY := 48.0
+static var _atlas: Texture2D = null
+static var _uretilen_tas: Array = []
+
+
+class _AtlasCizer extends Node2D:
+	func _draw() -> void:
+		for r in 5:
+			Cizim_ref._tas_taban(self, Rect2(Vector2(r * (ATLAS_BOY + 4.0) + 2.0, 2.0), Vector2(ATLAS_BOY, ATLAS_BOY)), r, 1.0)
+
+
+## Atlası ekran dışı bir SubViewport'ta bir kez çizip dokuya çevirir (headless'ta çizim yok → eski yol kalır).
+static func atlas_kur(ebeveyn: Node) -> void:
+	if _atlas != null or DisplayServer.get_name() == "headless":
+		return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(5 * (ATLAS_BOY + 4.0)), int(ATLAS_BOY + 4.0))
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var c := _AtlasCizer.new()
+	vp.add_child(c)
+	ebeveyn.add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	if img == null or img.is_empty():
+		return
+	img.convert(Image.FORMAT_RGBA8)
+	# Saydam hedefte karışım rengi alfayla çarpılmış (premultiplied) yazılır: düz alfaya geri çevir
+	for y in img.get_height():
+		for x in img.get_width():
+			var px := img.get_pixel(x, y)
+			if px.a > 0.0 and px.a < 1.0:
+				img.set_pixel(x, y, Color(px.r / px.a, px.g / px.a, px.b / px.a, px.a))
+	_atlas = ImageTexture.create_from_image(img)
 
 
 ## Rengin ikonu (beyaz, koyu kontürlü).
