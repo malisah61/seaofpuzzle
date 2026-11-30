@@ -393,6 +393,8 @@ class LimanEkrani extends Control:
 	var _mesaj := ""
 	var _mesaj_sure := 0.0
 	var _zaman := 0.0
+	var sekme := "limanlar"          # sağ panel: limanlar | ticaret
+	const Ticaret := preload("res://betikler/ticaret.gd")
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -415,6 +417,9 @@ class LimanEkrani extends Control:
 		if eylem == "kapat":
 			kapandi.emit()
 			return
+		if eylem == "ticaret":
+			sekme = "limanlar" if sekme == "ticaret" else "ticaret"
+			return
 		_mesaj = oyun.liman_eylem(liman, eylem)
 		_mesaj_sure = 2.5
 
@@ -430,6 +435,7 @@ class LimanEkrani extends Control:
 		var tf: int = lm.tamir_fiyati(l, oyun.gemi.govde)
 		if oyun.gemi.govde < 99.5:
 			e.append(["tamir", "Gemiyi Onar (%s)" % ("bedava" if tf == 0 else "%d altın" % tf), int(oyun.altin) >= tf])
+		e.append(["ticaret", "Ticaret: Mal Al / Sat" if sekme != "ticaret" else "Limanlar Tablosuna Dön", true])
 		e.append(["tayfa", "Tayfa Al (%s)" % ", ".join((l.alim as Array).map(func(s): return Rpg.sinif_adi(str(s)))), true])
 		if str(l.sahip) != "oyuncu":
 			e.append(["kusat", "Limanı Kuşat! (garnizon gücü %d)" % int(l.garnizon_guc), true])
@@ -483,8 +489,12 @@ class LimanEkrani extends Control:
 				rk = Color(0.55, 0.16, 0.12)
 			_tus(r, str(e[1]), rk, str(e[0]))
 			y += 58
-		# Sağ panel: limanlar ve sahipleri (hakimiyet tablosu)
+		# Sağ panel: limanlar ve sahipleri (hakimiyet tablosu) ya da ticaret (Aşama C)
 		var sag := Rect2(644, 80, g.x - 668, g.y - 104)
+		if sekme == "ticaret":
+			_ticaret_ciz(sag)
+			_mesaj_ciz(g)
+			return
 		draw_rect(sag, Color(0.08, 0.05, 0.03, 0.85))
 		draw_rect(sag, Color(0.6, 0.42, 0.22), false, 2.0)
 		_yazi(Vector2(sag.position.x + 16, sag.position.y + 34), "Limanlar ve sahipleri", 21, Color(1, 0.85, 0.45))
@@ -500,12 +510,50 @@ class LimanEkrani extends Control:
 			_yazi_sinirli(mr.position + Vector2(268, mr.size.y * 0.5 + 6), lm.sahip_adi(m), 15, _okunur(lm.sahip_rengi(m)), mr.size.x - 360)
 			_yazi(mr.position + Vector2(mr.size.x - 82, mr.size.y * 0.5 + 6), "+%d/g" % int(m.vergi), 14, SOLUK)
 			sy += sh
+		_mesaj_ciz(g)
+
+	func _mesaj_ciz(g: Vector2) -> void:
 		if _mesaj_sure > 0.0:
 			var f := ThemeDB.fallback_font
 			var w := f.get_string_size(_mesaj, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40
 			var mr2 := Rect2((g.x - w) / 2.0, g.y - 64, w, 44)
 			draw_rect(mr2, Color(0.1, 0.06, 0.03, 0.95 * minf(1.0, _mesaj_sure)))
 			_yazi(mr2.position + Vector2(20, 30), _mesaj, 22, Color(1, 0.9, 0.5, minf(1.0, _mesaj_sure)))
+
+	## Ticaret paneli: mallar, alış/satış fiyatı, ambardaki adet, rota ipucu (en iyi satış limanı).
+	func _ticaret_ciz(sag: Rect2) -> void:
+		draw_rect(sag, Color(0.08, 0.05, 0.03, 0.85))
+		draw_rect(sag, Color(0.6, 0.42, 0.22), false, 2.0)
+		var lm = oyun.limanlar
+		var no: int = lm.liste.find(liman)
+		var gun: int = oyun.sim.gun
+		var kg: Dictionary = oyun.durum.get("kargo", {})
+		var kap: int = Ticaret.kapasite(oyun.durum.gemi)
+		_yazi(Vector2(sag.position.x + 16, sag.position.y + 34), "Ticaret — Gün %d" % gun, 21, Color(1, 0.85, 0.45))
+		_yazi(Vector2(sag.position.x + 16, sag.position.y + 60), "Ambar: %d / %d birim · Burada ucuz: %s · Burada aranan: %s" % [Ticaret.dolu(kg), kap,
+			str(Ticaret.mal(Ticaret.uretim(no)).get("ad", "")), str(Ticaret.mal(Ticaret.talep(no)).get("ad", ""))], 15, SOLUK)
+		var y := sag.position.y + 84
+		var x := sag.position.x + 12
+		var w := sag.size.x - 24
+		for m in Ticaret.mallar():
+			var id := str(m.id)
+			var r := Rect2(x, y, w, 86)
+			draw_rect(r, Color(0.2, 0.13, 0.08, 0.9))
+			var al := Ticaret.alis(id, no, gun)
+			var sat := Ticaret.satis(id, no, gun)
+			var renk := Color(0.6, 1, 0.6) if Ticaret.uretim(no) == id else (Color(1, 0.75, 0.4) if Ticaret.talep(no) == id else YAZI)
+			_yazi(r.position + Vector2(10, 26), str(m.ad), 20, renk)
+			_yazi(r.position + Vector2(130, 26), "Al %d · Sat %d · Ambarda %d" % [al, sat, int(kg.get(id, 0))], 16, YAZI)
+			var en: Dictionary = Ticaret.en_iyi_satis(id, lm.liste, gun)
+			_yazi_sinirli(r.position + Vector2(10, 52), "En iyi satış:", 13, SOLUK, 200)
+			_yazi_sinirli(r.position + Vector2(10, 72), "%s (%d)" % [str(en.ad), int(en.fiyat)], 13, SOLUK, w - 370)
+			var bx := r.end.x - 4
+			for t in [["sat:%s:0" % id, "Tümünü Sat", Color(0.45, 0.3, 0.1)], ["sat:%s:1" % id, "Sat 1", Color(0.45, 0.3, 0.1)],
+					["al:%s:5" % id, "Al 5", Color(0.2, 0.42, 0.2)], ["al:%s:1" % id, "Al 1", Color(0.2, 0.42, 0.2)]]:
+				var tw := 126.0 if str(t[1]).length() > 6 else 64.0
+				bx -= tw + 6
+				_tus(Rect2(bx, r.position.y + 44, tw, 36), str(t[1]), t[2], str(t[0]))
+			y += 92
 
 	## Koyu bayrak rengini koyu zeminde okunur yap.
 	func _okunur(c: Color) -> Color:

@@ -346,3 +346,9 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
   13-21 replik, dallanan seçenekler, ünle değişen selam, `{haber}`/`{en_guclu}`/`{limandaki_korsan}` söylentileri, dostluk ≥ 60 özel
   düğümü, 22 küçük görev; NPC'ler kendi aralarında konuşur (`_npc_sohbetleri`, 19 çift, kasabada balon). Yeni koşullar: `un`, `seviye`,
   `zafer`, `liman_say`, `gun`; yeni etki `moral±N`.
+
+### 12.7 Aşama C — ticaret rotaları (`betikler/ticaret.gd`, `veri/ekonomi.json ticaret`)
+- 5 mal (Rom 12, Baharat 18, İpek 26, Barut 15, Kereste 9 taban). Her liman sırasına göre bir malı **üretir** (×0,65) ve bir malı **ister**
+  (×1,45); fiyat günlere göre ±%12 dalgalanır; satış = alış × 0,9. Kargo = gemi ambarı × 4 birim (slup 16, brigantin 24+).
+- Liman ekranında "Ticaret" sekmesi: Al 1 / Al 5 / Sat 1 / Tümünü Sat, ambar doluluğu ve her mal için **en iyi satış limanı** (rota ipucu).
+- Bir dolu sefer ≈ 150-250 altın kâr (≈ 1-2 deniz savaşı); kargo kayda yazılır (`kayit.json → kargo`).

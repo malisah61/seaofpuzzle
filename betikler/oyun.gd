@@ -36,6 +36,7 @@ const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
 const DunyaSim := preload("res://betikler/dunya_sim.gd")
 const LimanBetik := preload("res://betikler/liman.gd")
 const SansOyunu := preload("res://betikler/sans_oyunu.gd")
+const Ticaret := preload("res://betikler/ticaret.gd")
 const DenemeG8 := preload("res://betikler/deneme_g8.gd")
 const V := preload("res://betikler/varlik.gd")
 const PUZZLELER := {
@@ -68,7 +69,7 @@ var son_savas_raporu := {}
 var kasabalar: Array = []
 var diyalog: CanvasLayer
 var durum := {"dostluk": {}, "gorev": {}, "murettebat": {}, "rehineler": [], "moral": 70.0,
-	"gemi": {}, "sandik": [], "un": 0.0, "zafer": 0, "yenilgi": 0}
+	"gemi": {}, "sandik": [], "un": 0.0, "zafer": 0, "yenilgi": 0, "kargo": {}}
 # G3/G6/G7: dükkân, gemi içi, korsanlar tablosu ve yaşayan dünya
 var sim: Node
 var dukkan_ekrani: Control
@@ -1247,7 +1248,50 @@ func liman_ac(l: Dictionary = {}) -> void:
 
 
 ## Liman ekranı eylemleri: vergi | garnizon | tamir | tayfa | kusat. Dönüş: ekrana yazılacak mesaj.
+## Aşama C — ticaret: limanda mal al/sat (betikler/ticaret.gd). n = 0 → hepsini sat / sığdığı kadar al.
+func liman_no(l: Dictionary) -> int:
+	return limanlar.liste.find(l)
+
+
+func ticaret_yap(l: Dictionary, yon: String, mal_id: String, n: int) -> String:
+	var no := liman_no(l)
+	var gun: int = sim.gun
+	var kg: Dictionary = durum.kargo
+	var ad := str(Ticaret.mal(mal_id).get("ad", mal_id))
+	if yon == "al":
+		var f := Ticaret.alis(mal_id, no, gun)
+		var bos: int = Ticaret.kapasite(durum.gemi) - Ticaret.dolu(kg)
+		var adet: int = mini(bos, altin / maxi(1, f)) if n <= 0 else n
+		if adet <= 0 or bos <= 0:
+			return "Ambar dolu" if bos <= 0 else "Yetersiz altın"
+		if adet > bos:
+			return "Ambarda yer yok (%d boş)" % bos
+		if altin < f * adet:
+			ses.cal("hata", -8.0)
+			return "Yetersiz altın (%d gerekli)" % (f * adet)
+		altin -= f * adet
+		kg[mal_id] = int(kg.get(mal_id, 0)) + adet
+		ses.cal("altin", -6.0)
+		kayit_yaz()
+		return "%d %s alındı (-%d altın)" % [adet, ad, f * adet]
+	var var_olan := int(kg.get(mal_id, 0))
+	var adet2: int = var_olan if n <= 0 else mini(n, var_olan)
+	if adet2 <= 0:
+		return "Ambarda %s yok" % ad
+	var fs := Ticaret.satis(mal_id, no, gun)
+	altin += fs * adet2
+	kg[mal_id] = var_olan - adet2
+	if int(kg[mal_id]) <= 0:
+		kg.erase(mal_id)
+	ses.cal("altin", -4.0)
+	kayit_yaz()
+	return "%d %s satıldı (+%d altın)" % [adet2, ad, fs * adet2]
+
+
 func liman_eylem(l: Dictionary, eylem: String) -> String:
+	if eylem.begins_with("al:") or eylem.begins_with("sat:"):
+		var p := eylem.split(":")
+		return ticaret_yap(l, p[0], p[1], int(p[2]) if p.size() > 2 else 1)
 	match eylem:
 		"vergi":
 			var k := int(l.kasa)
@@ -1287,6 +1331,8 @@ func liman_eylem(l: Dictionary, eylem: String) -> String:
 		"tayfa":
 			# Senin limanında her sınıf kiralanır; başka limanda yalnız limanın yetiştirdiği sınıflar (veri/limanlar.json "alim")
 			dukkan_ac("tayfa", "%s — Tayfa" % str(l.ad), [] if str(l.sahip) == "oyuncu" else (l.alim as Array).duplicate())
+			return ""
+		"ticaret":
 			return ""
 		"kusat":
 			if str(l.sahip) == "oyuncu":
@@ -1339,7 +1385,7 @@ func kayit_sozlugu() -> Dictionary:
 			"konum": [gemi.position.x, gemi.position.y]},
 		"murettebat": durum.murettebat, "rehineler": durum.rehineler, "moral": durum.moral,
 		"gemi_veri": durum.gemi, "sandik": durum.sandik, "un": durum.un, "zafer": durum.zafer, "yenilgi": durum.yenilgi,
-		"dunya": sim.kaydet(), "limanlar": limanlar.kaydet(),
+		"kargo": durum.kargo, "dunya": sim.kaydet(), "limanlar": limanlar.kaydet(),
 	}
 
 
@@ -1365,6 +1411,8 @@ func kayit_uygula(d) -> void:
 	if gv is Dictionary and gv.has("sinif"):
 		durum.gemi = gv
 	durum.sandik = d.get("sandik", [])
+	var kg = d.get("kargo", {})
+	durum.kargo = kg if kg is Dictionary else {}
 	durum.un = float(d.get("un", 0.0))
 	durum.zafer = int(d.get("zafer", 0))
 	durum.yenilgi = int(d.get("yenilgi", 0))

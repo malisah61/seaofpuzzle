@@ -187,3 +187,9 @@ Kullanıcının paylaştığı konsept belgesinden (Puzzle Pirates denizciliği 
 **Sprite Atölye (etiket `g14`, 7 sipariş):** 5 yeni NPC chibi sayfası (Saffet, Demirhan, Cemil, Bekir, Elif) iyi geldi → 64 px kareye küçültülüp `varliklar/uretilen/karakterler/` altına kondu (kasabada ve konuşma portresinde görünüyorlar). Mürekkep ikonu adayları tutarsız (fırça/parça sayfası) → kullanılmadı, kod çizimi "?" + mor leke duruyor. Zar masası adayı iyi ama ekran düz yeşil çuha ile çiziliyor, şimdilik kullanılmadı.
 **Test:** `--deneme` G8-G14 denemeleriyle "TEST TAMAM"; `--dunya` 100 gün: tekel 5,5 (< 6), 121 liman ziyareti; `--onizleme` yeni 37-43.
 **Sıradaki:** Aşama C kalanı (ticaret rotaları, liman bina yükseltmeleri), sonra D (rehin ambarı arayüzü, sadakat/isyan).
+
+## 2026-11-30 (sabah, devam zinciri 1/6) — G maddeleri bitti; Aşama C: ticaret rotaları
+**Durum:** G1–G14 hepsi bitti (önceki çalıştırma). Zincir burada durduruldu (kalan G maddesi yok); yol haritasından Aşama C ilerletildi.
+- **Ticaret rotaları (yeni):** `betikler/ticaret.gd` + `veri/ekonomi.json → ticaret`. 5 mal, her liman bir malı ucuz üretir, birini pahalı ister, fiyatlar günle dalgalanır. Liman ekranında "Ticaret" sekmesi (Al 1/Al 5/Sat 1/Tümünü Sat, ambar doluluğu, her mal için en iyi satış limanı). Kargo = ambar × 4, kayda yazılır.
+- **Test:** `--deneme` yeni ticaret denemesi: Başlangıç'tan 24 Rom (168 altın) → Mercan'da 408 altın, kâr 240 (bir-iki savaş kadar), ambar sınırı ve kayıt doğru; "TEST TAMAM". Önizleme 44_ticaret.
+**Sıradaki:** liman bina yükseltmeleri (Aşama C kalanı), sonra D (rehin ambarı arayüzü, sadakat/isyan).

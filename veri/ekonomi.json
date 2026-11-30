@@ -1,45 +1,202 @@
 {
  "_aciklama": "EKONOMİ TABLOSU (G11, 30 Kasım) — oyundaki tüm altın değerlerinin tek kaynağı; TASARIM.md 'Ekonomi' bölümü bu dosyayı açıklar. Birim: bir deniz savaşı ≈ 2-3 dk oynanış, net ≈ 100-160 altın. savas: zafer ganimeti = taban + guc_basina × güç (+ kombo/özel taş payı), %25'i bakım (gövde onarımı). AI korsanlar aynı tabloyu kullanır (dunya_sim.gd: gelir/maaş/ganimet). npc_zenginlik: her NPC'nin sınıfı; o NPC'nin verdiği/istediği her altin±N bu sınıfın aralığında olmalı (deneme denetler). sans_oyunu: masa seviyelerinin bahis limitleri (Gemi-Kaptan-Tayfa zarı, 1:1 ödeme).",
  "baslangic_altin": 150,
- "savas": {"taban": 80, "guc_basina": 40, "canavar_taban": 120, "canavar_guc_basina": 50, "kombo_basina": 5, "ozel_basina": 3, "bakim_payi": 0.25, "ai_yagma_orani": 0.35},
- "maas": {"kisi_basina_gun": 2, "_not": "oyuncu ve AI korsan tayfası günde kişi başı 2 altın ister; ödenemezse moral düşer"},
- "ai": {"gelir_taban": 20, "gelir_seviye": 5, "gelir_sinif": 4, "tuccar_carpan": 1.6, "maas_sinif": 3, "maas_un_kat": 2.0, "ganimet_orani": 0.4, "ganimet_taban": 20},
+ "savas": {
+  "taban": 80,
+  "guc_basina": 40,
+  "canavar_taban": 120,
+  "canavar_guc_basina": 50,
+  "kombo_basina": 5,
+  "ozel_basina": 3,
+  "bakim_payi": 0.25,
+  "ai_yagma_orani": 0.35
+ },
+ "maas": {
+  "kisi_basina_gun": 2,
+  "_not": "oyuncu ve AI korsan tayfası günde kişi başı 2 altın ister; ödenemezse moral düşer"
+ },
+ "ai": {
+  "gelir_taban": 20,
+  "gelir_seviye": 5,
+  "gelir_sinif": 4,
+  "tuccar_carpan": 1.6,
+  "maas_sinif": 3,
+  "maas_un_kat": 2.0,
+  "ganimet_orani": 0.4,
+  "ganimet_taban": 20
+ },
  "zenginlik_siniflari": {
-  "koylu": {"ad": "Köylü", "aralik": [1, 20]},
-  "esnaf": {"ad": "Esnaf", "aralik": [5, 150]},
-  "tuccar": {"ad": "Tüccar", "aralik": [10, 300]},
-  "kaptan": {"ad": "Kaptan / Memur", "aralik": [20, 400]},
-  "vali": {"ad": "Vali / Komutan", "aralik": [50, 600]}
+  "koylu": {
+   "ad": "Köylü",
+   "aralik": [
+    1,
+    20
+   ]
+  },
+  "esnaf": {
+   "ad": "Esnaf",
+   "aralik": [
+    5,
+    150
+   ]
+  },
+  "tuccar": {
+   "ad": "Tüccar",
+   "aralik": [
+    10,
+    300
+   ]
+  },
+  "kaptan": {
+   "ad": "Kaptan / Memur",
+   "aralik": [
+    20,
+    400
+   ]
+  },
+  "vali": {
+   "ad": "Vali / Komutan",
+   "aralik": [
+    50,
+    600
+   ]
+  }
  },
  "npc_zenginlik": {
-  "falci": "koylu", "efe": "koylu", "nuri": "koylu",
-  "hatice": "esnaf", "riza": "esnaf", "selim": "esnaf", "ferhat": "esnaf", "yusuf": "esnaf", "nazli": "esnaf", "piri": "esnaf",
-  "leyla": "esnaf", "hizir": "esnaf", "kemal": "esnaf", "zeki": "esnaf", "cemil": "esnaf", "bekir": "esnaf", "elif": "esnaf",
-  "kaptan": "kaptan", "sevda": "kaptan", "demirhan": "kaptan", "saffet": "kaptan",
+  "falci": "koylu",
+  "efe": "koylu",
+  "nuri": "koylu",
+  "hatice": "esnaf",
+  "riza": "esnaf",
+  "selim": "esnaf",
+  "ferhat": "esnaf",
+  "yusuf": "esnaf",
+  "nazli": "esnaf",
+  "piri": "esnaf",
+  "leyla": "esnaf",
+  "hizir": "esnaf",
+  "kemal": "esnaf",
+  "zeki": "esnaf",
+  "cemil": "esnaf",
+  "bekir": "esnaf",
+  "elif": "esnaf",
+  "kaptan": "kaptan",
+  "sevda": "kaptan",
+  "demirhan": "kaptan",
+  "saffet": "kaptan",
   "komutan": "vali"
  },
  "sans_oyunu": {
   "_kural": "Gemi, Kaptan, Tayfa: 5 zar, en çok 3 atış. Önce 6 (Gemi), sonra 5 (Kaptan), sonra 4 (Tayfa) sırayla ayrılır; kalan 2 zar kargodur. Büyük kargo kazanır, ödeme 1:1. caylak masada eşitlik berabere (bahis iade); orta/usta masada eşit kargo masanındır. NPC ikinci atar ve oyuncunun sonucunu bilerek oynar (usta eşitte bile durur).",
   "masalar": {
-   "caylak": {"ad": "Çaylak Masası", "min": 5, "max": 30, "esitlik": "berabere"},
-   "orta": {"ad": "Meyhane Masası", "min": 10, "max": 60, "esitlik": "ev"},
-   "usta": {"ad": "Usta Kumarbaz Masası", "min": 50, "max": 200, "esitlik": "ev"}
+   "caylak": {
+    "ad": "Çaylak Masası",
+    "min": 5,
+    "max": 30,
+    "esitlik": "berabere"
+   },
+   "orta": {
+    "ad": "Meyhane Masası",
+    "min": 10,
+    "max": 60,
+    "esitlik": "ev"
+   },
+   "usta": {
+    "ad": "Usta Kumarbaz Masası",
+    "min": 50,
+    "max": 200,
+    "esitlik": "ev"
+   }
   },
-  "hedef_kazanma": [0.40, 0.50],
+  "hedef_kazanma": [
+   0.4,
+   0.5
+  ],
   "kolay_tavan": 0.55
  },
  "tablo": [
-  ["Başlangıç", "150 altın; ilk eşyalar 35-140 altın"],
-  ["Bir deniz savaşı (Sv1-2 korsan)", "brüt 130-180, bakım sonrası net ≈ 100-140 (+ AI korsan kesesinin %35'i)"],
-  ["Bir deniz savaşı (Sv3+ / garnizon 3)", "brüt 210-260, net ≈ 160-200"],
-  ["Küçük görev / iyilik", "40-120 altın"],
-  ["Büyük görev (rehin kaptan, garnizon)", "150-250 altın"],
-  ["Rehin fidyesi", "tayfa 30-55, kaptan 150 (+15 × güç) × liman çarpanı 0,8-1,4"],
-  ["Liman vergisi", "günde 10-45 altın (oyun günü 30 sn); kasa en çok 10 gün"],
-  ["Tayfa kiralama", "60-160 altın; maaş günde 2 altın/kişi"],
-  ["Onarım", "liman: gövde puanı başına 0-2 altın; Rıza Usta 30"],
-  ["Eşya Sv1 / Sv2 / Sv3 / Sv4", "35-140 (1 savaş) / 150-260 (2 savaş) / 360-620 (3-5 savaş) / 820-900 (7-8 savaş)"],
-  ["Gemi sınıfı Slup / Brigantin / Kalyon", "300 (≈3 savaş, 10 dk) / 1100 (≈9 savaş, 30-40 dk) / 2800 (≈22 savaş, 1,5-2 saat)"],
-  ["Şans oyunu", "masa limitleri 5-200; beklenen kazanç oyuncu için hafif eksi (%45-49 kazanma)"]
- ]
+  [
+   "Başlangıç",
+   "150 altın; ilk eşyalar 35-140 altın"
+  ],
+  [
+   "Bir deniz savaşı (Sv1-2 korsan)",
+   "brüt 130-180, bakım sonrası net ≈ 100-140 (+ AI korsan kesesinin %35'i)"
+  ],
+  [
+   "Bir deniz savaşı (Sv3+ / garnizon 3)",
+   "brüt 210-260, net ≈ 160-200"
+  ],
+  [
+   "Küçük görev / iyilik",
+   "40-120 altın"
+  ],
+  [
+   "Büyük görev (rehin kaptan, garnizon)",
+   "150-250 altın"
+  ],
+  [
+   "Rehin fidyesi",
+   "tayfa 30-55, kaptan 150 (+15 × güç) × liman çarpanı 0,8-1,4"
+  ],
+  [
+   "Liman vergisi",
+   "günde 10-45 altın (oyun günü 30 sn); kasa en çok 10 gün"
+  ],
+  [
+   "Tayfa kiralama",
+   "60-160 altın; maaş günde 2 altın/kişi"
+  ],
+  [
+   "Onarım",
+   "liman: gövde puanı başına 0-2 altın; Rıza Usta 30"
+  ],
+  [
+   "Eşya Sv1 / Sv2 / Sv3 / Sv4",
+   "35-140 (1 savaş) / 150-260 (2 savaş) / 360-620 (3-5 savaş) / 820-900 (7-8 savaş)"
+  ],
+  [
+   "Gemi sınıfı Slup / Brigantin / Kalyon",
+   "300 (≈3 savaş, 10 dk) / 1100 (≈9 savaş, 30-40 dk) / 2800 (≈22 savaş, 1,5-2 saat)"
+  ],
+  [
+   "Şans oyunu",
+   "masa limitleri 5-200; beklenen kazanç oyuncu için hafif eksi (%45-49 kazanma)"
+  ]
+ ],
+ "ticaret": {
+  "_aciklama": "Aşama C — ticaret rotaları (betikler/ticaret.gd). Her liman bazı malları üretir (ucuz: taban × uretim_carpan) ve bazılarını ister (pahalı: taban × talep_carpan); fiyat günlere göre ±%12 dalgalanır. Satış = alış × satis_orani. Kargo kapasitesi = gemi ambarı × birim_basina_ambar. Bir dolu sefer (slup) ≈ bir deniz savaşı kazancı.",
+  "mallar": [
+   {
+    "id": "rom",
+    "ad": "Rom",
+    "taban": 12
+   },
+   {
+    "id": "baharat",
+    "ad": "Baharat",
+    "taban": 18
+   },
+   {
+    "id": "ipek",
+    "ad": "İpek",
+    "taban": 26
+   },
+   {
+    "id": "barut",
+    "ad": "Barut",
+    "taban": 15
+   },
+   {
+    "id": "kereste",
+    "ad": "Kereste",
+    "taban": 9
+   }
+  ],
+  "uretim_carpan": 0.65,
+  "talep_carpan": 1.45,
+  "dalga": 0.12,
+  "satis_orani": 0.9,
+  "birim_basina_ambar": 4
+ }
 }

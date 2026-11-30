@@ -23,6 +23,7 @@ static func calistir(o: Node) -> void:
 	await _g12(o)
 	await _g13(o)
 	_g14(o)
+	_ticaret(o)
 	Engine.time_scale = 1.0
 
 
@@ -385,6 +386,37 @@ static func _sifir_dusme() -> PackedFloat32Array:
 	return d
 
 
+## Aşama C — ticaret rotaları: üreten limandan al, isteyen limana sat → kâr; ambar sınırı; kayıt.
+static func _ticaret(o: Node) -> void:
+	var T := preload("res://betikler/ticaret.gd")
+	var ls: Array = o.limanlar.liste
+	o.durum.kargo = {}
+	o.altin = 3000
+	var a: Dictionary = ls[0]
+	var mal: String = T.uretim(0)
+	var hedef: Dictionary = {}
+	for i in ls.size():
+		if T.talep(i) == mal:
+			hedef = ls[i]
+			break
+	var kap: int = T.kapasite(o.durum.gemi)
+	var m1: String = o.liman_eylem(a, "al:%s:0" % mal)
+	var dolu: int = T.dolu(o.durum.kargo)
+	var harcanan: int = 3000 - int(o.altin)
+	var fazla: String = o.liman_eylem(a, "al:%s:1" % mal)
+	var kayit: Dictionary = o.kayit_sozlugu()
+	var kayitta: bool = int(kayit.get("kargo", {}).get(mal, 0)) == dolu
+	var a0: int = o.altin
+	var m2: String = o.liman_eylem(hedef, "sat:%s:0" % mal) if not hedef.is_empty() else ""
+	var kazanc: int = int(o.altin) - a0
+	var kar: int = kazanc - harcanan
+	print("TEST ticaret: %s ucuz %s, aranan liman %s · ambar %d/%d · '%s' · fazla: '%s' · satış '%s' · kâr %d (harcanan %d) · kayıtta=%s" % [
+		str(a.ad), mal, str(hedef.get("ad", "-")), dolu, kap, m1, fazla, m2, kar, harcanan, str(kayitta)])
+	o._hata(dolu == kap and fazla.begins_with("Ambar") and not hedef.is_empty() and kar > 0 and kayitta and o.durum.kargo.is_empty(), "Ticaret rotası")
+	o._hata(kar >= 60 and kar <= 400, "Ticaret kârı ekonomi aralığında (bir savaş kadar)")
+	o.altin = 500
+
+
 static func Karakter_var(id: String) -> bool:
 	var K := preload("res://betikler/karakter.gd")
 	return K.palet_al(id) != K.PALETLER["korsan"]
@@ -495,5 +527,14 @@ static func onizleme(o: Node, klasor: String) -> void:
 	await o._goruntu(klasor, "42_npc_demirhan")
 	o.diyalog.kapat()
 	o.gemiye_bin()
+	# 44: liman ekranında ticaret
+	o.durum.kargo = {"rom": 6, "ipek": 4}
+	o.liman_ac(o.limanlar.ada_gore("Mercan Kasabası"))
+	await o._bekle(0.3)
+	if o.liman_ekrani != null:
+		o.liman_ekrani.tikla("ticaret")
+	await o._bekle(0.3)
+	await o._goruntu(klasor, "44_ticaret")
+	o.ekranlari_kapat()
 	for c in o.canavarlar.liste:
 		c.bekleme = 0.0
