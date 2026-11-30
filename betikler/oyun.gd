@@ -893,6 +893,10 @@ func karsilasma(k: Dictionary) -> void:
 	if savasta or baskin != null or diyalog.acik or karada or dukkan_ekrani != null or korsan_tablosu != null:
 		return
 	if gemi_ici != null:
+		if not test_modu and not gemi_ici.alarm_acik:
+			gemi_ici.alarm()   # G19: savaş alarmı — tayfa görev yerlerine koşar, sonra karşılaşma
+			get_tree().create_timer(1.6).timeout.connect(karsilasma.bind(k))
+			return
 		ekranlari_kapat()
 	if test_modu and not k.get("_zorla", false):
 		savas_baslat(k)
@@ -1349,6 +1353,7 @@ func gemi_ici_ac() -> void:
 	murettebat_hazirla()
 	gemi_ici = GemiGorunum.GemiIc.new()
 	arayuz.add_child(gemi_ici)
+	gemi_ici.moral = float(durum.moral)   # G19: tayfanın replikleri morale göre
 	gemi_ici.kur(durum.gemi, kaptan(), kadro(), durum.rehineler)
 	gemi_ici.kapandi.connect(ekranlari_kapat)
 	arayuz.savas_modu(true)
@@ -1794,6 +1799,7 @@ func _onizleme_g(klasor: String) -> void:
 	diyalog.kapat()
 	await _onizleme_c(klasor)
 	await DenemeG8.onizleme(self, klasor)   # G8-G14
+	await preload("res://betikler/deneme_g19.gd").onizleme(self, klasor)   # G19 (60-63)
 
 
 ## Aşama C önizlemesi: Mercan'da liman ekranı (Sevda'dan), kendi limanın, haritada liman bayrakları, kuşatma savaşı.
@@ -1953,6 +1959,7 @@ func _test() -> void:
 	await _g_testleri()
 	await _c_testleri()
 	await DenemeG8.calistir(self)   # G8-G14 (30 Kasım sabahı geri bildirimi)
+	await preload("res://betikler/deneme_g19.gd").calistir(self)   # G19 gemi içinde hareket
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()
