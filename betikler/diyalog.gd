@@ -45,11 +45,53 @@ func _ready() -> void:
 		var j = JSON.parse_string(f.get_as_text())
 		if j is Dictionary:
 			veri = j
+	birlestir(veri, _json_oku("res://veri/npc_konusma.json"))
 	_panel = KonusmaPaneli.new()
 	_panel.d = self
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.visible = false
 	add_child(_panel)
+
+
+static func _json_oku(yol: String) -> Dictionary:
+	var f := FileAccess.open(yol, FileAccess.READ)
+	if f == null:
+		return {}
+	var j = JSON.parse_string(f.get_as_text())
+	return j if j is Dictionary else {}
+
+
+## G14: veri/npc_konusma.json'u diyaloglar.json'un üstüne ekler (yeni NPC'ler tam kayıt; var olanlara
+## dugumler eklenir, secenek_ekle seçenekleri vedadan önce, giris_ekle girişlerin başına, ortam_ekle sona).
+static func birlestir(v: Dictionary, ek: Dictionary) -> void:
+	for id in ek:
+		if str(id).begins_with("_"):
+			if not v.has(id):
+				v[id] = ek[id]
+			continue
+		var e: Dictionary = ek[id]
+		if not v.has(id):
+			v[id] = e.duplicate(true)
+			continue
+		var n: Dictionary = v[id]
+		for dk in e.get("dugumler", {}):
+			n.dugumler[dk] = e.dugumler[dk]
+		for dk in e.get("secenek_ekle", {}):
+			if not n.dugumler.has(dk):
+				continue
+			var l: Array = n.dugumler[dk].get("secenekler", [])
+			var yer := maxi(0, l.size() - 1)
+			for s in e.secenek_ekle[dk]:
+				l.insert(yer, s)
+				yer += 1
+			n.dugumler[dk]["secenekler"] = l
+		if e.has("giris_ekle"):
+			n["giris"] = (e.giris_ekle as Array) + (n.get("giris", []) as Array)
+		if e.has("ortam_ekle"):
+			n["ortam"] = (n.get("ortam", []) as Array) + (e.ortam_ekle as Array)
+		for k in ["ad", "kisa", "kiyafet"]:
+			if e.has(k):
+				n[k] = e[k]
 
 
 func npc_adi(id: String) -> String:

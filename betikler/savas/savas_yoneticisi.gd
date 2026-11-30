@@ -11,6 +11,7 @@ const Motor := preload("res://betikler/savas/match3_motoru.gd")
 const Rpg := preload("res://betikler/durum/rpg.gd")
 const AI := preload("res://betikler/savas/murettebat_ai.gd")
 const Cizim := preload("res://betikler/harita/cizim.gd")
+const KG := preload("res://betikler/karakter_gorunum.gd")
 const Karakter := preload("res://betikler/karakter.gd")
 const V := preload("res://betikler/varlik.gd")
 const CanavarBetik := preload("res://betikler/canavarlar.gd")
@@ -43,7 +44,7 @@ class Taraf:
 	var kritik := 0.0           # sarı yükü: sonraki kırmızıya +kritik çarpanı
 	var sabotaj := 0.0          # mor yükü: her 3'te rakibe 1 kilit
 	var yavas := 0.0            # rakibin mavisiyle yavaşlama süresi
-	var sis := 0.0              # mürekkep sisi süresi
+	# G8: eski "mürekkep sisi" (tahtanın ortasını karartan dikdörtgen) kaldırıldı → motor.murekkep (rengi gizlenen taşlar)
 	var zehir := 0.0            # canavar ısırığı (yeşil siler)
 	var moral := 100.0
 	var asama := "bekle"        # bekle | takas | geri | coz
@@ -253,7 +254,9 @@ func _dusme(t: Taraf, delta: float) -> bool:
 
 func _taraf_isle(t: Taraf, r: Taraf, delta: float) -> void:
 	t.yavas = maxf(0.0, t.yavas - delta)
-	t.sis = maxf(0.0, t.sis - delta)
+	t.motor.murekkep_zaman(delta)
+	if t.oyuncu:
+		_kac_bekleme = maxf(0.0, _kac_bekleme - delta)
 	t.sarsinti = maxf(0.0, t.sarsinti - delta * 3.0)
 	if t.zehir > 0.0:
 		t.zehir -= delta
@@ -435,9 +438,11 @@ func _olay_isle(t: Taraf, r: Taraf, olay: Dictionary) -> void:
 			for i in r.motor.kilitle(kilit):
 				r.kilit_parilti[i] = 0.0
 			_ses("sabotaj", -6.0)
-		if n >= 6:
-			r.sis = 4.0
-			_kayan_ekle("Mürekkep sisi! %s" % ("Düşman göremiyor" if t.oyuncu else "Tahtan karardı"), Color(0.8, 0.55, 1))
+		# G8: büyük mor (5+) rakibin birkaç taşını mürekkepler — renk "?" olur, tahta HİÇ kararmaz
+		if n >= 5:
+			var adet := 3 + (1 if n >= 7 else 0) + (1 if Rpg.sinif_ayakta(t.kadro, "casus") else 0)
+			r.motor.murekkeple(adet)
+			_kayan_ekle("Mürekkep! %s" % ("Düşmanın %d taşı lekelendi" % adet if t.oyuncu else "%d taşın lekelendi — yanında eşleştir!" % adet), Color(0.8, 0.55, 1))
 
 
 ## Saldırı: kaçınma → kalkan → kılıç ustası payı → kaptan; büyük vuruşta ön safa alan hasarı.
@@ -562,7 +567,7 @@ func _ai_isle(delta: float) -> void:
 	d.ai_sayac -= delta   # G2: kademe çözülürken de düşünür
 	if d.asama != "bekle" or d.ai_sayac > 0.0:
 		return
-	var gizli := _sis_hucreleri() if d.sis > 0.0 else {}
+	var gizli: Dictionary = d.motor.murekkepli_hucreler()   # G8: mürekkepli taşın rengini AI de bilmez
 	var durum := {"can_oran": d.can_oran(), "kalkan": d.kalkan, "rakip_kalkan": oyuncu.kalkan,
 		"rakip_tehdit": oyuncu.asama == "bekle" and AI.ozel_tehdit(oyuncu.motor),   # Aşama B: AI rakip tahtayı okur
 		"casus": Rpg.sinif_ayakta(d.kadro, "casus"), "kolay": Rpg.zorluk == "kolay"}
@@ -571,16 +576,7 @@ func _ai_isle(delta: float) -> void:
 		d.motor.karistir()
 	else:
 		takas_dene(d, h.a, h.b)
-	d.ai_sayac = AI.bekleme(_apm(), _rng, d.yavas > 0.0, d.sis > 0.0, Rpg.zorluk == "kolay")
-
-
-## Mürekkep sisinin örttüğü hücreler: tahtanın ortadaki 4x4'ü + rastgele birkaç.
-func _sis_hucreleri() -> Dictionary:
-	var g := {}
-	for y in range(2, 6):
-		for x in range(1, 7):
-			g[y * 8 + x] = true
-	return g
+	d.ai_sayac = AI.bekleme(_apm(), _rng, d.yavas > 0.0, d.motor.murekkepli_sayisi() >= 3, Rpg.zorluk == "kolay")
 
 
 ## Dümenci/Gözcü: düşman özel taş kurabilecek durumdaysa uyarır.
@@ -626,9 +622,27 @@ func _bitis_kontrol() -> void:
 		_bitir("zafer")
 
 
+## Oyuncu tarafının kaptanı oyuncunun kendisi mi? (her zaman evet; talimde de kaptan oyuncudur)
+func talim_npc_kaptan() -> bool:
+	return false
+
+
+## G9: savaştan kaçış hız farkına bağlı şanstır (oyun.kacis_sansi). Başarısızsa savaş sürer, 6 sn yeniden denenemez.
+var kacis_sansi := 1.0
+var _kac_bekleme := 0.0
+
+
 func kac() -> void:
-	if asama == "savas" or asama == "basla":
+	if asama != "savas" and asama != "basla":
+		return
+	if _kac_bekleme > 0.0:
+		return
+	if _rng.randf() < kacis_sansi:
 		_bitir("kacis")
+	else:
+		_kac_bekleme = 6.0
+		_kayan_ekle("Kaçamadın! (şans %%%d) Düşman yolunu kesti" % int(round(kacis_sansi * 100.0)), Color(1, 0.55, 0.4))
+		_ses("kalkan", -6.0)
 
 
 func _bitir(s: String) -> void:
@@ -663,13 +677,21 @@ func _bitir(s: String) -> void:
 	var guc := rakip_guc
 	var brut := 0
 	if s == "zafer":
-		brut = ((120 + 50 * guc) if canavar else (80 + 40 * guc)) + 5 * oyuncu.kademe_max + 3 * oyuncu.ozel_sayisi
+		brut = ganimet_hesapla(guc, canavar, oyuncu.kademe_max, oyuncu.ozel_sayisi)
 	rapor = {
 		"sonuc": s, "mod": mod, "teslim": teslim, "ganimet": brut, "rehineler": rehineler, "olenler": olen,
 		"kombo": oyuncu.kademe_max, "ozel": oyuncu.ozel_sayisi, "hasar": int(oyuncu.hasar_toplam), "hamle": oyuncu.hamle,
 		"alinan": int(dusman.hasar_toplam), "dusman_hamle": dusman.hamle, "sure": int(_zaman),
 	}
 	_ses("zafer" if s == "zafer" else ("yenilgi" if s == "yenilgi" else "kacinma"), -2.0)
+
+
+## G11: zafer ganimeti ekonomi tablosundan (veri/ekonomi.json savas).
+static func ganimet_hesapla(guc: int, canavar_mi: bool, kombo: int, ozel: int) -> int:
+	var e: Dictionary = Rpg.veri("ekonomi").get("savas", {})
+	var taban := float(e.get("canavar_taban" if canavar_mi else "taban", 120 if canavar_mi else 80))
+	var gb := float(e.get("canavar_guc_basina" if canavar_mi else "guc_basina", 50 if canavar_mi else 40))
+	return int(taban + gb * guc + float(e.get("kombo_basina", 5)) * kombo + float(e.get("ozel_basina", 3)) * ozel)
 
 
 func devam() -> void:
@@ -760,7 +782,8 @@ func _parcacik(m: Vector2, r: int, adet: int) -> void:
 
 
 func _patlama(p: Vector2, metin: String, renk: Color, olcek := 1.0) -> void:
-	if _patlamalar.size() > 6:
+	# G8: aynı anda en çok 3 patlama yazısı (üst üste binip tahtanın ortasını karartmasın)
+	while _patlamalar.size() > 2:
 		_patlamalar.pop_front()
 	_patlamalar.append({"p": p, "metin": metin, "renk": renk, "yas": 0.0, "aci": _rng.randf_range(-0.25, 0.25), "olcek": olcek})
 
@@ -869,8 +892,11 @@ func _ust_bar(t: Taraf) -> void:
 		CanavarBetik.canavar_ciz(self, canavar_tur, pp + Vector2(0, -40) + sars, PI, 0.55, _zaman, t.can_oran())
 	else:
 		var an: Array = t.anim.get("kaptan", ["", 0.0])
-		Karakter.ciz(self, str(t.kaptan.get("gorunus", "")), pp + sars, Vector2(1, 0.6) if sol else Vector2(-1, 0.6), 0.0, false, 1.45,
-			_zaman - float(an[1]) if an[0] != "" else _zaman, str(an[0]), str(t.kaptan.get("palet", "korsan")), float(t.kaptan.get("ton", 0.0)))
+		# G12: kaptan portresi tek görünüm kaynağından (oyuncu kaptanı her sahnede aynı kıyafetle)
+		KG.ciz(self, t.kaptan, pp + sars, Vector2(1, 0.6) if sol else Vector2(-1, 0.6), 0.0, false, 1.45,
+			_zaman - float(an[1]) if an[0] != "" else _zaman, str(an[0]), sol and not talim_npc_kaptan())
+		if sol:
+			KG.kaydet("savas", t.kaptan, true)
 	# Ad, can, kalkan
 	var bx := x0 + 84 if sol else x0
 	var bw := w - 84
@@ -889,8 +915,9 @@ func _ust_bar(t: Taraf) -> void:
 		rozetler.append(["Sabotaj %d/3" % int(t.sabotaj), Color(0.78, 0.45, 1)])
 	if t.yavas > 0.0:
 		rozetler.append(["Yavaş %.0f" % ceil(t.yavas), Color(0.5, 0.75, 1)])
-	if t.sis > 0.0:
-		rozetler.append(["Sis %.0f" % ceil(t.sis), Color(0.7, 0.6, 0.9)])
+	var mk: int = t.motor.murekkepli_sayisi()
+	if mk > 0:
+		rozetler.append(["Mürekkep %d" % mk, Color(0.7, 0.6, 0.9)])
 	if t.zehir > 0.0:
 		rozetler.append(["Zehir", Color(0.5, 0.95, 0.3)])
 	if not sol and not canavar:
@@ -933,7 +960,10 @@ func _tahta_ciz(t: Taraf) -> void:
 		if t.oyuncu and (i == t.secili or t.ipucu.has(i)):
 			var a := 0.45 + 0.35 * sin(_zaman * 9.0)
 			draw_rect(Rect2(p, Vector2(HC, HC)), Color(1, 1, 0.7, a * (0.7 if i == t.secili else 0.45)))
-		Cizim.tas_ciz(self, kutu, r, m.ozel[i], _zaman + i * 0.13, alfa)
+		if m.murekkep[i] > 0:
+			Cizim.murekkep_ciz(self, kutu, _zaman + i * 0.3, int(m.murekkep[i]), alfa)   # G8: taş görünür, rengi gizli
+		else:
+			Cizim.tas_ciz(self, kutu, r, m.ozel[i], _zaman + i * 0.13, alfa)
 		if m.kilit[i] == 1:
 			Cizim.kilit_ciz(self, kutu, _zaman)
 			if t.kilit_parilti.has(i):
@@ -944,13 +974,6 @@ func _tahta_ciz(t: Taraf) -> void:
 		var kutu := Rect2(s.p - Vector2(b, b) / 2.0, Vector2(b, b))
 		Cizim.tas_ciz(self, kutu, int(s.r), int(s.o), _zaman, a)
 		draw_circle(s.p, b * 0.35 * a, Color(1, 1, 0.9, 0.5 * a))
-	if t.sis > 0.0:
-		var a := clampf(t.sis, 0.0, 1.0) * 0.88
-		var sr := Rect2(o + Vector2(1, 2) * HC, Vector2(6, 4) * HC)
-		draw_rect(sr.grow(10), Color(0.05, 0.02, 0.08, a * 0.6))
-		draw_rect(sr, Color(0.08, 0.03, 0.12, a))
-		for k in 6:
-			draw_circle(sr.position + Vector2(fposmod(k * 71.0 + _zaman * 20.0, sr.size.x), sr.size.y * (0.2 + 0.13 * k)), 38, Color(0.18, 0.08, 0.25, a * 0.5))
 	if t.yavas > 0.0:
 		draw_rect(alan.grow(3), Color(0.5, 0.75, 1, 0.35 + 0.2 * sin(_zaman * 6.0)), false, 3.0)
 	if t.asama == "coz" and t.motor.kademe >= 2:
@@ -1018,11 +1041,11 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 		if dur == "baygin" or dur == "olu":
 			fp.x += 14.0 if t.oyuncu else -14.0   # yatan figür panelden taşmasın
 		var olc := 0.95 if not sik else clampf(h / 62.0, 0.6, 0.95)
-		if dur == "olu" and Karakter.sayfa(str(u.get("gorunus", ""))) == null:
-			Karakter.yatik_ciz(self, fp, str(u.get("palet", "")), 0.9 * olc, true)
+		if dur == "olu" and str(KG.gorunum(u).sayfa) == "":
+			KG.yatik_ciz(self, u, fp, 0.9 * olc, true)
 		else:
-			Karakter.ciz(self, str(u.get("gorunus", "")), fp, Vector2(1, 0.5) if t.oyuncu else Vector2(-1, 0.5), 0.0, false, olc,
-				_zaman - float(an[1]) if anim != "" else _zaman + k, anim, str(u.get("palet", "")), float(u.get("ton", 0.0)))
+			KG.ciz(self, u, fp, Vector2(1, 0.5) if t.oyuncu else Vector2(-1, 0.5), 0.0, false, olc,
+				_zaman - float(an[1]) if anim != "" else _zaman + k, anim)
 		var tx := satir.position.x + 54 if t.oyuncu else satir.position.x + 6
 		var tw := satir.size.x - 60
 		var sy := satir.position.y
@@ -1057,7 +1080,7 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 ## Renk rehberi (kadrosuz düelloda orta sütunda).
 func _rehber(r: Rect2) -> void:
 	var satirlar := [[0, "Kırmızı", "hasar + zırh kırma"], [1, "Mavi", "kalkan + yavaşlat"], [2, "Yeşil", "can + zehir sil"],
-		[3, "Sarı", "enerji + kritik"], [4, "Mor", "kilit + sis"]]
+		[3, "Sarı", "enerji + kritik"], [4, "Mor", "kilit + mürekkep"]]
 	var y := r.position.y + 6
 	var h := minf(62.0, (r.size.y - 120) / 5.0)
 	for s in satirlar:
@@ -1095,11 +1118,12 @@ func _alt_ciz() -> void:
 	var tx := g.x - KENAR
 	var tuslar: Array = []
 	if mod != "duello":
-		tuslar.append(["kac", "Kaç", Color(0.45, 0.2, 0.15)])
+		var kt := "Kaç %%%d" % int(round(kacis_sansi * 100.0)) if _kac_bekleme <= 0.0 else "Kaç (%d)" % int(ceil(_kac_bekleme))
+		tuslar.append(["kac", kt, Color(0.45, 0.2, 0.15) if _kac_bekleme <= 0.0 else Color(0.3, 0.25, 0.22)])
 	if not canavar and not talim and not koz_kullanildi and oyun != null and not (oyun.durum.get("rehineler", []) as Array).is_empty():
 		tuslar.append(["koz", "Rehini Göster", Color(0.5, 0.35, 0.1)])
 	for tt in tuslar:
-		var w := 150.0 if tt[0] == "koz" else 96.0
+		var w := 150.0 if tt[0] == "koz" else 110.0
 		var r := Rect2(tx - w, g.y - 64, w, 50)
 		_tus_ciz(r, tt[1], tt[2])
 		_tuslar.append([r, tt[0]])
@@ -1130,7 +1154,8 @@ func _efekt_ciz() -> void:
 	for b in _patlamalar:
 		var y: float = b.yas
 		var olcek: float = (lerpf(0.2, 1.2, y / 0.12) if y < 0.12 else (lerpf(1.2, 1.0, (y - 0.12) / 0.1) if y < 0.22 else 1.0)) * b.olcek
-		var a := clampf((1.0 - y) / 0.3, 0.0, 1.0)
+		var a := clampf((0.75 - y) / 0.25, 0.0, 1.0)   # G8: daha kısa ömür
+		olcek *= 0.8
 		draw_set_transform(b.p, b.aci, Vector2(olcek, olcek))
 		var yildiz := PackedVector2Array()
 		var golge := PackedVector2Array()
@@ -1139,8 +1164,8 @@ func _efekt_ciz() -> void:
 			var v := Vector2.from_angle(TAU * i / 20.0) * Vector2(rr * 1.3, rr)
 			yildiz.append(v)
 			golge.append(v * 1.12)
-		draw_colored_polygon(golge, Color(0.15, 0.05, 0.02, a * 0.85))
-		draw_colored_polygon(yildiz, Color(b.renk, a))
+		draw_colored_polygon(golge, Color(0.15, 0.05, 0.02, a * 0.3))   # G8: koyu gölge hafif (taşlar arkadan görünür)
+		draw_colored_polygon(yildiz, Color(b.renk, a * 0.7))
 		var s := font.get_string_size(b.metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 28)
 		draw_string_outline(font, Vector2(-s.x / 2.0, 10), b.metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 7, Color(0.25, 0.05, 0.02, a))
 		draw_string(font, Vector2(-s.x / 2.0, 10), b.metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 1, 1, a))

@@ -1,0 +1,5873 @@
+{
+ "_aciklama": "Ek NPC konuşmaları (30 Kasım). veri/diyaloglar.json'dan SONRA yüklenir ve NPC kimliğine göre birleştirilir. dugumler: yeni düğümler EKLENİR (var olan düğüm adları asla ezilmez; yeniler 'k_' önekli). secenek_ekle: {düğüm: [seçenek,...]} — seçenekler o düğümün son seçeneğinden (genelde veda) önce eklenir. giris_ekle: NPC'nin giris listesinin BAŞINA eklenir; her koşul dostluk>=15 içerir ki küskün selamlama bozulmasın. ortam_ekle: ortam cümlelerine eklenir. Yeni NPC'ler (saffet, demirhan, cemil, bekir, elif) tam kayıt + kiyafet paleti (sRGB 0-1) ile gelir. Koşullar: dostluk, altin, un, seviye, zafer, liman_say, gun, rehin, kaptan_rehin, gorev:ad=yok|aktif|bitti ('&' ile birleşir). Yer tutucular: {haber}, {haber2}, {en_guclu}, {limandaki_korsan}, {oyuncu_un}, {liman_sahibi}. oyun.tur=zar: 'Gemi, Kaptan, Tayfa' zar masası (seviye caylak|orta|usta; bahis oyunun içinde). _npc_sohbetleri: aynı kasabadaki iki NPC'nin konuşma balonu atışmaları (a, b, a...). _ses_listesi: Speko ile seslendirilecek yeni replikler (varliklar/ses/konusma/<ses>.ogg). Ekonomi: koylu 1-20, esnaf 5-150, kaptan 20-400, vali 50-600 altın.",
+ "hatice": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:hatice_fici=aktif&zafer>=3",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Kim içer, kim anlatır, kim dinler!",
+   "Tarçınlı rom kokusu alan gelsin!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım mı?",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara özel bir şey var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ],
+   "dost": [
+    {
+     "metin": "Arka odada ne saklıyorsun?",
+     "git": "k_dost"
+    },
+    {
+     "metin": "Biraz laflayalım",
+     "git": "k_sohbet"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Ünün buralara kadar ulaştı kaptan! Masalarda adın, şarkılarda adın. Otur, sana yarı fiyatına rom!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Yarı fiyatına bir kupa (5 altın)",
+      "kosul": "altin>=5",
+      "etki": [
+       "altin-5",
+       "dostluk+3"
+      ],
+      "git": "rom"
+     },
+     {
+      "metin": "Neler konuşuluyor?",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sadece selam vermeye geldim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Otur bakalım şöyle. Meyhane dediğin denizin kulağıdır; ne merak ediyorsun?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Son haberler ne?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Bu meyhaneyi nasıl açtın?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Sana yardım edebilir miyim?",
+      "kosul": "gorev:hatice_fici=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Boş ver, rom konuşalım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Bu sabah iki tayfa kavga etti. Biri diyor ki: {haber} Öteki {en_guclu} adını duyunca sustu kaldı.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Başka ne duydun?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Korsanların ün tablosuna bakayım",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Yeter bu kadar",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Şşşt, köşedeki masaya bakma. Bugün karaya çıkan korsan: {limandaki_korsan}. Romunu içer, parasını öder... şimdilik.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Gözümü dört açarım",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hoşça kal Hatice",
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Babam aşçıydı, annem güverte silerdi. Gemileri bir fırtınada karaya oturdu; enkazdan çıkan tek sağlam şey bu tezgâhtı. Ben de üstüne meyhane kurdum!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Rom tarifi de mi o gemiden?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Ne güzel hikâye",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Tarif dedemden, tarçını benden, bir tutam deniz tuzu da denizden. Kimseye söyleme, yoksa Kulak Nuri bütün limana yayar!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Sırrın bende güvende",
+      "etki": [
+       "dostluk+4"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Nuri'ye tek kelime etmem, söz",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Var ya! Korsanlar bu ay iki rom kervanımı yağmaladı. Denizde birkaç korsana haddini bildir de rom yolu güvenli olsun.",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Bu iş bende! (Görev: 3 zafer)",
+      "etki": [
+       "gorev:hatice_fici=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Şimdi olmaz",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Biliyordum! Üç zafer kazanınca gel; fıçının dibinde senin için altın saklıyorum.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Yelkenler fora!",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Duydum duydum, korsanlar artık romuma el sürmeye korkuyor! Al şu altmış altını, bir de dualarımı.",
+    "duygu": "cash",
+    "etki": [
+     "altin+60",
+     "dostluk+8",
+     "gorev:hatice_fici=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Şerefe Hatice!",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana bir sır: arka odada 'Fırtına Harmanı' saklıyorum, sadece dostlarıma. Bir yudumu tayfanın moralini uçurur!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Bir kupa Fırtına Harmanı (8 altın)",
+      "kosul": "altin>=8",
+      "etki": [
+       "altin-8",
+       "moral+10",
+       "dostluk+2"
+      ],
+      "git": "k_harman"
+     },
+     {
+      "metin": "Sonra içerim",
+      "git": "son"
+     }
+    ]
+   },
+   "k_harman": {
+    "metin": "İç bakalım! Gözlerin yıldız gibi parladı, tayfan da şarkıya başladı!",
+    "duygu": "laugh",
+    "ses": "hatice_harman",
+    "secenekler": [
+     {
+      "metin": "Yaşasın Hatice!",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "riza": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:riza_kereste=aktif&un>=60",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Çivi çivi, tahta tahta...",
+   "Katran kokusu, tersane kokusu!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım usta",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Ustamın gizli tarifi var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ],
+   "dost": [
+    {
+     "metin": "Katran tarifini anlat",
+     "git": "k_dost"
+    },
+    {
+     "metin": "Biraz laflayalım",
+     "git": "k_sohbet"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Vay evlat! Ünün buralara kadar ulaştı, tersanede bile adın anılıyor. Ünlü kaptanın gemisi de pırıl pırıl olmalı!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Gemimi onar (30 altın)",
+      "kosul": "altin>=30",
+      "etki": [
+       "altin-30",
+       "onarim",
+       "dostluk+2"
+      ],
+      "git": "onarildi"
+     },
+     {
+      "metin": "Laflayalım usta",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sonra usta",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Çekici bırakayım da bir nefes alayım. Söyle evlat, ne merak ediyorsun?",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Denizde neler oluyor?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Ustalığı nereden öğrendin?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Sana yardım edebilir miyim?",
+      "kosul": "gorev:riza_kereste=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Bir şey yok usta",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Dün omurgası ikiye bölünmüş bir gemi yanaştı. Tayfası anlattı: {haber} Gövdeni sağlam tut evlat, gerisi kolay.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "En sağlam gemi kimin?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Anladım",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "En sağlam gemi {en_guclu} kaptanınki derler. Ama her gövdenin bir zayıf tahtası vardır; toplarını su hattına çevir!",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Aklımda usta",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ ol usta",
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Yedi yaşında ustamın talaşını süpürürdüm. On yaşında ilk çivimi çaktım... parmağıma! Hâlâ yamuk durur, bak.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hahaha, göster!",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Zor zanaat",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "İşte, yamuk parmak! Ama bu parmak üç yüz gemi yamadı. Zanaat sabır ister evlat, sabır da yamuk parmak!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Eline sağlık usta",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Meşe kerestem bitiyor. Kuzeyin ormancıları inatçıdır, ancak adı duyulmuş kaptana satarlar. Biraz ün kazan, adına sipariş vereyim.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Anlaştık usta (Görev: ün 60)",
+      "etki": [
+       "gorev:riza_kereste=aktif",
+       "dostluk+2"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra bakarız",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Ünün altmışı geçince gel. Meşeler gelince payını da veririm, söz.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Tamam usta",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Ormancılar adını duyunca meşeyi yarı fiyatına verdi! Artan elli altın senin hakkın evlat.",
+    "duygu": "cash",
+    "etki": [
+     "altin+50",
+     "dostluk+8",
+     "gorev:riza_kereste=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Eline sağlık usta",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana ustamdan kalma katran tarifimi göstereyim. Gövdeye sürersen dalga bile kayıp gider. Dostlara yarı fiyatına!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Katranla onar (15 altın)",
+      "kosul": "altin>=15",
+      "etki": [
+       "altin-15",
+       "onarim",
+       "dostluk+2"
+      ],
+      "git": "k_katran"
+     },
+     {
+      "metin": "Sonra usta",
+      "git": "son"
+     }
+    ]
+   },
+   "k_katran": {
+    "metin": "Kokusu ağır ama gövden artık dimdik. Dalgalar utansın!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Eline sağlık",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "kaptan": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:kaptan_devriye=aktif&zafer>=5",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=300&gorev:kara_marti=bitti",
+    "git": "k_un300"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120&gorev:kara_marti=bitti",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Mutlu tayfa, sağlam gemi!",
+   "Dürbünüm yalan söylemez."
+  ],
+  "secenek_ekle": {
+   "bekliyor": [
+    {
+     "metin": "Biraz sohbet edelim Kaptan",
+     "git": "k_sohbet"
+    }
+   ],
+   "sonra": [
+    {
+     "metin": "Biraz sohbet edelim Kaptan",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "O eski dürbününüz duruyor mu?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un300": {
+    "metin": "Ahoy, efsane! Gençliğimde senin gibi bir kaptan görseydim, kılıcımı bırakır tayfan olurdum!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Abartmayın Kaptan",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Bu sularda kim kaldı?",
+      "git": "korsanlar"
+     },
+     {
+      "metin": "O eski dürbününüz duruyor mu?",
+      "kosul": "dostluk>=60",
+      "git": "k_dost"
+     }
+    ]
+   },
+   "k_un": {
+    "metin": "Ünün buralara kadar ulaştı evlat! Limanda çocuklar bile senin adınla kılıç oynuyor.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Sohbet edelim",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "O eski dürbününüz duruyor mu?",
+      "kosul": "dostluk>=60",
+      "git": "k_dost"
+     },
+     {
+      "metin": "Sağ olun",
+      "git": "son"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Otur şu fıçıya. Yaşlı bir kaptanın anlatacak çok şeyi vardır.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Denizden haber var mı?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Üç kraliyet gemisini nasıl batırdınız?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Bana yeni bir iş verin",
+      "kosul": "gorev:kaptan_devriye=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Başka zaman",
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Dürbünüm yalan söylemez: {haber} Ama asıl korkulası {en_guclu}. Onunla karşılaşırsan önce tayfanı say!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Ünlü korsanları göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Başka?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Anladım",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "{haber2} Deniz böyledir evlat, bugünün avcısı yarının avı. Kovalanırsan limana sığın; korsanlar liman sularına giremez.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Güzel taktik",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ olun",
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Üç mü dedim? Her anlatışta bir tane artıyor, ha ha! Biri karaya oturdu, biri kendi barutuyla uçtu, biri de... bana teslim oldu.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Teslim mi oldu?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Efsaneler böyle doğar",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Kaptanları elinde bir kupa romla geldi: 'Senin tayfan bizimkinden mutlu' dedi. Asıl zafer budur evlat: mutlu tayfa!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Bunu unutmam",
+      "etki": [
+       "dostluk+3",
+       "moral+5"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hoşça kalın",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Sularımız hâlâ korsan kaynıyor. Devriyeye çık, beş savaş kazan; liman kasasından yüz elli altın senin.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Devriye bende! (Görev: 5 zafer)",
+      "etki": [
+       "gorev:kaptan_devriye=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "İşte benim evladım! Beş zafer kazan, sonra gel; kasa seni bekler.",
+    "duygu": "faceHappy",
+    "ses": "kaptan_devriye",
+    "secenekler": [
+     {
+      "metin": "Yelkenler fora!",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Beş zafer! Liman tüccarları sayende rahat uyuyor. Al yüz elli altın; hepsini roma yatırma!",
+    "duygu": "cash",
+    "etki": [
+     "altin+150",
+     "dostluk+10",
+     "gorev:kaptan_devriye=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Ne demek Kaptan!",
+      "git": "son"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Duruyor tabii! Bununla ufku taradığımda hiçbir hazine benden kaçmazdı. Bir bak, belki sana da yol gösterir.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Dürbüne bak",
+      "etki": [
+       "harita_ipucu",
+       "dostluk+2"
+      ],
+      "git": "k_durbun"
+     },
+     {
+      "metin": "Sonra bakarım",
+      "git": "son"
+     }
+    ]
+   },
+   "k_durbun": {
+    "metin": "Gördün mü? Şu adanın kıyısında bir parıltı. Haritana işaretle evlat; yaşlı gözlerim oraya yetişemez artık.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Sağ olun Kaptan",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "falci": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:falci_kure=aktif&un>=60",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Kürem bulanık, çay demli...",
+   "Ay dolunca deniz kabarır yavrum."
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Kürede başka ne var nine?",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Avucuma bakar mısın?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Gel yavrum... Kürem senin adını fısıldayıp duruyor. Ünün yıldızlara kadar yükselmiş!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Falıma bak (5 altın)",
+      "kosul": "altin>=5",
+      "etki": [
+       "altin-5",
+       "dostluk+3"
+      ],
+      "git": "fal"
+     },
+     {
+      "metin": "Kürede başka ne var?",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ ol nine",
+      "git": "son"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Otur yavrum, otur. Kürem bugün pek konuşkan. Ne sormak istersin?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Denizin geleceği ne?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Falcılığı nereden öğrendin?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Kürene ne oldu, bulanık görünüyor",
+      "kosul": "gorev:falci_kure=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Hiç, sadece uğradım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Kürede dalgalar, alevler... Görüyorum: {haber} Bir gölge büyüyor, adı {en_guclu}. Yolu seninkiyle kesişecek yavrum!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Ne zaman?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Korsanların ününe bakayım",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Ne zaman mı? Yıldızlar takvim tutmaz yavrum. Ama ay dolunca topların dolu olsun, o kadarını söyleyebilirim.",
+    "duygu": "sleep",
+    "secenekler": [
+     {
+      "metin": "Hazır olurum",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hoşça kal nine",
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Annemden, o da anneannesinden. Bizim soy denizin rüyasını görür. Bir gece rüyamda balinalar şarkı söyledi, ertesi gün kıyıya kocaman bir balina geldi!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Gerçekten mi?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "İnanılmaz",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Gerçek mi, rüya mı, kim bilir? Ama balık pazarında üç gün o balinayı konuştular, orası kesin!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ ol nine",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Kürem bulandı yavrum. Ünlü bir kaptanın parıltısı onu yeniden aydınlatır. Adın biraz daha duyulsun, sonra gel, elini küreye koy.",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Söz nine (Görev: ün 60)",
+      "etki": [
+       "gorev:falci_kure=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Ben fala inanmam",
+      "etki": [
+       "dostluk-2"
+      ],
+      "git": "inanmaz"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Güzel... Ünün altmışı aştığında kapımı çal. Kürem seni bekler.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Tamam nine",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Bak bak! Elin değer değmez kürem pırıl pırıl oldu! Al şu on beş altını; kürem bir hazine de gösterdi, haritana işledim.",
+    "duygu": "exclamation",
+    "etki": [
+     "altin+15",
+     "harita_ipucu",
+     "dostluk+8",
+     "gorev:falci_kure=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sağ ol nine!",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana kimseye bakmadığım bir fal bakayım: aç avucunu... Hmm, ömür çizgin uzun, ama gülle çizgin daha da uzun!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Gülle çizgisi mi?!",
+      "git": "k_dost2"
+     },
+     {
+      "metin": "Sağ ol nine",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_dost2": {
+    "metin": "Yani çok savaş göreceksin ama hep ayakta kalacaksın. Avucunda öyle yazıyor, ben uydurmadım!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Sana inanıyorum nine",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "selim": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:selim_kervan=aktif&zafer>=3",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Tuz, baharat, barut!",
+   "Kâr da benim eşeğimin adı!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım Selim",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara indirim var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Ooo, meşhur kaptan pazarımda! Ünün buralara kadar ulaştı; senin gibi müşteri pazarın şerefidir!",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Gemi eşyalarına bakayım",
+      "etki": [
+       "dukkan:gemi_esya:Tüccar Selim'in Pazarı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Neler konuşuluyor?",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sonra Selim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Tüccarın kulağı da kesesi kadar derindir kaptan. Ne öğrenmek istersin?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Ticaret yolları güvenli mi?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Nasıl tüccar oldun?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Bir iş var mı?",
+      "kosul": "gorev:selim_kervan=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Alışverişe dönelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Güvenli mi? Hah! {haber} {en_guclu} denize açıldıkça gülle fiyatı iki katına çıkıyor!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Peki kasabada kim var?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Anladım",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Bugün kasabada dolanan korsan: {limandaki_korsan}. Dün biri bütün harpunlarımı peşin aldı. Ticaret ticarettir!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Korsana mal satmak doğru mu?",
+      "git": "k_ahlak"
+     },
+     {
+      "metin": "Neyse",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_ahlak": {
+    "metin": "Altının rengi korsanda da sarıdır kaptan! Ama sana bir sır: onlara en paslı gülleleri veririm, hi hi.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Kurnaz tilki!",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Babam bir eşek, bir torba tuzla başladı. Ben torbayı dükkâna, dükkânı pazara çevirdim. Eşek hâlâ yaşıyor, adı Kâr!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Eşeğin adı Kâr mı?!",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Helal olsun",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Ne bekliyordun, Zarar mı? Tüccar hayvanına bile uğurlu ad koyar kaptan!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha!",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Tuz kervanım Fırtına Kalesi'ne gidecek ama korsanlar yolu kesiyor. Denizde üç zafer kazan, korsanlar korksun. Seksen altın veririm!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Kabul! (Görev: 3 zafer)",
+      "etki": [
+       "gorev:selim_kervan=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Pazarlık edelim: yüz altın!",
+      "git": "k_pazarlik_gorev"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_pazarlik_gorev": {
+    "metin": "Yüz mü? Seksen dedim, seksen! Ama iş bitince yanına iki gülle eklerim, tamam mı?",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Tamam, anlaştık",
+      "etki": [
+       "gorev:selim_kervan=aktif",
+       "dostluk+2"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Olmaz",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "El sıkıştık! Üç zafer, sonra gel; kese hazır.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Görüşürüz Selim",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Kervanım tek gülle yemeden vardı! Al seksen altın, bir de iki gülle. Selim sözünün eridir!",
+    "duygu": "cash",
+    "etki": [
+     "altin+80",
+     "jeton:demir+2",
+     "dostluk+8",
+     "gorev:selim_kervan=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Bereketli olsun",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen artık müşteri değil, dostsun. Pazarımda dostlara %10 indirim var; kimseye söyleme, herkes dost olmak ister sonra!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Eşyalara bakayım (dost indirimi)",
+      "etki": [
+       "dukkan:gemi_esya:Tüccar Selim'in Pazarı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sağ ol Selim",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "efe": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:efe_masal=aktif&zafer>=2",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Ters E şans getirir!",
+   "Martı Halil ekmeğimi kaptı!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Gel bakalım, ne anlatacaksın?",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Gizli yerin var mı Efe?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Abi abi! Sen o meşhur kaptansın! Bütün çocuklar senin gibi olmak istiyor, ama en çok ben!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Gel bakalım küçük korsan",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Selam Efe",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Bana bir şey anlatır mısın? Yoksa ben mi anlatayım? Benim de bir sürü sırrım var!",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Neler duydun bakalım?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Kılıcını kim yaptı?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Bana bir görevin var mı?",
+      "kosul": "gorev:efe_masal=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Sonra Efe",
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Büyükler fısıldıyor, ben duydum: {haber} Bir de {en_guclu} diye biri var; adını duyunca annem kapıyı kilitliyor!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Korkma, ben buradayım",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ben hallederim",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Korkmuyorum ki! Tahta kılıcımla onu... hiyaaa! ...ama önce sen yen onu, tamam mı?",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Tamam, söz",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hahaha",
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Rıza Usta yaptı! Talaşları süpürdüm, o da kılıç yaptı. Üstüne 'EFE' yazdı, ama E'nin biri ters!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Ters E mi?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Çok güzel kılıç",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Usta 'ters E korsanlara şans getirir' dedi. Bence okuma bilmiyor, ama ona söyleme!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Sırrın güvende",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Görevim var! Denizde iki korsanı yen, sonra gel bana anlat; ben de arkadaşlarıma anlatacağım. Kumbaramdan para veririm!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Anlaştık minik tayfa (Görev: 2 zafer)",
+      "etki": [
+       "gorev:efe_masal=aktif",
+       "dostluk+4"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Paran sende kalsın",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Yaşasın! İki korsanı yen, sonra hemen bana gel, tamam mı?",
+    "duygu": "faceHappy",
+    "ses": "efe_gorev",
+    "secenekler": [
+     {
+      "metin": "Tamam Efe!",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Gerçekten yendin mi? Hiyaaa! Anlat anlat! ...Vay be! Al, kumbaramdaki üç altının hepsi senin!",
+    "duygu": "laugh",
+    "etki": [
+     "altin+3",
+     "dostluk+10",
+     "gorev:efe_masal=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sağ ol küçük korsan",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Abi, sen benim en iyi arkadaşımsın. Gizli yerimi göstereyim mi? Kimseye göstermedim, Nuri'ye bile!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Göster!",
+      "etki": [
+       "harita_ipucu",
+       "dostluk+2"
+      ],
+      "git": "k_dost2"
+     },
+     {
+      "metin": "Sonra Efe",
+      "git": "son"
+     }
+    ]
+   },
+   "k_dost2": {
+    "metin": "Kayaların arasında bir mağara var, içinde bir sandık parlıyor! Haritana işaretledim. Bulursan yarısı benim, tamam mı?",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Yarısı senin!",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "komutan": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:komutan_garnizon=aktif&zafer>=6",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Davul sesi, nöbet sesi!",
+   "Toplar temizlensin!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Birkaç dakikanız var mı komutanım?",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Cephanelik dostlara açık mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ],
+   "saygi": [
+    {
+     "metin": "Birkaç dakikanız var mı komutanım?",
+     "git": "k_sohbet"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Selam dur! ...Ah, sensin. Ünün kale surlarına kadar ulaştı kaptan; askerlerim adını nöbet parolası yapmak istiyor.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Parola mı? Onur duydum",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Kale nasıl korunuyor?",
+      "git": "kale"
+     },
+     {
+      "metin": "Cephanelik dostlara açık mı?",
+      "kosul": "dostluk>=60",
+      "git": "k_dost"
+     },
+     {
+      "metin": "Yoluma devam edeyim",
+      "git": "son"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Nöbetim bitmedi ama birkaç dakikam var. Söyle kaptan.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Korsanlardan haber var mı?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Nasıl komutan oldunuz?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Kaleye hizmet etmek isterim",
+      "kosul": "gorev:komutan_garnizon=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Sizi tutmayayım",
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Gözcülerimin raporu: {haber} Kale defterinde en tehlikeli ad {en_guclu}. Surlara yaklaşırsa kırk top birden ateş eder!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Başka rapor var mı?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Korsan listesini görebilir miyim?",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Anlaşıldı",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "{haber2} Bir de şunu bil: liman sularına korsanlar giremez. Kovalanırsan limana sığın, gerisini toplarımız halleder.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Unutmam komutanım",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Kırk yıl önce bu kaleye davulcu çocuk olarak geldim. Davulu öyle güçlü çaldım ki bir korsan filosu top ateşi sanıp kaçtı!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Davulla mı kaçırdınız?!",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Etkileyici",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Aynen öyle! O gün terfi ettim. Hâlâ sabahları davul çalarım; askerler sevmez ama surlar sever.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha, harika",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Güzel. Garnizon korsan saldırılarından yoruldu. Denizde altı zafer kazan, korsanların gözü korksun. Kale hazinesinden iki yüz altın!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Emredersiniz! (Görev: 6 zafer)",
+      "etki": [
+       "gorev:komutan_garnizon=aktif",
+       "dostluk+4"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Şimdilik hayır",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Aferin! Altı zafer kazan, sonra raporunu bana ver.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Baş üstüne!",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Altı zafer! Gözcüler korsanların bu sulardan kaçtığını bildiriyor. İşte iki yüz altın ve cephanelikten gülle. Selam dur!",
+    "duygu": "cash",
+    "etki": [
+     "altin+200",
+     "jeton:demir+3",
+     "dostluk+10",
+     "gorev:komutan_garnizon=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Onur duydum komutanım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana cephaneliği açıyorum kaptan. Dostlarımıza gülle ücretsiz; ama boşa harcarsan kulağını çekerim!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Cephaneden al",
+      "etki": [
+       "jeton:demir+4",
+       "dostluk+2"
+      ],
+      "git": "k_cephane"
+     },
+     {
+      "metin": "Teşekkürler komutanım",
+      "git": "son"
+     }
+    ]
+   },
+   "k_cephane": {
+    "metin": "Dört gülle, en iyi demirden! Her birini bir korsanın direğine göm.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Baş üstüne!",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "ferhat": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:ferhat_demir=aktif&zafer>=3",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Korsana indirim yok!",
+   "Kızıl demir, keskin kılıç!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım usta",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara bir şey var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Çın! Ünlü kaptan demirhanemde! Ünün buralara kadar ulaştı; adına bir kılıç dövsem kılıç bile gururlanır!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Silahlarına bakayım",
+      "etki": [
+       "dukkan:silah:Kara Ferhat'ın Silahhanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Biraz laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Talim yapalım mı?",
+      "git": "talim"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Demir soğumadan anlat, ne var ne yok?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Denizde ne var ne yok?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Demirciliğe nasıl başladın?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Sana iş lazım mı?",
+      "kosul": "gorev:ferhat_demir=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Dükkâna dönelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Müşteriler konuşur, ben dinlerim: {haber} {en_guclu} gemisine yeni toplar taktırmış. Benden almadı, kötü dövülmüştür!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Limanda korsan var mı?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Anladım",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Var mı? {limandaki_korsan}. Gelir, pala ister, pazarlık eder. Ben de fiyatı ikiye katlarım; korsana indirim yok!",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Haklısın usta",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Ben gideyim",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Babam nalbanttı, at nalı döverdi. Ben denize âşık oldum, nal yerine çapa dövmeye başladım. Babam hâlâ küs!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hâlâ mı?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Zor iş",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Ona bir kılıç dövdüm, kabzasına at kafası işledim. Kızgınlığı yarıya indi. Öbür yarısı için bir kılıç daha lazım!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Kızıl demir lazım; en iyisi korsan çapalarından çıkar. Denizde üç korsanı yen, çapalarını bana getir; yetmiş altın veririm.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Getiririm! (Görev: 3 zafer)",
+      "etki": [
+       "gorev:ferhat_demir=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Çın! İşte bu! Üç zafer, sonra demirhanemin kapısını çal.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Görüşürüz usta",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Bu demir tam istediğim gibi! Al yetmiş altın; bu demirden çıkacak ilk kılıcı önce sana göstereceğim.",
+    "duygu": "cash",
+    "etki": [
+     "altin+70",
+     "dostluk+8",
+     "gorev:ferhat_demir=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sabırsızlanıyorum",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen artık bu demirhanenin dostusun. Dostlara %10 indirim, bir de kılıcını bedava bilerim!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Silahhaneye bakayım (dost indirimi)",
+      "etki": [
+       "dukkan:silah:Kara Ferhat'ın Silahhanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Kılıcımı bile",
+      "etki": [
+       "moral+5",
+       "dostluk+2"
+      ],
+      "git": "k_bileme"
+     },
+     {
+      "metin": "Sağ ol usta",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_bileme": {
+    "metin": "Şşşık, şşşık! Al bak, şimdi kılıcın düşen yaprağı ikiye böler!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Eline sağlık",
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "yusuf": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:yusuf_yelken=aktif&un>=120",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "İpek yelken, rüzgârın kanadı!",
+   "Direği tek başıma tuttum!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım reis",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara indirim var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Ünlü kaptan tersanemde! Ünün buralara kadar ulaştı; artık ününe yakışan bir gemi lazım sana!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Gemimi büyüt",
+      "etki": [
+       "dukkan:gemi:Yusuf Reis'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sonra reis",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Rüzgâr esmiyorsa laf esmeli. Söyle bakalım kaptan.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Denizde son durum ne?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Tersaneyi nasıl kurdun?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Bir işin var mı?",
+      "kosul": "gorev:yusuf_yelken=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Donanıma dönelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Tersaneye gelen her geminin bir hikâyesi var: {haber} {en_guclu} gemisini bir sınıf daha büyütmüş diyorlar. Sen de geri kalma!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Nasıl yetişirim?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Ganimeti gövdeye, topa, yelkene yatır. Korsanlar da öyle yapıyor; limanlarda gemi büyütüp seni arıyorlar!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Akıllıca",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Tersaneye bakayım",
+      "etki": [
+       "dukkan:gemi:Yusuf Reis'in Tersanesi"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Gençken Kaptan Tuzsakal'ın gemisinde lostromoydum. Bir fırtınada direği ben tuttum, gemiyi ben kurtardım. Ödülüm bu tersane oldu!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Direği tek başına mı?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Kahramanmışsın",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Tek başıma! ...Pekâlâ, aşçı da yardım etti. Ama hikâye bende daha güzel duruyor, değil mi?",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Kesinlikle",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Kuzeyin dokumacıları ipek yelkeni sadece ünlü kaptanlara satar. Ünün yüz yirmiyi geçerse benim adıma konuş; doksan altın komisyon senin.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: ün 120)",
+      "etki": [
+       "gorev:yusuf_yelken=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Güzel! Adın yeterince duyulunca dön; dokumacılar seni bekler.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Rüzgâr bizden yana",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Dokumacılar adını duyar duymaz ipeği yolladı! İşte doksan altın. Bu yelkenle kalyonlar uçar!",
+    "duygu": "cash",
+    "etki": [
+     "altin+90",
+     "dostluk+8",
+     "gorev:yusuf_yelken=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Hayırlı olsun reis",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen tersanemin baş müşterisisin. Dostlara %10 indirim; Rıza Usta'ya söyleme, o da ister sonra!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Tersaneye bakayım (dost indirimi)",
+      "etki": [
+       "dukkan:gemi:Yusuf Reis'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Donanıma bakayım",
+      "etki": [
+       "dukkan:gemi_esya:Yusuf Reis'in Donanımı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sağ ol reis",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "nuri": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:nuri_kulak=aktif&rehin>=1",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Duvarların kulağı var, benim iki!",
+   "Bugün kim kimi kovaladı?"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım Nuri",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostuna bedava haber yok mu?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Pssst! Kim gelmiş kim! Ünün buralara kadar ulaştı kaptan; iskelede herkes seni konuşuyor, dedikodun çok satıyor!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Benim hakkımda ne diyorlar?",
+      "git": "k_un2"
+     },
+     {
+      "metin": "Bana haber ver",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ ol Nuri",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_un2": {
+    "metin": "Kimi 'tek başına üç korsanı batırdı' diyor, kimi 'kahvaltıda gülle yiyor'. İkincisini ben uydurdum, tutmadı!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Uydurmayı bırak!",
+      "etki": [
+       "dostluk-2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Kulaklarım dikildi! Taze haber mi, eski sır mı?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "En taze haber (2 altın)",
+      "kosul": "altin>=2",
+      "etki": [
+       "altin-2",
+       "dostluk+2"
+      ],
+      "git": "k_haber"
+     },
+     {
+      "metin": "Kasabada hangi korsan var?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Sen hiç denize açıldın mı?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Senin için ne yapabilirim?",
+      "kosul": "gorev:nuri_kulak=yok",
+      "git": "k_gorev"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Taze taze: {haber} Bir de dün akşam: {haber2} Bu kadar haber iki altına bile ucuz!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Başka?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Yeter",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Şu an kasabada dolaşan korsan kaptan: {limandaki_korsan}. Bakma öyle, ben kimseyi gözetlemem... sadece dikkatle bakarım.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Gözünü dört aç",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Bir kere! Tayfaya yazıldım, ilk gece kaptanın sırrını bütün gemiye anlattım. Sabah beni sandala koyup iskeleye geri yolladılar!",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Ne sırrıymış?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Vah vah",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Kaptanın kel olduğu! Peruğu rüzgârda uçtu, herkes gördü zaten. Ben sadece önce söyledim!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Bana taze kulak lazım! Bir rehine yakala, korsanların sırlarını dinle, bana fısılda. On iki altın veririm; bana göre servet bu!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: 1 rehine)",
+      "etki": [
+       "gorev:nuri_kulak=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Harika! Ambarına bir rehine at, sonra kulağıma fısılda.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Fısıldarım",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Vay vay! Rehinen korsanların gizli koylarını mı anlattı? Bu haberi bir hafta satarım! Al on iki altın.",
+    "duygu": "cash",
+    "etki": [
+     "altin+12",
+     "dostluk+8",
+     "gorev:nuri_kulak=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Afiyetle sat",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen benim en iyi kaynağımsın. Bedava haber: sahildeki kayalıklarda bir sandık gömülü. Herkese söyledim zaten, ama sen önce git!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Haritama işaretle",
+      "etki": [
+       "harita_ipucu",
+       "dostluk+2"
+      ],
+      "git": "veda"
+     },
+     {
+      "metin": "Sağ ol Nuri",
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "nazli": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:nazli_ipek=aktif&zafer>=4",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Çamurlu çizme, yazık sana!",
+   "İpek geldi mi, gelmedi mi?"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım Nazlı",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara bir güzellik var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Aman aman! Ünlü kaptan dükkânımda! Ünün buralara kadar ulaştı ama kıyafetin hâlâ ulaşmadı şekerim!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Kıyafetlere bakayım",
+      "etki": [
+       "dukkan:kiyafet:Terzi Nazlı'nın Dükkânı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sonra Nazlı",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "İğneyi bırakayım; dedikodu dikilmez ama dinlenir! Ne var ne yok?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Moda dünyasında ne var?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Terziliği nereden öğrendin?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Sana bir şey lazım mı?",
+      "kosul": "gorev:nazli_ipek=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Dükkâna dönelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Korsanlar bile modaya uyuyor! {haber} Duydum ki {en_guclu} kırmızı ceket ısmarlamış. Rengi berbat, parası iyi!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Kasabada korsan var mı?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "{limandaki_korsan}! Az önce vitrinin önünden geçti; şapka eğri, çizme çamurlu. İnsan biraz kendine özen gösterir, değil mi?",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Kesinlikle",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Benim çizmem de çamurlu...",
+      "git": "k_cizme"
+     }
+    ]
+   },
+   "k_cizme": {
+    "metin": "Fark ettim şekerim, fark ettim. Ama sende umut var, korsanda yok!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Teşekkürler... galiba",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Annem gelinlik dikerdi. Bir gün bir korsana gelinlik kumaşından gömlek diktim, adam bayıldı! O günden beri denizcilere dikiyorum.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Korsan gelinlik kumaşı mı giydi?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Çok yeteneklisin",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Giydi, fırtınada bile buruşmadı! Sonra bütün tayfası aynısından istedi. Bembeyaz bir korsan tayfası, düşünsene!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "İpek gemileri korsan korkusundan yanaşmıyor. Denizde dört zafer kazan, korsanlar sinsin. İpek gelirse altmış altın senin!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: 4 zafer)",
+      "etki": [
+       "gorev:nazli_ipek=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Harika şekerim! Dört zafer, sonra gel; ipeği birlikte seçeriz.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Görüşürüz",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "İpek geldi! Pırıl pırıl, yumuşacık! Al altmış altın, bir de dur ölçünü alayım.",
+    "duygu": "cash",
+    "etki": [
+     "altin+60",
+     "dostluk+8",
+     "gorev:nazli_ipek=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Ölçümü al bakalım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen benim en şık müşterimsin! Dostlara %10 indirim, söküklerin de bedava.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Dükkâna bakayım (dost indirimi)",
+      "etki": [
+       "dukkan:kiyafet:Terzi Nazlı'nın Dükkânı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sağ ol Nazlı",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "sevda": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:sevda_tescil=aktif&liman_say>=1",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120&gorev:rehin_kaptan=yok",
+    "git": "k_un"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120&gorev:rehin_kaptan=bitti",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Üç nüsha, bir mühür.",
+   "Defter kalın, kalem keskin."
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz konuşabilir miyiz?",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara bir kâtip sırrı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Kaptan, adınız kayıtlarımda sık geçiyor. Ünün buralara kadar ulaştı: ün puanınız {oyuncu_un}, mühürlü ve onaylı.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Kayıt işlerine bakalım",
+      "git": "selam"
+     },
+     {
+      "metin": "Biraz konuşalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Hoşça kalın",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Kısa olsun; mühürler beklemez. Buyurun.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Kayıtlarda son haber ne?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Kâtiplik zor mu?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Liman işi var mı?",
+      "kosul": "gorev:sevda_tescil=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Bir şey yok",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Resmî kayıt: {haber} Ek not: {haber2} En kalın dosya da {en_guclu} adına açılmış.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Bu limanın sahibi kim?",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Teşekkürler",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Zor değil, düzenli. Bir korsan fidye defterimi çalmaya kalktı; defter öyle kalındı ki taşıyamadı, iskelede düşürdü.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Sonra ne oldu?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Düzen iyidir",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Ona 'defter çalmaya teşebbüs' cezası kestim, üç nüsha halinde. Hâlâ taksitle ödüyor.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Bir limanın sahibi olun kaptan: garnizonu yenin, sancağınızı dikin. Kayda geçtiğiniz gün iki yüz altın tescil ödülü sizindir.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Kayda geçin! (Görev: 1 liman)",
+      "etki": [
+       "gorev:sevda_tescil=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Liman defterini aç",
+      "etki": [
+       "liman"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Kayda geçti. İlk limanınızı alınca tescil için bana uğrayın.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Uğrarım",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Tescil tamam: bir liman artık sizin adınıza kayıtlı. İki yüz altın tescil ödülü, mühürlü ve onaylı.",
+    "duygu": "cash",
+    "etki": [
+     "altin+200",
+     "dostluk+8",
+     "gorev:sevda_tescil=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Teşekkürler Sevda Hanım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Size bir kâtip sırrı: vergi kasanızı sık boşaltın, korsanlar dolu kasanın kokusunu uzaktan alır. Fidyelerde de size öncelik veriyorum.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Rehinelerimi fidyeye vereyim",
+      "kosul": "rehin>=1",
+      "etki": [
+       "fidye"
+      ],
+      "git": "fidye"
+     },
+     {
+      "metin": "Liman defterini aç",
+      "etki": [
+       "liman"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Teşekkürler Sevda Hanım",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "piri": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:piri_imza=aktif&un>=60",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Kırmızı çizgi korsan, mavi çizgi tüccar.",
+   "Piri'nin Hatası hâlâ orada..."
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım dede",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Gizli haritan var mı dede?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Gel evlat, gel! Ünün buralara kadar ulaştı; haritacılar adını haritaların kenarına yazmaya başladı!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Bir hazine ipucu ver (25 altın)",
+      "kosul": "altin>=25",
+      "etki": [
+       "altin-25",
+       "harita_ipucu",
+       "dostluk+3"
+      ],
+      "git": "ipucu"
+     },
+     {
+      "metin": "Laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ ol dede",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Mürekkep kuruyana kadar vaktim var. Söyle evlat.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Denizde ne değişti?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "İlk haritanı ne zaman çizdin?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Sana yardım edeyim",
+      "kosul": "gorev:piri_imza=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Hiç dede",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Haritalar her gün değişiyor evlat: {haber} {en_guclu} kaptanın rotası en kırmızı çizgi; oradan uzak dur.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Başka?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Kırmızı çizgiler korsan yolu, maviler ticaret yolu. Bak, mavilerin üstüne kırmızı düşmüş. Deniz sıkışıyor evlat.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "O yolları ben açarım",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Dikkatli olurum",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Yedi yaşında, kuma! Dalga gelip sildi. O günden beri haritayı kuma çizmem; en iyi deriye, en iyi mürekkeple.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hiç yanıldın mı?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Ustalık budur",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Bir kere! Bir adayı unuttum, bir kaptan haritama güvenip o adaya bindirdi. Adaya adımı verdiler: Piri'nin Hatası!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Yeni haritamın satılması için ünlü bir kaptanın imzası lazım. Ünün altmışı aşınca gel, imzala; satıştan elli altın payın.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "İmzalarım (Görev: ün 60)",
+      "etki": [
+       "gorev:piri_imza=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Güzel evlat. Adın duyulunca gel, kalemim hazır.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Gelirim dede",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "İmzalı harita bir günde satıldı! Al elli altın payın; haritana da gizli bir koy işaretledim.",
+    "duygu": "cash",
+    "etki": [
+     "altin+50",
+     "harita_ipucu",
+     "dostluk+8",
+     "gorev:piri_imza=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sağ ol dede",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana kimseye göstermediğim haritamı göstereyim evlat: bu denizlerin en eski hazinesi. Dostlara bedava, ama kimseye söyleme!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Göster dede",
+      "etki": [
+       "harita_ipucu",
+       "dostluk+2"
+      ],
+      "git": "k_dost2"
+     },
+     {
+      "metin": "Sonra",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_dost2": {
+    "metin": "İşte, haritana işledim. O yolda üç korsan batmış; sen dördüncü olma!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Olmam dede",
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "leyla": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:leyla_ot=aktif&zafer>=3",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Kekik, nane, ada çayı...",
+   "Acı merhem, tatlı şifa."
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz oturalım mı?",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara özel merhem var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Hoş geldin kaptan. Ünün buralara kadar ulaştı; yaralılar hep senin savaşlarını anlatıyor. Kendine de iyi bakıyor musun?",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Tayfamı iyileştir (20 altın)",
+      "kosul": "altin>=20",
+      "etki": [
+       "altin-20",
+       "sifa",
+       "dostluk+3"
+      ],
+      "git": "sifa"
+     },
+     {
+      "metin": "Biraz konuşalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sağ ol Leyla",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Demlik sıcak; otur, bir bardak ıhlamur iç. Ne konuşalım?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Revire kimler geliyor?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Şifacılığı kimden öğrendin?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Ot toplamana yardım edeyim",
+      "kosul": "gorev:leyla_ot=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Kalkayım ben",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Dün gece üç yaralı geldi. Anlattıklarına göre {haber} Uykularında {en_guclu} adını sayıklıyorlardı.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Bugün kimler var?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Bugün yaralı yok, ama kasabada bir korsan dolaşıyormuş: {limandaki_korsan}. Yaralanırsa ona da bakarım; şifa herkesindir.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Çok iyi kalplisin",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Korsana da mı?!",
+      "git": "k_yemin"
+     }
+    ]
+   },
+   "k_yemin": {
+    "metin": "Şifacı yemini böyle kaptan. Ama korsanların merhemini biraz acı yaparım, kimse fark etmez.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Büyükannem dağ köyünde şifacıydı. Bana her otun adını şarkıyla öğretti; merhem karıştırırken hâlâ mırıldanırım.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Söyler misin?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Güzel bir miras",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Kekik, nane, ada çayı; derde derman deniz tuzu... İşte böyle!",
+    "duygu": "faceHappy",
+    "ses": "leyla_sarki",
+    "secenekler": [
+     {
+      "metin": "Çok güzel",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Ada çayım bitti; ot, korsanların uğradığı koylarda yetişir. Denizde üç zafer kazan, koylar güvenli olsun. Kırk beş altın ve tayfana şifa benden!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Söz (Görev: 3 zafer)",
+      "etki": [
+       "gorev:leyla_ot=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Teşekkürler kaptan. Üç zafer sonra gel; demlik hazır olur.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Gelirim",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Koylar sakinleşti, sepetim otla doldu! Al kırk beş altın; tayfana da bedava şifa, hepsi turp gibi.",
+    "duygu": "heart",
+    "etki": [
+     "altin+45",
+     "sifa",
+     "dostluk+8",
+     "gorev:leyla_ot=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sağ ol Leyla",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana özel kaptan merhemi hazırladım. Dostlara şifa yarı fiyatına!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Tayfamı iyileştir (10 altın)",
+      "kosul": "altin>=10",
+      "etki": [
+       "altin-10",
+       "sifa",
+       "dostluk+2"
+      ],
+      "git": "sifa"
+     },
+     {
+      "metin": "Sağ ol Leyla",
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "hizir": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:hizir_esir=aktif&rehin>=1",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Sadakat midede başlar!",
+   "Gür sesli tayfa başı, dinlenen tayfa başı!"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım Hızır",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostlara indirim var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Hah! Ünlü kaptan geldi! Ünün buralara kadar ulaştı; adamlar artık sana kendileri yazılmak istiyor!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Tayfa kiralayayım",
+      "etki": [
+       "dukkan:tayfa:Hızır'ın Tayfa Pazarı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sonra Hızır",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Otur kaptan, tayfa başı her zaman lafa açtır. Söyle.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Kalede ne konuşuluyor?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Nasıl tayfa başı oldun?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Sana iş lazım mı?",
+      "kosul": "gorev:hizir_esir=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Pazara dönelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Tayfalar ne derse duyarım: {haber} {en_guclu} çok maaş veriyormuş, iyi adamları kapıyor. Sen de cimri olma!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Kalede korsan var mı?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Şu an kalede dolaşan: {limandaki_korsan}. Adam arıyor. Benim adamlarım korsana yazılmaz, merak etme... çoğu.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Çoğu mu?!",
+      "git": "k_cogu"
+     },
+     {
+      "metin": "Anladım",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_cogu": {
+    "metin": "Biri yazıldı, üç gün sonra geri geldi: 'Korsan aşçısının yemeği berbat' dedi. Sadakat midede başlar kaptan!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Gençken topçuydum. Bir savaşta kulağım öyle çınladı ki bir hafta kimseyi duymadım. Bağırarak konuşunca adamlar beni lider sandı!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Bağırarak mı liderlik?",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "Tayfa başının sesi gür olmalı! Fısıldayan tayfa başının düdüğünü kimse dinlemez.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Haklısın",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Korsan gemilerinde zorla çalıştırılan iyi adamlar var. Bir rehine yakalarsan kimin gemisinde kim var öğrenelim. Altmış altın veririm.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: 1 rehine)",
+      "etki": [
+       "gorev:hizir_esir=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Güzel! Ambarına bir rehine düşünce bana gel.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Gelirim",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Rehinenin anlattıklarıyla üç iyi topçunun yerini öğrendim! Al altmış altın; tayfana da selamım var, morali yükseldi.",
+    "duygu": "cash",
+    "etki": [
+     "altin+60",
+     "moral+5",
+     "dostluk+8",
+     "gorev:hizir_esir=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sağ ol Hızır",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen benim en sevdiğim kaptansın. Tayfa pazarımda dostlara %10 indirim; en iyi adamları da önce sana gösteririm.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Tayfaya bakayım (dost indirimi)",
+      "etki": [
+       "dukkan:tayfa:Hızır'ın Tayfa Pazarı"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Ziyafet çek (30 altın, moral +15)",
+      "kosul": "altin>=30",
+      "etki": [
+       "altin-30",
+       "ziyafet",
+       "dostluk+2"
+      ],
+      "git": "ziyafet"
+     },
+     {
+      "metin": "Sağ ol",
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "kemal": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:kemal_ag=aktif&zafer>=3",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120&gorev:canavar_av=yok",
+    "git": "k_un"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120&gorev:canavar_av=bitti",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Lüfer var, lüfer!",
+   "Sabır, sabır... kombo bekleyene gelir."
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Biraz laflayalım Kemal",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Balıkçıların gizli koyu var mı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Ah kaptan! Ünün buralara kadar ulaştı; balıklar bile adını duyunca ağıma daha hızlı giriyor!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Harpun satar mısın? (15 altın)",
+      "kosul": "altin>=15",
+      "etki": [
+       "altin-15",
+       "jeton:harpun+2"
+      ],
+      "git": "harpun"
+     },
+     {
+      "metin": "Laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Rastgele",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Ağları onarırken laf iyi gider. Söyle kaptan.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Denizde ne gördün?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Balıkçılığı kim öğretti?",
+      "git": "k_hikaye"
+     },
+     {
+      "metin": "Yardım lazım mı?",
+      "kosul": "gorev:kemal_ag=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Hiç",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Sabah açıkta enkaz gördüm. İskelede duydum: {haber} {en_guclu} geçerken ağlarımı bile kesti, insafsız!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Canavarlar ne durumda?",
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Dün gece suyun altında iki büyük göz gördüm yine. Harpunsuz açılma kaptan; canavar harpundan korkar, gülleden değil.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Harpun alayım (15 altın)",
+      "kosul": "altin>=15",
+      "etki": [
+       "altin-15",
+       "jeton:harpun+2"
+      ],
+      "git": "harpun"
+     },
+     {
+      "metin": "Aklımda",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye": {
+    "metin": "Dedem öğretti. İlk balığımı tutunca öyle sevindim ki kendimi de denize attım. Dedem beni ağla çıkardı: 'En büyük balık bu!' dedi.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hahaha!",
+      "git": "k_hikaye2"
+     },
+     {
+      "metin": "Güzel anı",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_hikaye2": {
+    "metin": "O günden beri adım Balıkçı Kemal; ama dedem hep 'Balık Kemal' derdi. Bence o daha doğruydu.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Bence de",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Korsanlar ağlarımı top atışıyla parçalıyor. Denizde üç korsanı yen, açıklar sakinleşsin. Elli altın veririm, bir de en taze balığım!",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: 3 zafer)",
+      "etki": [
+       "gorev:kemal_ag=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Sağ ol kaptan! Üç zafer, sonra gel; ağlarımı yeniden atacağım.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Rastgele",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Açıklar sakin, ağlar dolu! Al elli altın; şu kocaman lüferi de tayfana pişir, morali yerine gelsin.",
+    "duygu": "cash",
+    "etki": [
+     "altin+50",
+     "moral+5",
+     "dostluk+8",
+     "gorev:kemal_ag=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Ağların bol olsun",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sana balıkçıların gizli koyunu göstereyim. Orada balık bol, bazen de batık sandıklar ağa takılır...",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Haritama işaretle",
+      "etki": [
+       "harita_ipucu",
+       "dostluk+2"
+      ],
+      "git": "veda"
+     },
+     {
+      "metin": "Sonra",
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "zeki": {
+  "giris_ekle": [
+   {
+    "kosul": "dostluk>=15&gorev:zeki_iddia=aktif&un>=120",
+    "git": "k_gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "k_un"
+   }
+  ],
+  "ortam_ekle": [
+   "Gemi, kaptan, tayfa... ve yük!",
+   "Altı geldi mi? Gelmedi mi?"
+  ],
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Zar oynayalım: Gemi, Kaptan, Tayfa",
+     "git": "k_zar_kural"
+    },
+    {
+     "metin": "Biraz laflayalım Zeki",
+     "git": "k_sohbet"
+    },
+    {
+     "metin": "Dostuna bir zar sırrı?",
+     "kosul": "dostluk>=60",
+     "git": "k_dost"
+    }
+   ]
+  },
+  "dugumler": {
+   "k_un": {
+    "metin": "Ünlü kaptan masamda! Ünün buralara kadar ulaştı; herkes senin üstüne bahis açıyor, ben de!",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Zar oynayalım: Gemi, Kaptan, Tayfa",
+      "git": "k_zar_kural"
+     },
+     {
+      "metin": "Laflayalım",
+      "git": "k_sohbet"
+     },
+     {
+      "metin": "Sonra Zeki",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_zar_kural": {
+    "metin": "Yeni oyunum: Gemi, Kaptan, Tayfa! Beş zarı üç kez atarsın. Önce 6 lazım: gemin. Sonra 5: kaptanın. Sonra 4: tayfan. Kalan iki zar yükün; büyük yük kazanır. Berabere kalırsak... ev kazanır, hi hi!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Zarları ver!",
+      "git": "k_zar_oyun"
+     },
+     {
+      "metin": "Neden ev kazanıyor?!",
+      "git": "k_zar_ev"
+     },
+     {
+      "metin": "Sonra",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_zar_ev": {
+    "metin": "Masa benim, zar benim, kural da benim kaptan! Ama dürüst oynarım, zarlarım hileli değil... bu seferlik.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Peki, oynayalım",
+      "git": "k_zar_oyun"
+     },
+     {
+      "metin": "Bana göre değil",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_zar_oyun": {
+    "oyun": {
+     "tur": "zar",
+     "seviye": "orta",
+     "kazan": "k_zar_kazandin",
+     "kaybet": "k_zar_kaybettin"
+    }
+   },
+   "k_zar_kazandin": {
+    "metin": "Gemi, kaptan, tayfa ve dolu bir ambar! Vay be, zarlar seni seviyor. Bir el daha?",
+    "duygu": "faceSad",
+    "etki": [
+     "dostluk+3"
+    ],
+    "secenekler": [
+     {
+      "metin": "Bir el daha",
+      "git": "k_zar_oyun"
+     },
+     {
+      "metin": "Bu kadar yeter",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_zar_kaybettin": {
+    "metin": "Hah! Gemin limanda kaldı kaptan. Zar yuvarlaktır, bir dahakine döner!",
+    "duygu": "laugh",
+    "ses": "zeki_zar",
+    "etki": [
+     "dostluk+2"
+    ],
+    "secenekler": [
+     {
+      "metin": "Bir el daha",
+      "git": "k_zar_oyun"
+     },
+     {
+      "metin": "Yeter",
+      "git": "veda"
+     }
+    ]
+   },
+   "k_sohbet": {
+    "metin": "Masada boş sandalye var, otur. Kumarbazın dili zardan hızlı döner!",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Masalarda ne konuşuluyor?",
+      "git": "k_haber"
+     },
+     {
+      "metin": "Senden iyi oynayan var mı?",
+      "git": "k_demirhan"
+     },
+     {
+      "metin": "Bir iş var mı?",
+      "kosul": "gorev:zeki_iddia=yok",
+      "git": "k_gorev"
+     },
+     {
+      "metin": "Kalkayım ben",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_haber": {
+    "metin": "Masada iddialar dönüyor: {haber} Herkes {en_guclu} üstüne bahis açıyor; ben de... sana oynadım kaptan!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Bana mı?",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "k_haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k_haber2": {
+    "metin": "Elbette! Şu an kasabadaki korsan: {limandaki_korsan}. Masama oturursa ondan para alırım, sonra sen gemisini batırırsın. Herkes kazanır!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Kurnaz plan",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_demirhan": {
+    "metin": "İtiraf edeyim... Başlangıç Limanı'nda Emekli Kaptan Demirhan diye biri var. Yüksek bahisle oynar, zarları konuşturur. Ondan üç kere yenildim!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Onu yenebilir miyim?",
+      "git": "k_demirhan2"
+     },
+     {
+      "metin": "Vah vah",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_demirhan2": {
+    "metin": "Belki! Ama önce benim masamda ısın. Demirhan'ın masasında berabere kalmak bile kaybetmek demek.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Isınalım o zaman",
+      "git": "k_zar_oyun"
+     },
+     {
+      "metin": "Sonra",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev": {
+    "metin": "Bir iddia kuralım: ünün yüz yirmiyi geçerse 'o kaptanı ben keşfettim' diye masada bahsi kazanırım. Kazancımdan yüz altın senin!",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: ün 120)",
+      "etki": [
+       "gorev:zeki_iddia=aktif",
+       "dostluk+3"
+      ],
+      "git": "k_gorev_kabul"
+     },
+     {
+      "metin": "Beni bahse sokma",
+      "git": "k_sohbet"
+     }
+    ]
+   },
+   "k_gorev_kabul": {
+    "metin": "Harika! Adını duyur da kesem dolsun... yani keselerimiz!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Görüşürüz",
+      "git": "son"
+     }
+    ]
+   },
+   "k_gorev_bitti": {
+    "metin": "Bahsi kazandım! Masadakiler 'bu kaptan kim?' dedi, ben de 'benim keşfim' dedim. Söz verdiğim yüz altın, al!",
+    "duygu": "cash",
+    "etki": [
+     "altin+100",
+     "dostluk+8",
+     "gorev:zeki_iddia=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Şanslı adamsın Zeki",
+      "git": "selam"
+     }
+    ]
+   },
+   "k_dost": {
+    "metin": "Sen dostsun, sana bir zar sırrı: ilk atışta 6, 5, 4 birlikte gelirse bekleme, yükünü kovala! Bunu Demirhan bile bilmez... sanırım.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Hadi bir el",
+      "git": "k_zar_oyun"
+     },
+     {
+      "metin": "Sağ ol Zeki",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "veda"
+     }
+    ]
+   }
+  }
+ },
+ "saffet": {
+  "ad": "Rehin Tüccarı Saffet",
+  "kisa": "Saffet",
+  "kiyafet": {
+   "ten": [
+    0.86,
+    0.72,
+    0.6
+   ],
+   "sac": [
+    0.32,
+    0.32,
+    0.34
+   ],
+   "gomlek": [
+    0.22,
+    0.2,
+    0.26
+   ],
+   "yelek": [
+    0.45,
+    0.08,
+    0.2
+   ],
+   "pantolon": [
+    0.12,
+    0.12,
+    0.14
+   ],
+   "sapka": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "sapka_tur": "tuylu",
+   "sakal": true,
+   "alet": "kese"
+  },
+  "giris": [
+   {
+    "kosul": "dostluk<15",
+    "git": "kizgin"
+   },
+   {
+    "kosul": "dostluk>=15&gorev:saffet_rehin=aktif&rehin>=3",
+    "git": "gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Her şeyin bir fiyatı var.",
+   "İki kere say, bir kere daha say.",
+   "Duygu yok, hesap var."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Saffet. Rehin alırım, fidye öderim. Duygu yok, sadece hesap.",
+    "duygu": "cash",
+    "ses": "saffet_selam",
+    "secenekler": [
+     {
+      "metin": "Rehinelerimi sat",
+      "kosul": "rehin>=1",
+      "etki": [
+       "fidye"
+      ],
+      "git": "fidye_tamam"
+     },
+     {
+      "metin": "Kimin elinde rehin var?",
+      "git": "bilgi"
+     },
+     {
+      "metin": "Biraz konuşalım",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "kizgin": {
+    "metin": "Benimle oyun oynayan bedelini de öder. Ne istiyorsun?",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Özür dilerim, iş konuşalım",
+      "etki": [
+       "dostluk+20"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Hiçbir şey",
+      "git": "son"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Ünün buralara kadar ulaştı kaptan. Ünlü kaptanın getirdiği rehine daha pahalıya satılır. Bu ikimiz için iyi haber.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Rehinelerimi sat",
+      "kosul": "rehin>=1",
+      "etki": [
+       "fidye"
+      ],
+      "git": "fidye_tamam"
+     },
+     {
+      "metin": "Konuşalım",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Ah, en güvenilir tedarikçim. Senin için fiyatları yukarı yuvarlamıyorum. Aşağı da yuvarlamıyorum, ama bu bir jest.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Fidye işi",
+      "kosul": "rehin>=1",
+      "etki": [
+       "fidye"
+      ],
+      "git": "fidye_tamam"
+     },
+     {
+      "metin": "Bana özel bir bilgin var mı?",
+      "git": "ozel"
+     },
+     {
+      "metin": "Konuşalım",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "fidye_tamam": {
+    "metin": "Rehineler sayıldı, tartıldı, kayda geçti. Altınlar kesende. Ailelerine ben yazarım, sen yazma.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "İş iştir",
+      "git": "veda"
+     },
+     {
+      "metin": "Başka konuşalım",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "bilgi": {
+    "metin": "Bilgi de maldır kaptan. On beş altın... hayır, yirmi. Kimin ambarı dolu, söylerim.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Anlat (20 altın)",
+      "kosul": "altin>=20",
+      "etki": [
+       "altin-20",
+       "dostluk+2"
+      ],
+      "git": "bilgi2"
+     },
+     {
+      "metin": "Çok pahalı",
+      "git": "pazarlik"
+     },
+     {
+      "metin": "Vazgeçtim",
+      "git": "selam"
+     }
+    ]
+   },
+   "bilgi2": {
+    "metin": "Ambarı en dolu kaptan: {en_guclu}. Son hareket: {haber} Kalede şu an dolaşan: {limandaki_korsan}. Dolu ambar yavaş yüzer; hesabını sen yap.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Teşekkürler",
+      "git": "selam"
+     }
+    ]
+   },
+   "pazarlik": {
+    "metin": "Pahalı mı? Bilgisiz denize açılmak daha pahalı. Ama hoşuma gittin; dostum olursan indirim konuşuruz.",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Peki",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "sohbet": {
+    "metin": "Vaktim değerli, ama sen de değerli bir müşterisin. Sor.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Bu işe nasıl girdin?",
+      "git": "hikaye"
+     },
+     {
+      "metin": "Rehineler iyi mi?",
+      "git": "rehine"
+     },
+     {
+      "metin": "İş teklifin var mı?",
+      "kosul": "gorev:saffet_rehin=yok",
+      "git": "gorev"
+     },
+     {
+      "metin": "Kalkayım",
+      "git": "veda"
+     }
+    ]
+   },
+   "hikaye": {
+    "metin": "Babam fidye kâtibiydi, annem muhasebeci. Ben ikisini birleştirdim. Hayatımda bir kere ağladım: kasada açık vardı.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Ne kadardı?",
+      "git": "hikaye2"
+     },
+     {
+      "metin": "Soğuk bir hayat",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "hikaye2": {
+    "metin": "Bir altın. Bütün gece aradım, sabah cebimden çıktı. O günden beri iki kere sayarım, sonra bir kere daha.",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "rehine": {
+    "metin": "İyiler. Yemek, battaniye, her şey var. Sağlıklı rehine iyi fiyat getirir; merhamet değil, hesap. Ama sonuç aynı, değil mi?",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Galiba öyle",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     },
+     {
+      "metin": "Garip adamsın Saffet",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev": {
+    "metin": "Üç rehine getir, bir seferde. Toptan alıcım var; fidyelerin üstüne yüz elli altın komisyon öderim.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: 3 rehine)",
+      "etki": [
+       "gorev:saffet_rehin=aktif",
+       "dostluk+3"
+      ],
+      "git": "gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev_kabul": {
+    "metin": "Kaydettim. Ambarında üç rehine olunca gel. Ne eksik ne fazla; tamam, fazla da olur.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Tamam",
+      "git": "veda"
+     }
+    ]
+   },
+   "gorev_bitti": {
+    "metin": "Üç rehine. Sayıldı, kontrol edildi. Yüz elli altın komisyon. Şimdi fidyeleri de konuşalım mı?",
+    "duygu": "cash",
+    "etki": [
+     "altin+150",
+     "dostluk+8",
+     "gorev:saffet_rehin=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Fidyeye ver",
+      "kosul": "rehin>=1",
+      "etki": [
+       "fidye"
+      ],
+      "git": "fidye_tamam"
+     },
+     {
+      "metin": "Sonra",
+      "git": "veda"
+     }
+    ]
+   },
+   "ozel": {
+    "metin": "Sana bir sır: fidyeler ay başında yükselir, aileler maaş alır. Rehinelerini o zaman sat. Bunu kimseye söylemedim.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Akıllıca",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "veda"
+     },
+     {
+      "metin": "Fidye işi",
+      "kosul": "rehin>=1",
+      "etki": [
+       "fidye"
+      ],
+      "git": "fidye_tamam"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Hesabın temiz olsun kaptan.",
+    "duygu": "sleep",
+    "secenekler": [
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "demirhan": {
+  "ad": "Emekli Kaptan Demirhan",
+  "kisa": "Demirhan",
+  "kiyafet": {
+   "ten": [
+    0.8,
+    0.58,
+    0.42
+   ],
+   "sac": [
+    0.97,
+    0.97,
+    0.95
+   ],
+   "gomlek": [
+    0.93,
+    0.88,
+    0.75
+   ],
+   "yelek": [
+    0.62,
+    0.1,
+    0.14
+   ],
+   "pantolon": [
+    0.28,
+    0.3,
+    0.36
+   ],
+   "sapka": [
+    0.42,
+    0.16,
+    0.1
+   ],
+   "sapka_tur": "uckose",
+   "sakal": true,
+   "alet": "tabanca"
+  },
+  "giris": [
+   {
+    "kosul": "dostluk>=15&gorev:demirhan_sancak=aktif&zafer>=8",
+    "git": "gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=300",
+    "git": "un300"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Kuru fasulye de gülledir!",
+   "Rüzgâra küsme evlat.",
+   "Zarlar konuşsun..."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Otur evlat. Emekli Kaptan Demirhan'ın denizden de zardan da anlatacağı çok.",
+    "duygu": "faceHappy",
+    "ses": "demirhan_selam",
+    "secenekler": [
+     {
+      "metin": "Zar oynayalım",
+      "git": "zar_kural"
+     },
+     {
+      "metin": "Bir savaş hikâyesi anlat",
+      "git": "hikaye"
+     },
+     {
+      "metin": "Biraz sohbet edelim",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Ünün buralara kadar ulaştı evlat. Senin yaşındayken benim adım da limanlarda dolaşırdı; şimdi sadece zar masasında dolaşıyor, ha ha!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Zar masasına oturalım",
+      "git": "zar_kural"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "un300": {
+    "metin": "Efsane kaptan masama geldi! Otur; gençler senin hikâyeni anlatırken ben de 'benim masamda zar attı' diyeyim.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Atalım bakalım",
+      "git": "zar_kural"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Eski dostum! Sana kaptanlıktan kalma son sırrımı anlatmaya karar verdim.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Anlat kaptan",
+      "git": "sir"
+     },
+     {
+      "metin": "Önce bir el zar",
+      "git": "zar_kural"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "sohbet": {
+    "metin": "Yaşlı denizci hikâyesiz durmaz. Ne dinlemek istersin?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Deniz efsaneleri",
+      "git": "efsane"
+     },
+     {
+      "metin": "Bu sularda en güçlü kim?",
+      "git": "haber"
+     },
+     {
+      "metin": "Bir işin var mı?",
+      "kosul": "gorev:demirhan_sancak=yok",
+      "git": "gorev"
+     },
+     {
+      "metin": "Kalkayım",
+      "git": "veda"
+     }
+    ]
+   },
+   "hikaye": {
+    "metin": "Kırk yıl önce Kara Burun önlerinde üç korsan gemisi beni sıkıştırdı. Barutum bitmişti. Ne yaptım biliyor musun?",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Ne yaptın?",
+      "git": "hikaye2"
+     },
+     {
+      "metin": "Kaçtın mı?",
+      "git": "hikaye2"
+     }
+    ]
+   },
+   "hikaye2": {
+    "metin": "Toplara gülle yerine aşçının kuru fasulyesini doldurdum! Yelkenler delik deşik, korsanlar şaşkın şaşkın kaçtı. Aşçı hâlâ bana küs.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "İnanmıyorum!",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "sohbet"
+     },
+     {
+      "metin": "Efsane!",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "efsane": {
+    "metin": "Denizin üç kuralı var evlat: rüzgâra küsme, aya güvenme, gece şarkı söyleyen suya kulak verme. Derin Yılanı şarkıyla çağırır.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Derin Yılanı'nı gördün mü?",
+      "git": "efsane2"
+     },
+     {
+      "metin": "Aklımda",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "efsane2": {
+    "metin": "Bir kere. Gözleri fener gibiydi. Harpunum vardı, şansım da. O günden beri dizim ağrır; yaklaştı, o kadarı doğru.",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Harpunlarımı unutmam",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "haber": {
+    "metin": "Limandan haber: {haber} Bu sularda en ünlü kaptan şimdi {en_guclu}. Ünlü olunca herkes peşine düşer, unutma.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Onu nasıl yenerim?",
+      "git": "haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "haber2": {
+    "metin": "{en_guclu} tayfasına güvenir. Önce casusunla taşlarını kilitle, sonra topçunla vur. Kovalanırsan limana sığın; korsanlar liman sularına giremez.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Sağ ol kaptan",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "zar_kural": {
+    "metin": "Benim masam usta masasıdır: Gemi 6, Kaptan 5, Tayfa 4; kalan iki zar yük. Beraberlik eve yazar. Korkak işi değil evlat!",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Zarları at!",
+      "git": "zar_oyun"
+     },
+     {
+      "metin": "Önce Zeki'nin masasında ısınayım",
+      "git": "veda"
+     }
+    ]
+   },
+   "zar_oyun": {
+    "oyun": {
+     "tur": "zar",
+     "seviye": "usta",
+     "kazan": "zar_kazandin",
+     "kaybet": "zar_kaybettin"
+    }
+   },
+   "zar_kazandin": {
+    "metin": "Ha! Kırk yıldır beni yenen üç kişi var; biri de sensin. Gururum yaralandı ama kalbim sevindi!",
+    "duygu": "faceSad",
+    "etki": [
+     "dostluk+4"
+    ],
+    "secenekler": [
+     {
+      "metin": "Bir el daha",
+      "git": "zar_oyun"
+     },
+     {
+      "metin": "Kalkayım",
+      "git": "veda"
+     }
+    ]
+   },
+   "zar_kaybettin": {
+    "metin": "Masa yaşlı kurdu tanır evlat! Zar yuvarlanır, tecrübe yuvarlanmaz.",
+    "duygu": "laugh",
+    "etki": [
+     "dostluk+2"
+    ],
+    "secenekler": [
+     {
+      "metin": "Rövanş!",
+      "git": "zar_oyun"
+     },
+     {
+      "metin": "Yeter",
+      "git": "veda"
+     }
+    ]
+   },
+   "gorev": {
+    "metin": "Gençliğimde Kızıl Kartal adında bir sancağım vardı; bir korsan çaldı. Denizde sekiz zafer kazan, ambarlarda çıkar belki. İki yüz elli altın ödül!",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Bulacağım (Görev: 8 zafer)",
+      "etki": [
+       "gorev:demirhan_sancak=aktif",
+       "dostluk+4"
+      ],
+      "git": "gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev_kabul": {
+    "metin": "Sağ ol evlat. Sekiz zafer... korsan ambarlarını iyi ara.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Arayacağım",
+      "git": "veda"
+     }
+    ]
+   },
+   "gorev_bitti": {
+    "metin": "Bu... bu benim Kızıl Kartal'ım! Bir korsan ambarından çıkmış. Al iki yüz elli altın. Gözlerim doldu, rüzgârdandır.",
+    "duygu": "heart",
+    "etki": [
+     "altin+250",
+     "dostluk+10",
+     "gorev:demirhan_sancak=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Senin hakkın kaptan",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "sir": {
+    "metin": "Dinle: zar masasında üç atışın var ama sabırlı olan ikincide durur. Denizde de öyle; bazen kaçmak da zaferdir.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Unutmam",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "veda"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Rüzgârın arkanda, zarın altıdan olsun!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "cemil": {
+  "ad": "Kaçakçı Cemil",
+  "kisa": "Cemil",
+  "kiyafet": {
+   "ten": [
+    0.76,
+    0.54,
+    0.38
+   ],
+   "sac": [
+    0.08,
+    0.07,
+    0.06
+   ],
+   "gomlek": [
+    0.12,
+    0.48,
+    0.48
+   ],
+   "yelek": [
+    0.24,
+    0.26,
+    0.14
+   ],
+   "pantolon": [
+    0.32,
+    0.22,
+    0.14
+   ],
+   "sapka": [
+    0.96,
+    0.55,
+    0.12
+   ],
+   "sapka_tur": "bandana",
+   "sakal": true,
+   "alet": "tabanca"
+  },
+  "giris": [
+   {
+    "kosul": "dostluk<15",
+    "git": "kizgin"
+   },
+   {
+    "kosul": "dostluk>=15&gorev:cemil_paket=aktif&un>=60",
+    "git": "gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Şşşt... mal taze.",
+   "Gümrük mü? O ne?",
+   "Beni görmedin."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Şşşt, kaptan! Gümrüksüz mal, sorusuz satış. Bakmak isteyen arkaya gelsin.",
+    "duygu": "idea",
+    "ses": "cemil_selam",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "dukkan:gemi_esya:Cemil'in Kaçak Malları"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Ne fısıldıyorsun?",
+      "git": "fisilti"
+     },
+     {
+      "metin": "Biraz konuşalım",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "kizgin": {
+    "metin": "Sen beni ele verecek tiplere benziyorsun. Uzak dur.",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Kimseyi ele vermem, söz",
+      "etki": [
+       "dostluk+20"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "...",
+      "git": "son"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Ünün buralara kadar ulaştı kaptan... bu hiç iyi değil! Ünlü kaptan dikkat çeker. Ama malım iyi, yine de bak.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Bakalım",
+      "etki": [
+       "dukkan:gemi_esya:Cemil'in Kaçak Malları"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Konuşalım",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Sonra",
+      "git": "veda"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Sadık müşterim! Sana arka depoyu açayım; dostlara %10 indirim, gümrük memuruna sıfır!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Kaçak mallar (dost indirimi)",
+      "etki": [
+       "dukkan:gemi_esya:Cemil'in Kaçak Malları"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Gizli bir rota söyle",
+      "git": "rota"
+     },
+     {
+      "metin": "Konuşalım",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "fisilti": {
+    "metin": "Fısıltı benim mesleğim. Kim karaya çıktı, kim hangi rotadan geçti, bilirim. Bilgi için beş altın.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Al beş altın (5 altın)",
+      "kosul": "altin>=5",
+      "etki": [
+       "altin-5",
+       "dostluk+2"
+      ],
+      "git": "fisilti2"
+     },
+     {
+      "metin": "Bedava söyle",
+      "git": "bedava"
+     },
+     {
+      "metin": "Vazgeç",
+      "git": "selam"
+     }
+    ]
+   },
+   "fisilti2": {
+    "metin": "Kasabada bir korsan var: {limandaki_korsan}. Gemisi koyda, tayfası meyhanede. Bir de: {haber} Bunları benden duymadın!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Duymadım",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "bedava": {
+    "metin": "Kaçakçıya 'bedava' demek balığa 'yüz' demek gibi kaptan! Peki, bir ipucu: {en_guclu} doğuya dönerken hep yalnız kalır.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Teşekkürler",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "sohbet": {
+    "metin": "Yüksek sesle değil, şöyle yaklaş. Ne konuşalım?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Bu işe nasıl başladın?",
+      "git": "hikaye"
+     },
+     {
+      "metin": "Rotalar güvenli mi?",
+      "git": "rota_genel"
+     },
+     {
+      "metin": "Sana iş var mı?",
+      "kosul": "gorev:cemil_paket=yok",
+      "git": "gorev"
+     },
+     {
+      "metin": "Kalkayım",
+      "git": "veda"
+     }
+    ]
+   },
+   "hikaye": {
+    "metin": "Gümrükçüydüm! Yakaladığım mallar o kadar güzeldi ki kendim satmaya başladım. Şimdi eski arkadaşlarıma satıyorum.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Gümrükçülere mi?!",
+      "git": "hikaye2"
+     },
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "hikaye2": {
+    "metin": "Tabii! En iyi müşterilerim onlar. Kimse bir gümrükçünün kaçak mal aldığını düşünmez, değil mi?",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Pişkin adamsın",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "rota_genel": {
+    "metin": "Sisli kuzey güvenli ama yavaş, sıcak güney hızlı ama korsanlı. Kovalanırsan limana sığın; korsanlar liman sularına giremez.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Akıllıca",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev": {
+    "metin": "Adı duyulmuş bir kaptan lazım; kimse ambarını aramaya cesaret edemesin. Ünün altmışı geçince bir paketim var. Yetmiş altın taşıma ücreti.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Anlaştık (Görev: ün 60)",
+      "etki": [
+       "gorev:cemil_paket=aktif",
+       "dostluk+3"
+      ],
+      "git": "gorev_kabul"
+     },
+     {
+      "metin": "Kaçakçılık mı? Hayır",
+      "etki": [
+       "dostluk-2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev_kabul": {
+    "metin": "Sessiz ol, ünlü ol. İkisi birden zor ama sen yaparsın.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Yaparım",
+      "git": "veda"
+     }
+    ]
+   },
+   "gorev_bitti": {
+    "metin": "Paket yerine ulaştı, kimse ambarına bakmaya cesaret edemedi! Al yetmiş altın. İçinde ne mi vardı? Baharat. Evet, baharat.",
+    "duygu": "cash",
+    "etki": [
+     "altin+70",
+     "dostluk+8",
+     "gorev:cemil_paket=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Baharat tabii...",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "rota": {
+    "metin": "Dostuma özel: Mercan'ın arkasındaki kayalıklardan dar bir kanal geçer. Korsanlar bilmez; orada batık bir sandık da gördüm.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Haritama işaretle",
+      "etki": [
+       "harita_ipucu",
+       "dostluk+2"
+      ],
+      "git": "veda"
+     },
+     {
+      "metin": "Sağ ol",
+      "git": "veda"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Beni görmedin, ben de seni görmedim.",
+    "duygu": "sleep",
+    "secenekler": [
+     {
+      "metin": "Görmedim",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "bekir": {
+  "ad": "Liman Muhafızı Bekir",
+  "kisa": "Bekir",
+  "kiyafet": {
+   "ten": [
+    0.9,
+    0.7,
+    0.54
+   ],
+   "sac": [
+    0.42,
+    0.26,
+    0.12
+   ],
+   "gomlek": [
+    0.58,
+    0.74,
+    0.92
+   ],
+   "yelek": [
+    0.12,
+    0.24,
+    0.56
+   ],
+   "pantolon": [
+    0.92,
+    0.9,
+    0.84
+   ],
+   "sapka": [
+    0.78,
+    0.56,
+    0.24
+   ],
+   "sapka_tur": "migfer",
+   "sakal": true,
+   "alet": "mizrak"
+  },
+  "giris": [
+   {
+    "kosul": "dostluk>=15&gorev:korsan_avi=aktif&zafer>=3",
+    "git": "gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Nöbet uzun, gün daha uzun...",
+   "Halil! Ekmeğimi bırak!",
+   "Limana sığın, korsan giremez!"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Dur! Kimsin, nereye? ...Ah, kaptan. Geç, geç. Nöbet uzun, gün daha uzun.",
+    "duygu": "exclamation",
+    "ses": "bekir_selam",
+    "secenekler": [
+     {
+      "metin": "Korsanlar hakkında bir şey var mı?",
+      "git": "uyari"
+     },
+     {
+      "metin": "Sıkıldın mı?",
+      "git": "sikinti"
+     },
+     {
+      "metin": "Bir görev var mı?",
+      "kosul": "gorev:korsan_avi=yok",
+      "git": "gorev"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Ünün buralara kadar ulaştı kaptan! Nöbet kulübesinde bile seni konuşuyoruz. Ben hep 'bu kaptan iş yapar' derdim.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Sağ ol Bekir",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Haber var mı?",
+      "git": "haber"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Kaptan! Seni görünce nöbetin yarısı bitmiş gibi oluyor. Sana bir şey verecektim...",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Neymiş?",
+      "git": "hediye"
+     },
+     {
+      "metin": "Biraz laflayalım",
+      "git": "sikinti"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "uyari": {
+    "metin": "Dikkat et kaptan! Korsanlar açıkta pusu kurar. Seni kovalarlarsa limana sığın; korsanlar liman sularına giremez, toplarımız karşılar.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Son haber ne?",
+      "git": "haber"
+     },
+     {
+      "metin": "Sağ ol",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "haber": {
+    "metin": "Kule gözcüsü bağırdı: {haber} En çok da {en_guclu} gemisi görülüyormuş. Ben buradan sadece martı görüyorum.",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Limanda korsan var mı?",
+      "git": "haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "haber2": {
+    "metin": "Limanda mı? {limandaki_korsan}. Karada kural kuraldır; kavga çıkarmadıkça dokunamam. Ama gözüm üstünde!",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Gözün üstünde olsun",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "sikinti": {
+    "metin": "Sıkılmak mı? Yedi yıldır aynı iskeleye bakıyorum. Martıları saydım: yüz on iki. Birine isim koydum, Halil.",
+    "duygu": "sleep",
+    "secenekler": [
+     {
+      "metin": "Halil mi?",
+      "git": "sikinti2"
+     },
+     {
+      "metin": "Zor iş",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "sikinti2": {
+    "metin": "Evet, Halil! Her sabah ekmeğimi çalar. Bu limanın tek korsanı Halil, ve onu bir türlü yakalayamıyorum.",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Hahaha",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "selam"
+     }
+    ]
+   },
+   "gorev": {
+    "metin": "Liman komutanlığından emir: açıklardaki korsanları temizleyecek kaptan aranıyor. Üç savaş kazan, yüz altın ödül!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Korsan avına çıkarım! (Görev: 3 zafer)",
+      "etki": [
+       "gorev:korsan_avi=aktif",
+       "dostluk+3"
+      ],
+      "git": "gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "selam"
+     }
+    ]
+   },
+   "gorev_kabul": {
+    "metin": "Harika! Üç zafer kazanınca gel, raporunu yazarım. Ve kovalanırsan... limana sığın, korsanlar liman sularına giremez!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Anlaşıldı",
+      "git": "veda"
+     }
+    ]
+   },
+   "gorev_bitti": {
+    "metin": "Üç zafer! Raporu yazdım, mühürledim, Halil'e bile gösterdim. İşte yüz altın ödülün kaptan!",
+    "duygu": "cash",
+    "etki": [
+     "altin+100",
+     "dostluk+8",
+     "gorev:korsan_avi=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Sağ ol Bekir",
+      "git": "selam"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "hediye": {
+    "metin": "Nöbette bulduğum bir harita parçası! Kim düşürdüyse artık senin; haritana işledim.",
+    "duygu": "idea",
+    "etki": [
+     "harita_ipucu"
+    ],
+    "secenekler": [
+     {
+      "metin": "Teşekkürler Bekir",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "veda"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Nöbet devam! Selametle kaptan.",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Kolay gelsin",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "elif": {
+  "ad": "Tamirci Elif",
+  "kisa": "Elif",
+  "kiyafet": {
+   "ten": [
+    0.97,
+    0.82,
+    0.68
+   ],
+   "sac": [
+    0.86,
+    0.4,
+    0.12
+   ],
+   "gomlek": [
+    0.98,
+    0.86,
+    0.36
+   ],
+   "yelek": [
+    0.95,
+    0.5,
+    0.16
+   ],
+   "pantolon": [
+    0.44,
+    0.3,
+    0.2
+   ],
+   "sapka": [
+    0.18,
+    0.7,
+    0.62
+   ],
+   "sapka_tur": "bandana",
+   "sakal": false,
+   "alet": "cekic",
+   "etek": false
+  },
+  "giris": [
+   {
+    "kosul": "dostluk>=15&gorev:elif_kereste=aktif&zafer>=2",
+    "git": "gorev_bitti"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Tak tak, vıjjj!",
+   "Kalyon mu? Kalyon!",
+   "Perçin dışarıda kalmasın!"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Merhaba kaptan! Ben Elif, kalenin en hızlı tamircisi. Gemin gıcırdıyor mu?",
+    "duygu": "faceHappy",
+    "ses": "elif_selam",
+    "secenekler": [
+     {
+      "metin": "Gemimi onar (25 altın)",
+      "kosul": "altin>=25",
+      "etki": [
+       "altin-25",
+       "onarim",
+       "dostluk+2"
+      ],
+      "git": "onarildi"
+     },
+     {
+      "metin": "Tersaneye bakayım",
+      "etki": [
+       "dukkan:gemi:Elif'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Biraz konuşalım",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Ay, sen o meşhur kaptansın! Ünün buralara kadar ulaştı! Gemine dokunabilir miyim? Tamir için tabii!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Gemimi onar (25 altın)",
+      "kosul": "altin>=25",
+      "etki": [
+       "altin-25",
+       "onarim",
+       "dostluk+2"
+      ],
+      "git": "onarildi"
+     },
+     {
+      "metin": "Tersaneye bakalım",
+      "etki": [
+       "dukkan:gemi:Elif'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Konuşalım",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "En sevdiğim kaptan geldi! Dostlara %10 indirim, onarım da yarı fiyatına; kimse duymasın!",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Gemimi onar (12 altın)",
+      "kosul": "altin>=12",
+      "etki": [
+       "altin-12",
+       "onarim",
+       "dostluk+2"
+      ],
+      "git": "onarildi"
+     },
+     {
+      "metin": "Tersane (dost indirimi)",
+      "etki": [
+       "dukkan:gemi:Elif'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Konuşalım",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "onarildi": {
+    "metin": "Tak tak, vıjjj, tamam! Gövden yepyeni. Rıza Usta görse kıskanır!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Rıza Usta'yı tanıyor musun?",
+      "git": "riza"
+     },
+     {
+      "metin": "Eline sağlık",
+      "git": "veda"
+     }
+    ]
+   },
+   "riza": {
+    "metin": "Tanımaz olur muyum, ustamın ustası! İlk çekicimi o verdi. Ama ben daha hızlıyım, ona söyleme!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "Sırrın bende",
+      "etki": [
+       "dostluk+3"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "sohbet": {
+    "metin": "Bir dakika mola! Ne konuşalım kaptan?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Gemi sınıflarını anlat",
+      "git": "siniflar"
+     },
+     {
+      "metin": "Denizde ne var?",
+      "git": "haber"
+     },
+     {
+      "metin": "Yardım lazım mı?",
+      "kosul": "gorev:elif_kereste=yok",
+      "git": "gorev"
+     },
+     {
+      "metin": "Kalkayım",
+      "git": "veda"
+     }
+    ]
+   },
+   "siniflar": {
+    "metin": "Sandal → Slup → Brigantin → Kalyon! Sandal minik, slup hızlı, brigantin dengeli, kalyon yüzen kale! Büyük gövde: daha çok top, tayfa, ambar.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Yükseltmeler ne işe yarar?",
+      "git": "yukseltme"
+     },
+     {
+      "metin": "Tersaneye bakayım",
+      "etki": [
+       "dukkan:gemi:Elif'in Tersanesi"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Anladım",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "yukseltme": {
+    "metin": "Zırh kaplama gülleyi sektirir, ipek yelken hız katar, yeni top yuvası daha çok ateş demek! Bir gemiye fener taktım, gece savaşında pırıl pırıldı!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Harika",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     },
+     {
+      "metin": "Tersaneye bakayım",
+      "etki": [
+       "dukkan:gemi:Elif'in Tersanesi"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "haber": {
+    "metin": "Kaleye gelen gemiler anlattı: {haber} Bir de {en_guclu} gemisine kalın zırh kaplatmış. Kim çaktıysa kötü çakmış, perçinler dışarıda!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Zayıf noktası ne?",
+      "git": "haber2"
+     },
+     {
+      "metin": "Ün tablosunu göster",
+      "etki": [
+       "korsanlar"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "haber2": {
+    "metin": "Perçin dışarıdaysa gövde su alır! Toplarını su hattına çevir, gerisi kendiliğinden batar. Tamirci gözü kaptan!",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Süpersin Elif",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev": {
+    "metin": "Kereste gemileri korsandan korkup kaleye gelmiyor. Denizde iki zafer kazan, yol açılsın; altmış altın veririm, söz!",
+    "duygu": "faceSad",
+    "secenekler": [
+     {
+      "metin": "Anlaştık Elif! (Görev: 2 zafer)",
+      "etki": [
+       "gorev:elif_kereste=aktif",
+       "dostluk+3"
+      ],
+      "git": "gorev_kabul"
+     },
+     {
+      "metin": "Sonra",
+      "git": "sohbet"
+     }
+    ]
+   },
+   "gorev_kabul": {
+    "metin": "Yaşasın! İki zafer kazanınca koşa koşa gel!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Gelirim",
+      "git": "veda"
+     }
+    ]
+   },
+   "gorev_bitti": {
+    "metin": "Kereste gemileri geldi, tersane tıklım tıklım! Al altmış altın, bir de kocaman teşekkür!",
+    "duygu": "cash",
+    "etki": [
+     "altin+60",
+     "dostluk+8",
+     "gorev:elif_kereste=bitti"
+    ],
+    "secenekler": [
+     {
+      "metin": "Rica ederim",
+      "git": "sohbet"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Gövden sağlam, yelkenin dolu olsun!",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   }
+  }
+ },
+ "_npc_sohbetleri": [
+  {
+   "a": "hatice",
+   "b": "nuri",
+   "satirlar": [
+    "Nuri, yine kapı dinliyorsun!",
+    "Dinlemiyorum, duyuyorum! Bak: {haber}",
+    "Aman, romunu iç de sus."
+   ]
+  },
+  {
+   "a": "kaptan",
+   "b": "demirhan",
+   "satirlar": [
+    "Demirhan, bütün gün yine zar mı attın?",
+    "Sen de bütün gün dürbünle ufka baktın, Tuzsakal!",
+    "Ufukta {en_guclu} var, ondan bakıyorum."
+   ]
+  },
+  {
+   "a": "riza",
+   "b": "yusuf",
+   "satirlar": [
+    "Yusuf, sen büyütüyorsun, ben yamıyorum!",
+    "Sen yamamasan büyütecek gemi kalmaz usta!"
+   ]
+  },
+  {
+   "a": "efe",
+   "b": "bekir",
+   "satirlar": [
+    "Bekir abi, ben de nöbet tutabilir miyim?",
+    "Tutarsın Efe, ama önce Halil'i yakala.",
+    "Halil kim?!"
+   ]
+  },
+  {
+   "a": "ferhat",
+   "b": "bekir",
+   "satirlar": [
+    "Bekir, mızrağın paslanmış!",
+    "Paslı değil, tecrübeli Ferhat usta!"
+   ]
+  },
+  {
+   "a": "kemal",
+   "b": "nuri",
+   "satirlar": [
+    "Nuri, canavarı ben gördüm, herkese anlat!",
+    "Anlattım bile! Bir de şunu duydum: {haber2}"
+   ]
+  },
+  {
+   "a": "demirhan",
+   "b": "hatice",
+   "satirlar": [
+    "Hatice, bir kupa rom; zarlarım susadı.",
+    "Zarların değil, sen susadın Demirhan!"
+   ]
+  },
+  {
+   "a": "bekir",
+   "b": "kaptan",
+   "satirlar": [
+    "Kaptanım, limanda {limandaki_korsan} dolaşıyor.",
+    "Gözünü ayırma Bekir. Karada kavga yok, denizde hesap var."
+   ]
+  },
+  {
+   "a": "selim",
+   "b": "cemil",
+   "satirlar": [
+    "Cemil, mallarını yine gümrüksüz mü getirdin?",
+    "Şşşt Selim! Sen de bir torba tuzla başladın, unutma."
+   ]
+  },
+  {
+   "a": "falci",
+   "b": "zeki",
+   "satirlar": [
+    "Zeki yavrum, zarların bugün uğursuz.",
+    "Nine, sen bana bir altı söyle, yeter!"
+   ]
+  },
+  {
+   "a": "nazli",
+   "b": "leyla",
+   "satirlar": [
+    "Leyla, şu önlüğe biraz dantel ekleyelim mi?",
+    "Merhemin dantelle ne işi var Nazlı?"
+   ]
+  },
+  {
+   "a": "sevda",
+   "b": "cemil",
+   "satirlar": [
+    "Cemil, deftere göre bu ay hiç mal kaydın yok.",
+    "Çok sakin bir aydı Sevda Hanım... çok sakin."
+   ]
+  },
+  {
+   "a": "zeki",
+   "b": "cemil",
+   "satirlar": [
+    "Cemil, bahse var mısın? {en_guclu} bu ay batar.",
+    "Ben bahis değil ticaret yaparım. Ama... beş altın batmaz derim."
+   ]
+  },
+  {
+   "a": "sevda",
+   "b": "selim",
+   "satirlar": [
+    "Selim Efendi, vergi zamanı. Liman şimdi {liman_sahibi} adına kayıtlı.",
+    "Kime yazılıysa yazılsın, fiyatlarım aynı!"
+   ]
+  },
+  {
+   "a": "komutan",
+   "b": "hizir",
+   "satirlar": [
+    "Hızır, garnizona on asker lazım.",
+    "On mu? Maaşı veren düdüğü çalar komutanım!"
+   ]
+  },
+  {
+   "a": "piri",
+   "b": "elif",
+   "satirlar": [
+    "Elif kızım, yeni bir kıyı çizdim. Oraya gemi yanaşır mı?",
+    "Yanaşır dede, yeter ki kayaları unutma!",
+    "Bir kere unuttum, bir kere!"
+   ]
+  },
+  {
+   "a": "saffet",
+   "b": "komutan",
+   "satirlar": [
+    "Komutan, son baskında rehine var mı?",
+    "Kalede rehine ticareti yapılmaz Saffet! ...Kaça alıyorsun?"
+   ]
+  },
+  {
+   "a": "saffet",
+   "b": "hizir",
+   "satirlar": [
+    "Hızır, duydun mu? {haber}",
+    "Yine hesap yapıyorsun, değil mi Saffet?",
+    "Her zaman."
+   ]
+  },
+  {
+   "a": "elif",
+   "b": "hizir",
+   "satirlar": [
+    "Hızır abi, bana bir çırak bul!",
+    "Senin hızına yetişecek çırak yok ki Elif!"
+   ]
+  }
+ ],
+ "_ses_listesi": [
+  {
+   "ses": "hatice_harman",
+   "npc": "hatice",
+   "metin": "İç bakalım! Gözlerin yıldız gibi parladı, tayfan da şarkıya başladı!"
+  },
+  {
+   "ses": "kaptan_devriye",
+   "npc": "kaptan",
+   "metin": "İşte benim evladım! Beş zafer kazan, sonra gel; kasa seni bekler."
+  },
+  {
+   "ses": "efe_gorev",
+   "npc": "efe",
+   "metin": "Yaşasın! İki korsanı yen, sonra hemen bana gel, tamam mı?"
+  },
+  {
+   "ses": "leyla_sarki",
+   "npc": "leyla",
+   "metin": "Kekik, nane, ada çayı; derde derman deniz tuzu... İşte böyle!"
+  },
+  {
+   "ses": "zeki_zar",
+   "npc": "zeki",
+   "metin": "Hah! Gemin limanda kaldı kaptan. Zar yuvarlaktır, bir dahakine döner!"
+  },
+  {
+   "ses": "saffet_selam",
+   "npc": "saffet",
+   "metin": "Saffet. Rehin alırım, fidye öderim. Duygu yok, sadece hesap."
+  },
+  {
+   "ses": "demirhan_selam",
+   "npc": "demirhan",
+   "metin": "Otur evlat. Emekli Kaptan Demirhan'ın denizden de zardan da anlatacağı çok."
+  },
+  {
+   "ses": "cemil_selam",
+   "npc": "cemil",
+   "metin": "Şşşt, kaptan! Gümrüksüz mal, sorusuz satış. Bakmak isteyen arkaya gelsin."
+  },
+  {
+   "ses": "bekir_selam",
+   "npc": "bekir",
+   "metin": "Dur! Kimsin, nereye? ...Ah, kaptan. Geç, geç. Nöbet uzun, gün daha uzun."
+  },
+  {
+   "ses": "elif_selam",
+   "npc": "elif",
+   "metin": "Merhaba kaptan! Ben Elif, kalenin en hızlı tamircisi. Gemin gıcırdıyor mu?"
+  }
+ ],
+ "ziyaretci": {
+  "ad": "Korsan Kaptan {korsan}",
+  "kisa": "{korsan}",
+  "giris": [
+   {
+    "kosul": "korsan_saldirgan>=1&un>=40",
+    "git": "meydan"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Rom, kılıç, yelken... sırasıyla!"
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Ben {korsan}, seviye {korsan_seviye}. {korsan_gemi} şu iskelede demirli. Ne istiyorsun kaptan?",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "Seni teke tek düelloya davet ediyorum!",
+      "git": "davet"
+     },
+     {
+      "metin": "Denizde neler oluyor?",
+      "git": "haber"
+     },
+     {
+      "metin": "Bu limanda ne alıyorsun?",
+      "git": "alis"
+     },
+     {
+      "metin": "Rüzgârın bol olsun",
+      "git": "son"
+     }
+    ]
+   },
+   "davet": {
+    "metin": "Düello mu? Karada tayfa karışmaz, kılıç kılıca. Kaybeden kesesinden öder!",
+    "duygu": "exclamation",
+    "secenekler": [
+     {
+      "metin": "Kılıçlar çekilsin! (düello)",
+      "etki": [
+       "ziyaretci:duello"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Şaka yaptım, sakin ol",
+      "git": "selam"
+     }
+    ]
+   },
+   "meydan": {
+    "metin": "Demek ünlü kaptan sensin! Kılıcın konuşsun bakalım: teke tek düello, şimdi, burada!",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Kabul! (düello)",
+      "etki": [
+       "ziyaretci:duello"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Bugün olmaz",
+      "git": "korkak"
+     },
+     {
+      "metin": "Önce haberleri anlat",
+      "git": "haber"
+     }
+    ]
+   },
+   "korkak": {
+    "metin": "Hah! Bütün iskele duydu bunu. Bir dahaki sefere kaçamazsın!",
+    "duygu": "laugh",
+    "secenekler": [
+     {
+      "metin": "...",
+      "git": "son"
+     }
+    ]
+   },
+   "haber": {
+    "metin": "Kulağıma çalınan: {haber} Bir de {en_guclu} adını çok duyuyorum.",
+    "duygu": "idea",
+    "secenekler": [
+     {
+      "metin": "Başka?",
+      "git": "haber2"
+     },
+     {
+      "metin": "Sağ ol",
+      "git": "selam"
+     }
+    ]
+   },
+   "haber2": {
+    "metin": "Bir de şu var: {haber2}",
+    "duygu": "question",
+    "secenekler": [
+     {
+      "metin": "İlginç",
+      "git": "selam"
+     }
+    ]
+   },
+   "alis": {
+    "metin": "Kesemde {korsan_altin} altın var; tayfama kılıç, gemime katran. Senin gibi meraklılara da bir yumruk!",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Haha, peki",
+      "git": "selam"
+     },
+     {
+      "metin": "Bu laf düelloluk!",
+      "git": "davet"
+     }
+    ]
+   }
+  }
+ }
+}

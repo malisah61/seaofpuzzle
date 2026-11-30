@@ -21,12 +21,17 @@ const GUN_SN := 30.0
 const HEDEF := 10
 const SAVAS_MESAFE := 320.0
 const MAKS_SEVIYE := 10
+## G13: AI korsanlar kasaba limanlarına yanaşıp demirler; kaptan + birkaç tayfa karaya inip meyhane/dükkân/tersane
+## dolaşır (kasaba.gd çizer), DEMIR_SN sonunda alışverişi yapıp gemiye döner ve yola çıkar.
+const DEMIR_SN := 45.0
+const LIMAN_ZIYARETCI_MAKS := 2     # bir kasabada aynı anda en çok 2 korsan (telefon performansı)
+var kasaba_iskeleleri: Array = []   # [Vector2] AI demir yerleri (oyun.gd kurar)
 
 var deniz: Node2D
 var liste: Array = []            # korsan kayıtları (korsanlar.gd aynı diziyi çizer/hareket ettirir)
 var gun := 0
 var haberler: Array = []         # [{gun, metin}] en yeni başta, en çok 24
-var istatistik := {"dogan": 0, "batan": 0, "ai_savas": 0, "alisveris": 0, "sinif_yukseltme": 0, "isyan": 0, "fidye": 0}
+var istatistik := {"dogan": 0, "batan": 0, "ai_savas": 0, "alisveris": 0, "sinif_yukseltme": 0, "isyan": 0, "fidye": 0, "ziyaret": 0, "demir": 0}
 var etkin := true
 var limanlar: Node                # Aşama C: liman.gd (gun_bitti sinyaliyle vergi/kuşatma; ün tablosu liman sayısını gösterir)
 var kolay := true
@@ -163,7 +168,8 @@ func savas_coz(a: Dictionary, b: Dictionary) -> Dictionary:
 	var kazanan := a if _rng.randf() < ga / maxf(1.0, ga + gb) else b
 	var kaybeden := b if kazanan == a else a
 	istatistik.ai_savas += 1
-	var ganimet := int(float(kaybeden.altin) * 0.4) + 20
+	var ea: Dictionary = Rpg.veri("ekonomi").get("ai", {})
+	var ganimet := int(float(kaybeden.altin) * float(ea.get("ganimet_orani", 0.4))) + int(ea.get("ganimet_taban", 20))
 	kaybeden.altin = maxi(0, int(kaybeden.altin) - ganimet + 20)
 	kazanan.altin = int(kazanan.altin) + ganimet
 	# Zayıfı yenmek az ün getirir (tek korsanın herkesi yutup sonsuza dek büyümesini frenler)
@@ -255,8 +261,12 @@ func gun_isle() -> void:
 		var sira := int(Dukkan.sinif(str(k.gemi.sinif)).get("sira", 1))
 		var tuccar := str(k.kisilik) == "tuccar"
 		# Gelir (yağma/ticaret) ve maaş
-		var gelir := int((20.0 + 5.0 * float(k.seviye) + 4.0 * sira) * (1.6 if tuccar else 1.0) * hiz) + _rng.randi() % 12
-		var maas := (k.kadro as Array).size() * 2 + sira * 3 + int(pow(float(k.seviye), 1.5) * 2.0)   # ünlü kaptanın tayfası daha çok ister
+		# G11: gelir ve maaş ekonomi tablosundan (veri/ekonomi.json ai, maas) — oyuncuyla aynı maaş birimi
+		var ea: Dictionary = Rpg.veri("ekonomi").get("ai", {})
+		var gelir := int((float(ea.get("gelir_taban", 20)) + float(ea.get("gelir_seviye", 5)) * float(k.seviye) + float(ea.get("gelir_sinif", 4)) * sira) \
+			* (float(ea.get("tuccar_carpan", 1.6)) if tuccar else 1.0) * hiz) + _rng.randi() % 12
+		var maas := (k.kadro as Array).size() * int(Rpg.veri("ekonomi").get("maas", {}).get("kisi_basina_gun", 2)) + sira * int(ea.get("maas_sinif", 3)) \
+			+ int(pow(float(k.seviye), 1.5) * float(ea.get("maas_un_kat", 2.0)))   # ünlü kaptanın tayfası daha çok ister
 		k.altin = int(k.altin) + gelir - maas
 		if int(k.altin) < 0:
 			k.altin = 0
@@ -275,17 +285,17 @@ func gun_isle() -> void:
 			if str(u.durum) == "yarali":
 				Rpg.tedavi(u, float(u.can_max) * 0.3)
 		# Limana yakınsa alışveriş
-		if deniz != null and deniz.limanda_mi(k.p) or (deniz == null and _rng.randf() < 0.3):
-			alisveris(k)
+		if not demirde(k) and (deniz != null and deniz.limanda_mi(k.p) or (deniz == null and _rng.randf() < 0.3)):
+			alisveris(k)   # kasabası olmayan küçük limanlar; kasabada alışveriş karaya inince (G13)
 		_seviye_guncelle(k)
 	# Karşılaşmalar (AI-AI)
 	for i in liste.size():
 		var a: Dictionary = liste[i]
-		if not aktif(a) or float(a.bekleme) > 0.0:
+		if not aktif(a) or float(a.bekleme) > 0.0 or demirde(a):
 			continue
 		for j in range(i + 1, liste.size()):
 			var b: Dictionary = liste[j]
-			if not aktif(b) or float(b.bekleme) > 0.0 or not aktif(a):
+			if not aktif(b) or float(b.bekleme) > 0.0 or not aktif(a) or demirde(b):
 				continue
 			if (a.p as Vector2).distance_to(b.p) > SAVAS_MESAFE:
 				continue
@@ -393,6 +403,18 @@ func _en_yakin_liman(p: Vector2) -> Vector2:
 ## Yeni rota hedefi (korsanlar.gd hedefe varınca çağırır): bazen limana alışverişe, saldırganlar avlanır.
 func yeni_hedef(k: Dictionary) -> Vector2:
 	var p: Vector2 = k.p
+	# G13: kasaba limanına yanaşma (alışveriş karada yapılır)
+	if not kasaba_iskeleleri.is_empty() and int(k.get("son_ziyaret", -9)) < gun - 4 and (_rng.randf() < 0.25 or float(k.govde) < 50.0 or int(k.altin) > 400):
+		var en := -1
+		var mes := INF
+		for i in kasaba_iskeleleri.size():
+			var d := (kasaba_iskeleleri[i] as Vector2).distance_to(p)
+			if d < mes and ziyaretciler(i).size() < LIMAN_ZIYARETCI_MAKS:
+				mes = d
+				en = i
+		if en >= 0:
+			k.hedef_kasaba = en
+			return kasaba_iskeleleri[en]
 	if _rng.randf() < 0.3 or float(k.govde) < 50.0 or int(k.altin) > 400:
 		return _en_yakin_liman(p)
 	if str(k.kisilik) == "saldirgan":
@@ -412,17 +434,71 @@ func yeni_hedef(k: Dictionary) -> Vector2:
 	return h
 
 
+## G13: korsan hedefe vardı — kasaba limanıysa demirler, değilse yeni rota.
+func hedefe_vardi(k: Dictionary) -> Vector2:
+	var ki := int(k.get("hedef_kasaba", -1))
+	k.hedef_kasaba = -1
+	if ki >= 0 and ki < kasaba_iskeleleri.size() and (k.p as Vector2).distance_to(kasaba_iskeleleri[ki]) < 90.0 \
+			and ziyaretciler(ki).size() < LIMAN_ZIYARETCI_MAKS:
+		demirle(k, ki)
+		return k.p
+	return yeni_hedef(k)
+
+
+func demirle(k: Dictionary, ki: int) -> void:
+	k.demir = {"kasaba": ki, "gecen": 0.0, "sure": DEMIR_SN}
+	k.p = kasaba_iskeleleri[ki]
+	k.hedef = k.p
+	k.takipte = false
+	istatistik.demir += 1
+
+
+func demirde(k: Dictionary) -> bool:
+	return k.has("demir") and not (k.demir as Dictionary).is_empty()
+
+
+## Demirliyse süreyi işletir; süre dolunca alışveriş + yola çıkış. Dönüş: hâlâ demirli mi.
+func demir_isle(k: Dictionary, dt: float) -> bool:
+	if not demirde(k):
+		return false
+	k.demir.gecen = float(k.demir.gecen) + dt
+	if float(k.demir.gecen) >= float(k.demir.sure):
+		limandan_ayril(k)
+		return false
+	return true
+
+
+func limandan_ayril(k: Dictionary) -> void:
+	k.demir = {}
+	k.son_ziyaret = gun
+	alisveris(k)
+	istatistik.ziyaret += 1
+	k.bekleme = maxf(float(k.bekleme), 8.0)
+	k.hedef = yeni_hedef(k)
+
+
+## Kasabada demirli (karaya inmiş) korsanlar.
+func ziyaretciler(ki: int) -> Array:
+	var l: Array = []
+	for k in liste:
+		if aktif(k) and demirde(k) and int(k.demir.kasaba) == ki:
+			l.append(k)
+	return l
+
+
 ## Kaba hareket (hızlı simülasyon ve ekran dışı): hedefe doğru seyir, varınca yeni hedef.
 func konum_isle(dt: float) -> void:
 	for k in liste:
 		if not aktif(k):
 			continue
 		k.bekleme = maxf(0.0, float(k.bekleme) - dt)
+		if demir_isle(k, dt):
+			continue
 		var f: Vector2 = (k.hedef as Vector2) - (k.p as Vector2)
 		var adim := 60.0 * Dukkan.gemi_harita_hiz(k.gemi) * dt
 		if f.length() <= adim + 30.0:
 			k.p = k.hedef
-			k.hedef = yeni_hedef(k)
+			k.hedef = hedefe_vardi(k)
 		else:
 			k.aci = f.angle()
 			k.p = (k.p as Vector2) + f.normalized() * adim

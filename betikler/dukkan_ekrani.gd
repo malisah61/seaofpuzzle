@@ -7,6 +7,7 @@ extends Control
 signal kapandi
 
 const Dukkan := preload("res://betikler/dukkan.gd")
+const KG := preload("res://betikler/karakter_gorunum.gd")
 const Karakter := preload("res://betikler/karakter.gd")
 const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
 const Rpg := preload("res://betikler/durum/rpg.gd")
@@ -175,8 +176,9 @@ func _draw() -> void:
 			"engel":
 				_yazi(br.position + Vector2(0, 21), str(s.get("engel", "")), 14, SOLUK)
 			_:
-				var yeter: bool = int(oyun.altin) >= int(s.fiyat)
-				_tus(br, "Al %d" % int(s.fiyat), Color(0.2, 0.42, 0.2) if yeter else Color(0.3, 0.25, 0.22), "al", s)
+				var fy := int(int(s.fiyat) * oyun.dukkan_indirimi())
+				var yeter: bool = int(oyun.altin) >= fy
+				_tus(br, ("Al %d" % fy) + (" (%%10 dost)" if fy < int(s.fiyat) else ""), Color(0.2, 0.42, 0.2) if yeter else Color(0.3, 0.25, 0.22), "al", s)
 	# Önizleme paneli
 	var pr := Rect2(g.x - 560, 132, 536, g.y - 156)
 	draw_rect(pr, Color(0.08, 0.05, 0.03, 0.85))
@@ -195,10 +197,9 @@ func _draw() -> void:
 func _karakter_onizleme(pr: Rect2) -> void:
 	var u := hedef_uye()
 	var kaptan_mi := hedef == 0
-	var palet := "korsan" if kaptan_mi else str(u.get("palet", "korsan"))
-	var giy := Dukkan.giyim(u)
 	draw_circle(pr.position + Vector2(150, 300), 120, Color(0.2, 0.14, 0.08))
-	Karakter.ciz(self, "", pr.position + Vector2(150, 380), Vector2(0.35, 1), 0.0, false, 4.2, _zaman, "", palet, float(u.get("ton", 0.0)), giy)
+	KG.ciz(self, u, pr.position + Vector2(150, 380), Vector2(0.35, 1), 0.0, false, 4.2, _zaman, "", kaptan_mi)   # G12: tek görünüm kaynağı
+	KG.kaydet("dukkan", u, kaptan_mi)
 	var x := pr.position.x + 290
 	var y := pr.position.y + 40
 	_yazi(Vector2(x, y), "Kuşanılanlar", 20, Color(1, 0.85, 0.45))

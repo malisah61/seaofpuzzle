@@ -5,6 +5,7 @@ extends Node2D
 ## Görseller Kenney Medieval RTS (CC0); Sprite Atölye çıktısı (varliklar/uretilen/kasaba/<ad>.png) varsa o kullanılır.
 
 const V := preload("res://betikler/varlik.gd")
+const KG := preload("res://betikler/karakter_gorunum.gd")
 const Karakter := preload("res://betikler/karakter.gd")
 const K := 64.0
 const KONUSMA_MESAFE := 80.0
@@ -16,8 +17,15 @@ var binalar: Array = []          # {doku, p, boy, engel: Rect2, ad, zemin}
 var agaclar: Array = []          # {doku, p, boy, r}
 var npcler: Array = []           # {id, p, ev, hedef, yon, adim, bekle, yuruyor, balon, balon_sure, duygu, duygu_sure, soguma}
 var koylular: Array = []         # {doku, p, ev, hedef, bekle, adim, balon, balon_sure}
+var kaptan_veri := {}            # G12: oyuncu kaptanının kaydı (oyun.kaptan()) — görünüm karakter_gorunum.gd'den
 var oyuncu = null                # karadaki korsan {p, yon, adim, yuruyor} ya da null
 var cikis_noktasi := Vector2.ZERO
+var no := -1                     # G13: kasaba sırası (dunya_sim.kasaba_iskeleleri ile aynı)
+## G13: karaya inen AI korsanlar: [{k: korsan kaydı, kisiler: [{u, p, yon, adim, yuruyor, kaptan}], duraklar: [Vector2], icerde: bool, bina: ad, balon, balon_sure}]
+var ziyaretciler: Array = []
+var _bina_kapilari: Array = []   # [[ad, kapı noktası]] (adlı binalar: meyhane, dükkân, tersane...)
+const ZIYARETCI_SOZLERI := ["Bu meyhanenin romu iyidir!", "Tayfa, oyalanmayın!", "Gülle fiyatları yine artmış.", "Sen de kimsin, kaptan?", "Rüzgâr dönmeden çıkmalıyız."]
+const MEYDAN_SOZLERI := ["Hey sen! Kılıcın paslanmış mı?", "Ünlü kaptan sen misin? Düello?", "Teke tek dövüşecek cesaretin var mı?"]
 var _rng := RandomNumberGenerator.new()
 var _zaman := 0.0
 var _zemin: Node2D
@@ -49,6 +57,9 @@ func kur(v: Dictionary, a: Dictionary, o: Node) -> void:
 		var zemin := bool(b.get("zemin", false))
 		var engel := Rect2(p.x - boy * 0.4, p.y - boy * 0.55, boy * 0.8, boy * 0.5) if not zemin else Rect2()
 		binalar.append({"doku": doku, "p": p, "boy": boy, "engel": engel, "ad": str(b.get("ad", "")), "zemin": zemin})
+	for b in binalar:
+		if str(b.ad) != "":
+			_bina_kapilari.append([b.ad, (b.p as Vector2) + Vector2(0, 30)])
 	for n in v.npcler:
 		var p := kose + Vector2(float(n.x), float(n.y)) * K
 		npcler.append({"id": str(n.id), "p": p, "ev": p, "hedef": p, "yon": Vector2.DOWN, "adim": 0.0, "bekle": _rng.randf_range(1, 4),
@@ -137,6 +148,91 @@ func en_yakin_npc(p: Vector2) -> Dictionary:
 	return en
 
 
+## G13: oyuncuya yakın, karada (binada değil) dolaşan korsan kaptanı.
+func en_yakin_ziyaretci(p: Vector2) -> Dictionary:
+	for z in ziyaretciler:
+		if z.icerde or (z.kisiler as Array).is_empty():
+			continue
+		if p.distance_to(z.kisiler[0].p) < KONUSMA_MESAFE:
+			return z.k
+	return {}
+
+
+## G13: dunya_sim'deki demirli korsanlarla eşleşir; her birinin kaptanı ve en çok 2 tayfası iskeleden inip
+## iki binaya (meyhane / dükkân / tersane...) uğrar ve gemiye döner. Yol demir süresinden hesaplanır (kayıt gerekmez).
+func _ziyaretci_isle(delta: float) -> void:
+	var sim: Node = oyun.sim if oyun != null and "sim" in oyun else null
+	if sim == null or no < 0:
+		ziyaretciler.clear()
+		return
+	var simdiki: Array = sim.ziyaretciler(no)
+	for i in range(ziyaretciler.size() - 1, -1, -1):
+		if not simdiki.has(ziyaretciler[i].k):
+			ziyaretciler.remove_at(i)
+	for k in simdiki:
+		var z: Dictionary = {}
+		for e in ziyaretciler:
+			if e.k == k:
+				z = e
+		if z.is_empty():
+			z = _ziyaretci_kur(k)
+			ziyaretciler.append(z)
+		var t: float = clampf(float(k.demir.gecen) / maxf(1.0, float(k.demir.sure)), 0.0, 1.0)
+		# Zaman çizelgesi: in → 1. bina (içeri gir) → 2. bina → gemiye dön
+		var d: Array = z.duraklar
+		var yer := Vector2.ZERO
+		var yuruyor := true
+		z.icerde = false
+		z.bina = ""
+		if t < 0.12:
+			yer = d[0].lerp(d[1], t / 0.12)
+		elif t < 0.42:
+			yer = d[1]
+			yuruyor = false
+			z.icerde = t > 0.17 and t < 0.37
+			z.bina = str(z.adlar[0])
+		elif t < 0.54:
+			yer = d[1].lerp(d[2], (t - 0.42) / 0.12)
+		elif t < 0.84:
+			yer = d[2]
+			yuruyor = false
+			z.icerde = t > 0.59 and t < 0.79
+			z.bina = str(z.adlar[1])
+		else:
+			yer = d[2].lerp(d[0], (t - 0.84) / 0.16)
+		for j in (z.kisiler as Array).size():
+			var ki: Dictionary = z.kisiler[j]
+			var hedef := yer + Vector2(-26.0 * j, 14.0 * j) + (Vector2(sin(_zaman * 0.8 + j) * 10.0, 0) if not yuruyor else Vector2.ZERO)
+			var f: Vector2 = hedef - ki.p
+			ki.yuruyor = f.length() > 2.0
+			if ki.yuruyor:
+				ki.yon = f.normalized()
+				ki.adim += delta * 9.0
+			ki.p = ki.p.lerp(hedef, clampf(delta * 6.0, 0.0, 1.0))
+		z.balon_sure = maxf(0.0, float(z.balon_sure) - delta)
+		if oyuncu != null and not z.icerde and z.balon_sure <= 0.0 and (z.kisiler[0].p as Vector2).distance_to(oyuncu.p) < 220.0 and _rng.randf() < delta * 0.5:
+			var saldirgan := str(k.get("kisilik", "")) == "saldirgan"
+			var l: Array = MEYDAN_SOZLERI if saldirgan else ZIYARETCI_SOZLERI
+			z.balon = l[_rng.randi() % l.size()]
+			z.balon_sure = 3.0
+
+
+func _ziyaretci_kur(k: Dictionary) -> Dictionary:
+	var kisiler: Array = [{"u": k.kaptan, "p": cikis_noktasi, "yon": Vector2.LEFT, "adim": 0.0, "yuruyor": true, "kaptan": true}]
+	var tayfa: Array = (k.get("kadro", []) as Array).filter(func(u): return str(u.get("durum", "")) != "olu")
+	for j in mini(2, tayfa.size()):
+		kisiler.append({"u": tayfa[j], "p": cikis_noktasi + Vector2(20 + j * 20, 0), "yon": Vector2.LEFT, "adim": 0.0, "yuruyor": true, "kaptan": false})
+	var kapilar: Array = _bina_kapilari.duplicate()
+	if kapilar.size() < 2:
+		kapilar = [["Meydan", cikis_noktasi + Vector2(-300, 0)], ["Çarşı", cikis_noktasi + Vector2(-500, 40)]]
+	var a: int = int(k.get("no", 0)) % kapilar.size()
+	var b: int = (a + 1 + int(k.get("no", 0)) / 3) % kapilar.size()
+	if b == a:
+		b = (a + 1) % kapilar.size()
+	return {"k": k, "kisiler": kisiler, "duraklar": [cikis_noktasi, kapilar[a][1], kapilar[b][1]], "adlar": [kapilar[a][0], kapilar[b][0]],
+		"icerde": false, "bina": "", "balon": "", "balon_sure": 0.0}
+
+
 func duygu_goster(id: String, duygu: String) -> void:
 	for n in npcler:
 		if n.id == id:
@@ -156,6 +252,8 @@ func _process(delta: float) -> void:
 	if not gorunur:
 		return   # telefon performansı: uzaktaki kasaba hiç işlenmez
 	var oy_p: Vector2 = oyuncu.p if oyuncu != null else Vector2(-99999, -99999)
+	_ziyaretci_isle(delta)
+	_npc_sohbet_isle(delta)
 	for n in npcler:
 		n.soguma = maxf(0.0, n.soguma - delta)
 		n.balon_sure = maxf(0.0, n.balon_sure - delta)
@@ -206,6 +304,65 @@ func _process(delta: float) -> void:
 
 # --- Çizim -----------------------------------------------------------------------
 
+## G14: aynı kasabadaki iki NPC arada bir kendi aralarında konuşur (veri/npc_konusma.json _npc_sohbetleri;
+## {haber} gibi yer tutucular dünya haberleriyle dolar). Oyuncu yakındayken ve kasaba görünürken çalışır.
+var _sohbet_sayac := 6.0
+var _sohbet: Dictionary = {}       # {a, b, satirlar, sira, sure}
+
+
+func _npc_sohbet_isle(delta: float) -> void:
+	if oyuncu == null or oyun == null:
+		return
+	if not _sohbet.is_empty():
+		_sohbet.sure -= delta
+		if _sohbet.sure <= 0.0:
+			_sohbet.sira += 1
+			if _sohbet.sira >= (_sohbet.satirlar as Array).size():
+				_sohbet = {}
+				return
+			_sohbet.sure = 3.2
+			_sohbet_balon()
+		return
+	_sohbet_sayac -= delta
+	if _sohbet_sayac > 0.0:
+		return
+	_sohbet_sayac = _rng.randf_range(10.0, 18.0)
+	var tum: Array = oyun.diyalog.veri.get("_npc_sohbetleri", []) if "diyalog" in oyun and oyun.diyalog != null else []
+	var uygun: Array = []
+	for c in tum:
+		var na := _npc(str(c.a))
+		var nb := _npc(str(c.b))
+		if not na.is_empty() and not nb.is_empty() and (na.p as Vector2).distance_to(oyuncu.p) < 600.0:
+			uygun.append(c)
+	if uygun.is_empty():
+		return
+	var c: Dictionary = uygun[_rng.randi() % uygun.size()]
+	_sohbet = {"a": str(c.a), "b": str(c.b), "satirlar": c.satirlar, "sira": 0, "sure": 3.2}
+	_sohbet_balon()
+
+
+func _sohbet_balon() -> void:
+	var konusan := _npc(_sohbet.a if _sohbet.sira % 2 == 0 else _sohbet.b)
+	if konusan.is_empty():
+		return
+	var m := str(_sohbet.satirlar[_sohbet.sira])
+	var dg: Dictionary = oyun.npc_degiskenleri() if oyun.has_method("npc_degiskenleri") else {}
+	for k in dg:
+		m = m.replace("{" + str(k) + "}", str(dg[k]))
+	if m.length() > 64:
+		m = m.substr(0, 62) + "…"
+	konusan.balon = m
+	konusan.balon_sure = 3.0
+	konusan.soguma = 6.0
+
+
+func _npc(id: String) -> Dictionary:
+	for n in npcler:
+		if n.id == id:
+			return n
+	return {}
+
+
 func zemin_ciz(ci: CanvasItem) -> void:
 	var kose: Vector2 = (ada.rect as Rect2).position
 	var kum: Texture2D = V.doku("kasaba/zemin_01.png")
@@ -238,6 +395,10 @@ func _draw() -> void:
 		liste.append([k.p.y, 3, k])
 	if oyuncu != null:
 		liste.append([oyuncu.p.y, 4, oyuncu])
+	for z in ziyaretciler:
+		if not z.icerde:
+			for ki in z.kisiler:
+				liste.append([ki.p.y, 5, ki])
 	liste.sort_custom(func(x, y): return x[0] < y[0])
 	for e in liste:
 		var d: Dictionary = e[2]
@@ -260,7 +421,12 @@ func _draw() -> void:
 				draw_texture(t, Vector2(-64, -100))
 				draw_set_transform(Vector2.ZERO)
 			4:
-				Karakter.ciz(self, "korsan", d.p, d.yon, d.adim, d.yuruyor, 1.1, _zaman)
+				# G12: karadaki kaptan da tek görünüm kaynağından (gemideki/savaştaki ile aynı kıyafet)
+				KG.ciz(self, kaptan_veri, d.p, d.yon, d.adim, d.yuruyor, 1.1, _zaman, "", true)
+				KG.kaydet("kara", kaptan_veri, true)
+			5:
+				# G13: karaya inen AI korsan (görünüm tek kaynaktan, G12)
+				KG.ciz(self, d.u, d.p, d.yon, d.adim, d.yuruyor, 1.0 if d.kaptan else 0.9, _zaman)
 	# Bina tabelaları
 	for b in binalar:
 		if b.ad == "":
@@ -290,6 +456,19 @@ func _draw() -> void:
 	for k in koylular:
 		if k.balon_sure > 0.0:
 			_balon_ciz(k.p + Vector2(0, -60), k.balon, k.balon_sure)
+	# G13: korsan kaptanların ad etiketi / "içeride" yazısı ve sözleri
+	for z in ziyaretciler:
+		var kk: Dictionary = z.k
+		var etiket := "%s (Sv %d)" % [kk.ad, int(kk.get("seviye", 1))]
+		var ep: Vector2 = z.kisiler[0].p + Vector2(0, -62)
+		if z.icerde:
+			etiket = "%s — %s içinde" % [kk.ad, z.bina]
+			ep = z.duraklar[0 if z.bina == "" else (1 if z.bina == z.adlar[0] else 2)] + Vector2(0, -70)
+		var es := font.get_string_size(etiket, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+		draw_string_outline(font, ep - Vector2(es.x / 2.0, 0), etiket, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.25, 0.03, 0.03, 0.9))
+		draw_string(font, ep - Vector2(es.x / 2.0, 0), etiket, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.75, 0.6))
+		if not z.icerde and float(z.balon_sure) > 0.0:
+			_balon_ciz(z.kisiler[0].p + Vector2(0, -78), str(z.balon), float(z.balon_sure))
 	# Kıyıya dönüş noktası (gemiye binilecek yer)
 	if oyuncu != null:
 		var a := 0.4 + 0.3 * sin(_zaman * 4.0)

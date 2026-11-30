@@ -8,6 +8,9 @@ extends RefCounted
 const PALETLER := {
 	"korsan": {"ten": Color(0.96, 0.78, 0.6), "sac": Color(0.25, 0.15, 0.08), "gomlek": Color(0.95, 0.95, 0.9), "yelek": Color(0.6, 0.15, 0.12),
 		"pantolon": Color(0.2, 0.25, 0.45), "sapka": Color(0.12, 0.1, 0.1), "sapka_tur": "uckose", "sakal": true, "alet": "kilic"},
+	# G12: oyuncu kaptanının tek görünüm paleti (karakter_gorunum.gd); kıyafetler bunun üstüne kuşanılır
+	"kaptan_oyuncu": {"ten": Color(0.96, 0.78, 0.6), "sac": Color(0.25, 0.15, 0.08), "gomlek": Color(0.95, 0.95, 0.9), "yelek": Color(0.6, 0.15, 0.12),
+		"pantolon": Color(0.2, 0.25, 0.45), "sapka": Color(0.12, 0.1, 0.1), "sapka_tur": "uckose", "sakal": true, "alet": "kilic"},
 	"hatice": {"ten": Color(0.92, 0.72, 0.55), "sac": Color(0.45, 0.2, 0.08), "gomlek": Color(0.95, 0.88, 0.7), "yelek": Color(0.2, 0.5, 0.3),
 		"pantolon": Color(0.55, 0.25, 0.2), "sapka": Color(0.9, 0.3, 0.3), "sapka_tur": "bandana", "sakal": false, "alet": "kupa", "etek": true},
 	"riza": {"ten": Color(0.85, 0.62, 0.45), "sac": Color(0.75, 0.75, 0.75), "gomlek": Color(0.55, 0.45, 0.3), "yelek": Color(0.4, 0.28, 0.15),
@@ -60,6 +63,34 @@ const PALETLER := {
 		"pantolon": Color(0.2, 0.18, 0.15), "sapka": Color(0.6, 0.12, 0.12), "sapka_tur": "bandana", "sakal": true, "alet": "kilic"},
 }
 
+## G14: veri/npc_konusma.json'daki yeni NPC'lerin "kiyafet" paletleri (çalışma anında eklenir; PALETLER ile aynı biçim).
+static var ek_paletler := {}
+static var _ek_yuklendi := false
+
+
+static func palet_al(ad: String) -> Dictionary:
+	if PALETLER.has(ad):
+		return PALETLER[ad]
+	if not _ek_yuklendi:
+		_ek_yuklendi = true
+		var f := FileAccess.open("res://veri/npc_konusma.json", FileAccess.READ)
+		if f != null:
+			var j = JSON.parse_string(f.get_as_text())
+			if j is Dictionary:
+				for id in j:
+					if j[id] is Dictionary and j[id].has("kiyafet"):
+						var pal := {}
+						for k in j[id].kiyafet:
+							var v = j[id].kiyafet[k]
+							pal[k] = Color(float(v[0]), float(v[1]), float(v[2])) if v is Array else v
+						ek_paletler[id] = pal
+	return ek_paletler.get(ad, PALETLER["korsan"])
+
+
+static func palet_var(ad: String) -> bool:
+	return palet_al(ad) != PALETLER["korsan"] or ad == "korsan"
+
+
 static var _sayfalar := {}   # id -> {doku, bilgi} ya da null
 
 
@@ -88,7 +119,7 @@ static func ciz(ci: CanvasItem, id: String, p: Vector2, yon: Vector2, adim: floa
 	if s != null:
 		_sayfa_ciz(ci, s, p, yon, yuruyor, olcek, zaman, anim)
 		return
-	var pal: Dictionary = PALETLER.get(palet if palet != "" else id, PALETLER["korsan"])
+	var pal: Dictionary = palet_al(palet if palet != "" else id)
 	if ton > 0.001:
 		pal = tonla(pal, ton)
 	if not giyim.is_empty():
@@ -259,8 +290,12 @@ static func _sayfa_ciz(ci: CanvasItem, s: Dictionary, p: Vector2, yon: Vector2, 
 
 
 ## Yatan figür (yaralı yatakta, ölü/baygın savaş panelinde). draw_set_transform'a dayanmaz (ciz() dönüşümü sıfırlar).
-static func yatik_ciz(ci: CanvasItem, p: Vector2, palet: String, olcek := 1.0, olu := false) -> void:
-	var pal: Dictionary = PALETLER.get(palet, PALETLER["korsan"])
+static func yatik_ciz(ci: CanvasItem, p: Vector2, palet: String, olcek := 1.0, olu := false, giyim := {}) -> void:
+	var pal: Dictionary = palet_al(palet)
+	if not giyim.is_empty():
+		pal = pal.duplicate()
+		for g in giyim:
+			pal[g] = giyim[g]
 	var k := olcek
 	var soluk := Color(0.6, 0.6, 0.6) if olu else Color(1, 1, 1)
 	ci.draw_set_transform(p + Vector2(0, -2) * k, 0, Vector2(1.0, 0.35))

@@ -1,5 +1,5 @@
 {
- "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür. G3-G5 (29 Kasım gecesi): dukkan:<sekme>:<başlık> dükkân ekranını açar (sekme: silah|kiyafet|gemi|gemi_esya|tayfa); korsanlar: Korsanlar/ün tablosu; fidye: ambardaki rehineleri limanda fidyeye satar; rehin_kaptan_teslim: bir rehin kaptanı kâtibe teslim eder; savas:talim karada kaptan düellosu açar (G4: karada teke tek, gemide mürettebatla). kosul ad: dostluk, altin, rehin, kaptan_rehin; birden çok koşul '&' ile. {haber}, {en_guclu}: söylentici için dünya simülasyonundan. Yeni etkiler (29 Kasım 3. tur): harita_ipucu (bir hazinenin çevresi haritada açılır), sifa (tüm tayfa ve kaptan iyileşir), ziyafet (moral +15). Aşama C (30 Kasım): liman — liman ekranını açar (vergi topla, garnizon güçlendir, onarım, tayfa al, kuşat); Sevda için {liman_sahibi}, {liman_vergi}, {liman_say}.",
+ "_aciklama": "NPC konuşmaları. giris: sırayla denenen koşullu başlangıçlar. etki: altin±N, dostluk±N, gorev:ad=durum, jeton:tur+N, onarim, savas:bordalama|duello|kac (tüm savaşlar eş zamanlı Match-3; eski baskin/tahta adları bordalama/duello'ya yönlenir). kosul: dostluk>=N, dostluk<N, altin>=N, gorev:ad=durum. ses: varliklar/ses/konusma/<ses>.ogg (Speko ile seslendirildi). oyun: düğüm açılınca mini oyun başlar (candy | tetris), sonra kazan/kaybet düğümüne dönülür. G3-G5 (29 Kasım gecesi): dukkan:<sekme>:<başlık> dükkân ekranını açar (sekme: silah|kiyafet|gemi|gemi_esya|tayfa); korsanlar: Korsanlar/ün tablosu; fidye: ambardaki rehineleri limanda fidyeye satar; rehin_kaptan_teslim: bir rehin kaptanı kâtibe teslim eder; savas:talim karada kaptan düellosu açar (G4: karada teke tek, gemide mürettebatla). kosul ad: dostluk, altin, rehin, kaptan_rehin; birden çok koşul '&' ile. {haber}, {en_guclu}: söylentici için dünya simülasyonundan. Yeni etkiler (29 Kasım 3. tur): harita_ipucu (bir hazinenin çevresi haritada açılır), sifa (tüm tayfa ve kaptan iyileşir), ziyafet (moral +15). Aşama C (30 Kasım): liman — liman ekranını açar (vergi topla, garnizon güçlendir, onarım, tayfa al, kuşat); Sevda için {liman_sahibi}, {liman_vergi}, {liman_say}. G10 (30 Kasım): oyun tur 'zar' = Gemi, Kaptan, Tayfa şans oyunu (betikler/sans_oyunu.gd), seviye caylak|orta|usta; bahis masada alınır. G14: veri/npc_konusma.json bu dosyanın üstüne eklenir (diyalog.gd birlestir).",
  "hatice": {
   "ad": "Meyhaneci Hatice",
   "kisa": "Hatice",
@@ -840,7 +840,7 @@
       "git": "son"
      },
      {
-      "metin": "Kaç! Rüzgarı arkana al!",
+      "metin": "Kaç! Rüzgârı arkana al! (şans {kac_sans})",
       "etki": [
        "savas:kac"
       ],
@@ -870,7 +870,7 @@
       "git": "son"
      },
      {
-      "metin": "Kaç! Tam yol!",
+      "metin": "Kaç! Tam yol! (şans {kac_sans})",
       "etki": [
        "savas:kac"
       ],
@@ -1864,16 +1864,13 @@
   ],
   "dugumler": {
    "selam": {
-    "metin": "Hey kaptan! Şansına güveniyor musun? Otuz altınına taş eşleştirmede iddiaya girelim.",
+    "metin": "Hey kaptan! Şansına güveniyor musun? Meyhane masasında zar atalım: Gemi, Kaptan, Tayfa!",
     "ses": "zeki_selam",
     "duygu": "cash",
     "secenekler": [
      {
-      "metin": "İddiaya varım! (30 altın)",
-      "kosul": "altin>=30",
-      "etki": [
-       "altin-30"
-      ],
+      "metin": "Zar masasına otur! (bahis 10-60)",
+      "kosul": "altin>=10",
       "git": "oyun"
      },
      {
@@ -1888,27 +1885,23 @@
    },
    "oyun": {
     "oyun": {
-     "tur": "candy",
-     "rakip": "Zeki",
+     "tur": "zar",
+     "seviye": "orta",
      "kazan": "kazandin",
      "kaybet": "kaybettin"
     }
    },
    "kazandin": {
-    "metin": "Vay canına! Al bakalım yetmiş altın. Bir dahakine ben kazanırım!",
+    "metin": "Vay canına! Bugün zarlar seni seviyor. Bir dahakine ben kazanırım!",
     "ses": "zeki_kazandin",
     "duygu": "faceSad",
     "etki": [
-     "altin+70",
      "dostluk+5"
     ],
     "secenekler": [
      {
-      "metin": "Bir daha!",
-      "kosul": "altin>=30",
-      "etki": [
-       "altin-30"
-      ],
+      "metin": "Bir el daha!",
+      "kosul": "altin>=10",
       "git": "oyun"
      },
      {
@@ -1918,7 +1911,7 @@
     ]
    },
    "kaybettin": {
-    "metin": "Hah! Şans bugün benden yana. Otuz altın kesemde!",
+    "metin": "Hah! Şans bugün benden yana. Kesem şişti!",
     "ses": "zeki_kaybettin",
     "duygu": "laugh",
     "etki": [
@@ -1926,11 +1919,8 @@
     ],
     "secenekler": [
      {
-      "metin": "Rövanş! (30 altın)",
-      "kosul": "altin>=30",
-      "etki": [
-       "altin-30"
-      ],
+      "metin": "Rövanş!",
+      "kosul": "altin>=10",
       "git": "oyun"
      },
      {

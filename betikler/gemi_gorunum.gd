@@ -300,6 +300,7 @@ class GemiIc extends Control:
 	## karakterler ekran Y'sine göre sıralı. Kişiler görev yerlerinde dolaşır (basit boşta animasyonu).
 	const GG := preload("res://betikler/gemi_gorunum.gd")
 	const Kar := preload("res://betikler/karakter.gd")
+	const KG := preload("res://betikler/karakter_gorunum.gd")
 	const Dk := preload("res://betikler/dukkan.gd")
 	const RpgS := preload("res://betikler/durum/rpg.gd")
 	const UZUNLUK := [520.0, 680.0, 840.0, 1000.0]
@@ -729,18 +730,19 @@ class GemiIc extends Control:
 				var y: Dictionary = _yerler[id]
 				var u := _uye(id)
 				var p := _ekran(y)
-				var giy := Dk.giyim(u)
-				var palet := "korsan" if id == "kaptan" else str(u.get("palet", "korsan"))
+				var palet: String = KG.gorunum(u, id == "kaptan").palet
 				var hedef_e := iso((y.hedef as Vector2).x, (y.hedef as Vector2).y)
 				var yuruyor: bool = (y.hedef as Vector2).distance_to(y.uv) > 1.0
 				var yon := ((hedef_e - p).normalized() if yuruyor else Vector2(0.3, 1))
 				if y.istasyon == "revir_yatak":
-					Kar.yatik_ciz(self, p + Vector2(4, -8) * k, palet, 1.1 * k, false)
+					KG.yatik_ciz(self, u, p + Vector2(4, -8) * k, 1.1 * k, false, id == "kaptan")
 					if str(u.get("durum", "")) == "baygin":
 						var z := fmod(_zaman, 2.0)
 						draw_string(ThemeDB.fallback_font, p + Vector2(-16 + z * 4, -30 - z * 8), "zZ", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 1.0 - z * 0.45))
 				else:
-					Kar.ciz(self, "", p, yon, _zaman * 9.0 if yuruyor else 0.0, yuruyor, 1.35 * k, _zaman + y.faz, "", palet, float(u.get("ton", 0.0)), giy)
+					KG.ciz(self, u, p, yon, _zaman * 9.0 if yuruyor else 0.0, yuruyor, 1.35 * k, _zaman + y.faz, "", id == "kaptan")   # G12
+					if id == "kaptan":
+						KG.kaydet("gemi_ici", u, true)
 					if y.istasyon.begins_with("top:") and sin(_zaman * 2.0 + y.faz) > 0.9:
 						draw_circle(p + Vector2(30, -50) * k, 6 * k, Color(0.9, 0.9, 0.9, 0.6))
 				cizilen_karakter += 1

@@ -146,6 +146,29 @@ static func kilit_ciz(ci: CanvasItem, kutu: Rect2, zaman: float) -> void:
 	ci.draw_circle(m + Vector2(0, 1), 2.5, Color(0.1, 0.1, 0.12))
 
 
+## G8: mürekkepli taş — taşın yeri ve şekli görünür kalır, yalnız rengi "?" ile gizlenir; kenarda mor leke damlaları.
+## kalan: temizlemek için gereken komşu eşleşme sayısı (1-2) — nokta olarak gösterilir.
+static func murekkep_ciz(ci: CanvasItem, kutu: Rect2, zaman: float, kalan: int, alfa := 1.0) -> void:
+	var m := kutu.get_center()
+	var r := minf(kutu.size.x, kutu.size.y) * 0.46
+	ci.draw_circle(m + Vector2(2, 3), r, Color(0, 0, 0, 0.25 * alfa))
+	ci.draw_circle(m, r, Color(0.62, 0.6, 0.66, alfa))
+	ci.draw_circle(m + Vector2(-r * 0.25, -r * 0.3), r * 0.45, Color(0.8, 0.78, 0.84, 0.6 * alfa))
+	# mürekkep lekesi: taşın üst yarısında düzensiz mor damlalar (taşı örtmez)
+	var lk := Color(0.3, 0.12, 0.42, 0.85 * alfa)
+	for k in 5:
+		var aci := k * 1.26 + 0.4
+		ci.draw_circle(m + Vector2(cos(aci), sin(aci) * 0.6 - 0.35) * r * 0.62, r * (0.2 + 0.05 * (k % 2)), lk)
+	ci.draw_circle(m + Vector2(r * 0.55, r * (0.25 + 0.1 * sin(zaman * 2.0))), r * 0.12, lk)
+	var f := ThemeDB.fallback_font
+	var fs := int(r * 1.25)
+	var sw := f.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string_outline(f, m + Vector2(-sw / 2.0, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.12, 0.04, 0.18, alfa))
+	ci.draw_string(f, m + Vector2(-sw / 2.0, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.95, 1, alfa))
+	for k in kalan:
+		ci.draw_circle(kutu.position + Vector2(6 + k * 8, kutu.size.y - 6), 3.0, Color(0.85, 0.6, 1, alfa))
+
+
 # --- İzometrik yardımcılar (aşama C/E: iki katmanlı harita, Y-sıralama) ---------------
 
 ## Karo koordinatından (x, y) ekran noktasına (2:1 izometrik).

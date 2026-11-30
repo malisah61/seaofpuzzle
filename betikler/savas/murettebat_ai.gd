@@ -7,7 +7,7 @@ extends RefCounted
 const Motor := preload("res://betikler/savas/match3_motoru.gd")
 
 
-## durum: {can_oran, kalkan, rakip_kalkan, casus, kolay, rakip_tehdit (rakip tahtasında özel taş kurulabiliyor)}. gizli: mürekkep sisinin örttüğü hücreler.
+## durum: {can_oran, kalkan, rakip_kalkan, casus, kolay, rakip_tehdit (rakip tahtasında özel taş kurulabiliyor)}. gizli: mürekkepli (rengi gizli) hücreler (G8).
 ## Dönüş: seçilen hamle {a, b, puan, renk, buyuk, tur} ya da {} (hamle yok).
 static func hamle_sec(motor: RefCounted, durum: Dictionary, rng: RandomNumberGenerator, gizli := {}) -> Dictionary:
 	var liste: Array = motor.olasi_hamleler(gizli)

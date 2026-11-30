@@ -134,12 +134,14 @@ varliklar/                      Kenney CC0 + Sprite Atölye çıktıları (varli
   | Mavi (Kalkan/Dümen) | kalkan `+ n × 3 × D` (en çok 60); `n ≥ 4` ise rakibin düşme hızı 4 sn %60 yavaşlar |
   | Yeşil (Cerrah/İksir) | kaptan `+ n × 2,5 × C`, yaralı/baygın mürettebat `+ n × 1,5 × C`; zehir/kanama silinir |
   | Sarı (Barut/Enerji) | mürettebat enerjisi `+ n × 6 × H`; kritik yükü `+ n × 0,05` (sonraki kırmızıda `Kr = 1 + yük`, en çok 2) |
-  | Mor (Hile/Sabotaj) | sabotaj yükü `+ n`; her 3 yükte rakip tahtada 1 taş kilitlenir; tek kademede `n ≥ 6` → rakibe 4 sn mürekkep sisi |
+  | Mor (Hile/Sabotaj) | sabotaj yükü `+ n`; her 3 yükte rakip tahtada 1 taş kilitlenir; tek kademede `n ≥ 5` → rakibin 3-5 taşı **mürekkeplenir** (G8) |
 - **Özel taşlar:** 4'lü sıra → **Çizgili Taş** (yatay 4 → satırı, dikey 4 → sütunu temizler);
   L/T → **Barut Fıçısı** (3x3); 5'li → **Lanetli Pusula** (renksiz; takas edildiği taşın rengindeki tüm taşları patlatır;
   pusula + pusula = tüm tahta; zincirde kendiliğinden patlarsa tahtadaki en çok renk).
 - **Kilitli taş (zincir):** takas edilemez; içinde bulunduğu eşleşme ya da patlama zinciri kırar (taş yerinde kalır).
-- **Mürekkep sisi:** tahtanın ortası 4 sn karanlık; oyuncu görmekte zorlanır, AI sisli hücreleri hesaba katamaz.
+- **Mürekkepli taş (G8, 30 Kasım):** eski "mürekkep sisi" (tahtanın ortasını karartan dikdörtgen) KALDIRILDI. Artık rakibin 3-5 taşının
+  rengi gizlenir (gri taş + "?" + mor leke; tahta ve taşlar hep görünür). Taş takas edilebilir; yanında 2 eşleşme olunca ya da 7 sn sonra
+  temizlenir, kendisi eşleşirse hemen. AI mürekkepli hücrenin rengini bilmez. Patlama yazıları da küçültüldü (en çok 3, %30 gölge).
 - **Hamle kalmazsa** tahta karıştırılır ("Dalga tahtayı karıştırdı!").
 
 ### 4.1 Mürettebat gücü formülü (açık matematik)
@@ -186,12 +188,12 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 | Tayfa | Bağırış: kendi kaptanına `+6` kalkan | — |
 
 ### 4.5 Düşman AI (CrewAI)
-- Her düşünme anında **tüm 112 komşu takası** dener (tahtayı gerçekten tarar), sisli hücreleri hesaba katmaz.
+- Her düşünme anında **tüm 112 komşu takası** dener (tahtayı gerçekten tarar), mürekkepli (rengi gizli) hücreleri hesaba katmaz.
 - Puan: `taş sayısı + 10 × [5'li] + 7 × [L/T] + 5 × [4'lü] + 4 × (yakalanan özel taş) + renk isteği`.
   Renk isteği duruma göre: canı < %50 → yeşil +3; kalkansızsa mavi +2; oyuncu kalkansızsa kırmızı +2; casus varsa mor +1;
   **oyuncunun tahtasında özel taş kurulabiliyorsa** (AI rakip tahtayı tarar) mor +2,5 ve mavi +1,5.
 - Kolay modda AI ara sıra (%15) ikinci en iyi hamleyi seçer ve düşünme süresine ±%20 oynama eklenir (G2).
-- Hamle arası bekleme `60 / APM` saniye; mavi yavaşlatması ve mürekkep sisi bu süreyi uzatır.
+- Hamle arası bekleme `60 / APM` saniye; mavi yavaşlatması ve tahtada 3+ mürekkepli taş bu süreyi uzatır.
 
 ---
 
@@ -285,3 +287,62 @@ Enerji barı sarı taşlarla ve zamanla (`hiz / 10` saniyede) dolar. 100'de oyun
 - **Denge:** korsan uzaktayken limanında günde %4 halk ayaklanması (liman tarafsız olur); batan korsanın limanı tarafsız kalır.
   100 günlük denemede (kolay): 14 AI kuşatması, 9 el değiştirme, en güçlü/medyan 5,0 (< 6), liman tutan korsan sayısı 2, oyuncu yurdunu kaybetmez.
 - **Kayıt:** `kayit.json → limanlar` (sahip, korsan, kasa, garnizon, değişim günü).
+
+
+## 12. 30 Kasım sabahı geri bildirimi (G8-G14)
+
+### 12.1 G9 — takip ve kaçış (`betikler/korsanlar.gd`)
+- Korsan oyuncuyu **görüş menzilinde** (520 px × kişilik kovalama: saldırgan 1,25 · temkinli 1,0 · tüccar 0,8) fark eder ve kovalar.
+- Takip biter: oyuncu menzilin **1,5 katından** uzaklaşınca (`uzak`), takip **16 sn × kişilik** sürünce (`sure`), oyuncu **liman/kıyı güvenli
+  bölgesine** (liman adasının 240 px çevresi) girince (`guvenli`). Korsan 30 sn yeniden kovalamaz, kendi rotasına döner; ekranda "Kaçtın!".
+- Hız: oyuncu `175 × hız çarpanı` (rüzgâr, su, gövde, gemi sınıfı, **yelken yükseltmesi +%7/sv**); korsan kovalama `150 × sınıf hızı ×
+  yelken × (0,9 + 0,1 × kişilik)` → sandal 169, slup ~155, kalyon 138 px/sn. İyi rüzgâr + yelkenle kaçılabilir.
+- **Kaçış şansı** (karşılaşma konuşmasında ve savaşta "Kaç %"): `P = clamp(0,5 + 1,2 × (v_oyuncu − v_korsan) / max(v), 0,15, 0,9)`.
+  Konuşmada tutmazsa bordalama başlar; savaşta tutmazsa savaş sürer ve 6 sn yeniden denenemez.
+
+### 12.2 G10 — şans oyunu "Gemi, Kaptan, Tayfa" (`betikler/sans_oyunu.gd`)
+- 5 zar, 3 atış; 6 → 5 → 4 sırayla ayrılır, kalan iki zar kargo; büyük kargo kazanır, ödeme 1:1. NPC ikinci atar ve oyuncunun puanını
+  bilerek oynar (geçince durur, gerideyse atar). Masalar (`veri/ekonomi.json sans_oyunu`): çaylak 5-30 (eşitlik berabere), orta 10-60
+  (Kumarbaz Zeki; eşit kargo masanın), usta 50-200 (Emekli Kaptan Demirhan; eşitte de durur). Kolay modda masa bir kademe yumuşar.
+- 1000 el (oyuncu akıllı stratejiyle: 2 atış kaldıysa 8+, 1 kaldıysa 7+ kargoda dur), beraberlik hariç oyuncu kazanma: çaylak ≈ %50-53,
+  orta ≈ %47-48, usta ≈ %46-48; kolay modda orta ≈ %50-52 (tavan %55). Zar `randomize` ile gerçekten rastgele.
+
+### 12.3 G11 — EKONOMİ TABLOSU (`veri/ekonomi.json`, tek kaynak)
+| Kalem | Değer | Ne kadar oynanış |
+|---|---|---|
+| Başlangıç kesesi | 150 altın | ilk eşya (35-140) hemen |
+| Deniz savaşı Sv1-2 | brüt 130-180, %25 bakım → net ≈ 100-140 (+ AI korsan kesesinin %35'i) | ≈ 2-3 dk |
+| Deniz savaşı Sv3+ / garnizon 3 | brüt 210-260, net ≈ 160-200 | ≈ 3-4 dk |
+| Küçük görev / iyilik | 40-120 | 1-3 savaş koşulu |
+| Büyük görev (rehin kaptan, garnizon, liman tescili) | 150-250 | 5-8 savaş |
+| Rehin fidyesi | tayfa 30-55, kaptan 150 (+15 × güç), × liman 0,8-1,4 | — |
+| Liman vergisi | 10-45 / gün (oyun günü 30 sn), kasa ≤ 10 gün | 1 liman ≈ savaş başına +10-20 |
+| Tayfa kiralama / maaş | 60-160 / **2 altın kişi başı gün** (oyuncu ve AI aynı) | 6 kişilik tayfa ≈ 12/gün |
+| Onarım | liman 0-2 / gövde puanı, Rıza Usta 30, Tamirci Elif 25 | — |
+| Eşya Sv1 / Sv2 / Sv3 / Sv4 | 35-140 / 150-260 / 360-620 / 820-900 | 1 / 2 / 3-5 / 7-8 savaş |
+| Gemi Slup / Brigantin / Kalyon | 300 / 1100 / 2800 | ≈ 10 dk / 30-40 dk / 1,5-2 saat |
+| Şans oyunu | 5-200 bahis, 1:1 | beklenen hafif eksi |
+- **NPC zenginlik sınıfları:** köylü 1-20 (Falcı, Efe, Nuri) · esnaf 5-150 (dükkâncılar, meyhaneci, Zeki, Cemil, Bekir, Elif...) ·
+  tüccar 10-300 · kaptan/memur 20-400 (Tuzsakal, Sevda, Demirhan, Saffet) · vali/komutan 50-600 (Demirtaş). Her NPC'nin `altin±N`
+  etkisi kendi aralığında (deneme denetler). Savaş ganimeti `taban 80 + 40 × güç + 5 × kombo + 3 × özel` (canavar 120 + 50 × güç).
+  AI korsan: gelir `20 + 5 × Sv + 4 × sınıf (tüccar ×1,6)`, maaş `2 × kişi + 3 × sınıf + 2 × Sv^1,5`, AI-AI ganimet `%40 + 20`.
+- Dost NPC (dostluk ≥ 60) dükkânında **%10 indirim**.
+
+### 12.4 G12 — tek görünüm kaynağı (`betikler/karakter_gorunum.gd`)
+- Kaptan her sahnede palet `kaptan_oyuncu` + kuşanılan eşyaların kıyafet katmanları (kod çizimi). Mürettebat/AI korsan: kıyafetsizse
+  Sprite Atölye chibi sayfası, kıyafet kuşanınca kod çizimi — her sahnede aynı kural. Kara, gemi içi, dükkân, savaş portresi ve kadro
+  paneli `KG.ciz` kullanır; deneme her sahnenin görünüm imzasını karşılaştırır.
+
+### 12.5 G13 — limana yanaşan korsanlar (`dunya_sim.gd` + `kasaba.gd`)
+- AI korsan bazen (%25, 4 günde bir en çok; hasarlıysa ya da kesesi doluysa) en yakın kasaba limanına yanaşır, **45 sn demirler**:
+  kaptan + en çok 2 tayfa iskeleden iner, iki binaya (meyhane / silahhane / tersane / pazar...) girer çıkar, gemiye döner; alışverişi
+  **dönüşte** yapar (dükkân kurallarıyla). Bir kasabada aynı anda en çok **2 korsan** (telefon).
+- Oyuncu yakına gelince "Konuş: <korsan>": kısa replikler, haberler, **düello daveti** (karada teke tek, G4); saldırgan korsan ünlü
+  oyuncuya kendisi meydan okur (davet alma). Düello zaferi: ganimetin yarısı + korsan kesesinin %15'i (≤ 120), ün; gemi batmaz,
+  yenilen kaptan limandan ayrılır. Yenilgi: kesenin %10'u (≤ 60) korsana.
+
+### 12.6 G14 — NPC konuşmaları (`veri/npc_konusma.json` + `betikler/diyalog.gd birlestir`)
+- 22 NPC (17 eski + 5 yeni: Rehin Tüccarı Saffet, Emekli Kaptan Demirhan, Kaçakçı Cemil, Liman Muhafızı Bekir, Tamirci Elif); her biri
+  13-21 replik, dallanan seçenekler, ünle değişen selam, `{haber}`/`{en_guclu}`/`{limandaki_korsan}` söylentileri, dostluk ≥ 60 özel
+  düğümü, 22 küçük görev; NPC'ler kendi aralarında konuşur (`_npc_sohbetleri`, 19 çift, kasabada balon). Yeni koşullar: `un`, `seviye`,
+  `zafer`, `liman_say`, `gun`; yeni etki `moral±N`.

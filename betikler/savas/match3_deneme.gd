@@ -172,5 +172,21 @@ static func calistir() -> bool:
 	_dogrula(d.kadro.size() == 3 and apm_kolay < apm_zor and apm_kolay >= 26.0 and apm_kolay <= 45.0, "düşman kadrosu ve APM (G2)", "kolay=%.1f zor=%.1f" % [apm_kolay, apm_zor])
 	# 16) Veri şemaları yüklenir
 	_dogrula(not Rpg.veri("gemiler").is_empty() and not Rpg.veri("limanlar").is_empty() and not Rpg.veri("rehin").is_empty() and Rpg.yeni_kadro().size() == 5, "veri şemaları")
+	# G8: mor sabotaj tahtayı karartmaz — mürekkepli taşlar yerinde, rengi gizli, takas edilebilir, komşu eşleşmeyle temizlenir
+	var mm := _taban()
+	var lekeli: Array = mm.murekkeple(4)
+	var takaslanir := true
+	for i in lekeli:
+		takaslanir = takaslanir and mm.takas_edilebilir(i) and mm.renk[i] >= 0
+	var gizli_ai: Dictionary = mm.murekkepli_hucreler()
+	_dogrula(lekeli.size() == 4 and takaslanir and gizli_ai.size() == 4, "G8 mürekkepli taş: görünür, takaslanır, AI rengi bilmez")
+	var mt := _taban()
+	mt.murekkep[1 * 8 + 3] = 2
+	mt.murekkep_sure[1 * 8 + 3] = 7.0
+	_boya(mt, [[2, 0], [3, 0], [4, 0]], 4)   # (3,1)'in hemen üstünde 3'lü
+	mt.adim()
+	var bir_azaldi: bool = mt.murekkep.size() == Motor.N and mt.murekkepli_sayisi() <= 1
+	mt.murekkep_zaman(8.0)
+	_dogrula(bir_azaldi and mt.murekkepli_sayisi() == 0, "G8 mürekkep komşu eşleşmeyle azalır, zamanla kurur")
 	print("TEST m3 özet: %d hata" % _hata)
 	return _hata == 0

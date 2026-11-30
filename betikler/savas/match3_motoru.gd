@@ -23,6 +23,10 @@ const OZ_PUSULA := 4        # bir rengin tamamı
 var renk := PackedInt32Array()     # -1 boş
 var ozel := PackedInt32Array()
 var kilit := PackedInt32Array()    # 1 = zincirli (takas edilemez)
+## G8: mürekkepli taş — rengi gizlenir ("?"), takas edilebilir; komşusunda eşleşme olunca 1 azalır, 0'da temizlenir.
+var murekkep := PackedInt32Array()
+var murekkep_sure := PackedFloat32Array()   # kalan saniye (zamanla da kendiliğinden kurur)
+const MUREKKEP_SURE := 7.0
 var rng := RandomNumberGenerator.new()
 var kademe := 0                    # mevcut çözümdeki kademe (1'den başlar)
 var _oncelik: Array = []           # son takasın hücreleri: özel taş buraya doğar
@@ -38,6 +42,7 @@ func kur(tohum := -1) -> void:
 	renk.resize(N)
 	ozel.resize(N)
 	kilit.resize(N)
+	_murekkep_sifirla()
 	for i in N:
 		ozel[i] = OZ_YOK
 		kilit[i] = 0
@@ -78,6 +83,67 @@ func _degistir(a: int, b: int) -> void:
 	var k := kilit[a]
 	kilit[a] = kilit[b]
 	kilit[b] = k
+	var m := murekkep[a]
+	murekkep[a] = murekkep[b]
+	murekkep[b] = m
+	var ms := murekkep_sure[a]
+	murekkep_sure[a] = murekkep_sure[b]
+	murekkep_sure[b] = ms
+
+
+func _murekkep_sifirla() -> void:
+	murekkep.resize(N)
+	murekkep_sure.resize(N)
+	for i in N:
+		murekkep[i] = 0
+		murekkep_sure[i] = 0.0
+
+
+## G8 sabotajı: kilitsiz, sıradan n taşın rengini mürekkeple gizler (tahta kararmaz, taşlar görünür kalır).
+func murekkeple(n: int) -> Array:
+	var aday: Array = []
+	for i in N:
+		if murekkep[i] == 0 and kilit[i] == 0 and renk[i] >= 0 and renk[i] < RENK and ozel[i] == OZ_YOK:
+			aday.append(i)
+	var sonuc: Array = []
+	for _k in n:
+		if aday.is_empty():
+			break
+		var j := rng.randi_range(0, aday.size() - 1)
+		murekkep[aday[j]] = 2
+		murekkep_sure[aday[j]] = MUREKKEP_SURE
+		sonuc.append(aday[j])
+		aday.remove_at(j)
+	return sonuc
+
+
+## Mürekkep zamanla kurur. Temizlenen hücreleri döndürür.
+func murekkep_zaman(delta: float) -> Array:
+	var biten: Array = []
+	for i in N:
+		if murekkep[i] > 0:
+			murekkep_sure[i] -= delta
+			if murekkep_sure[i] <= 0.0:
+				murekkep[i] = 0
+				biten.append(i)
+	return biten
+
+
+func murekkepli_sayisi() -> int:
+	var n := 0
+	for i in N:
+		if murekkep[i] > 0:
+			n += 1
+	return n
+
+
+## Mürekkepli hücreler (AI bunları göremez: rengini bilmeden hamle seçemez).
+func murekkepli_hucreler() -> Dictionary:
+	var g := {}
+	for i in N:
+		if murekkep[i] > 0:
+			g[i] = true
+	return g
 
 
 func takas_edilebilir(i: int) -> bool:
@@ -297,9 +363,22 @@ func _patlat(sil: Dictionary, yeni_ozel: Array) -> Dictionary:
 			if not sil.has(c):
 				sil[c] = true
 				kuyruk.append(c)
+	# G8: patlayan hücrenin komşusundaki mürekkep 1 azalır (1-2 eşleşmeyle temizlenir)
+	var azalan := {}
+	for i in sil:
+		for c in [i - S, i + S, i - 1 if i % S > 0 else -1, i + 1 if i % S < S - 1 else -1]:
+			if c >= 0 and c < N and murekkep[c] > 0 and not sil.has(c):
+				azalan[c] = true
+	for c in azalan:
+		murekkep[c] -= 1
+		if murekkep[c] <= 0:
+			murekkep[c] = 0
+			murekkep_sure[c] = 0.0
 	for i in sil:
 		if renk[i] < 0:
 			continue
+		murekkep[i] = 0
+		murekkep_sure[i] = 0.0
 		if kilit[i] == 1:
 			kilit[i] = 0
 			olay.kilit_kirilan.append(i)
@@ -366,10 +445,14 @@ func _yercekimi() -> PackedFloat32Array:
 					renk[j] = renk[i]
 					ozel[j] = ozel[i]
 					kilit[j] = kilit[i]
+					murekkep[j] = murekkep[i]
+					murekkep_sure[j] = murekkep_sure[i]
 					dusme[j] = float(yaz - y)
 					renk[i] = -1
 					ozel[i] = OZ_YOK
 					kilit[i] = 0
+					murekkep[i] = 0
+					murekkep_sure[i] = 0.0
 				yaz -= 1
 		var bos := yaz + 1
 		for y in range(yaz, -1, -1):
@@ -377,6 +460,7 @@ func _yercekimi() -> PackedFloat32Array:
 			renk[i] = rng.randi_range(0, RENK - 1)
 			ozel[i] = OZ_YOK
 			kilit[i] = 0
+			murekkep[i] = 0
 			dusme[i] = float(bos)
 	return dusme
 
@@ -510,6 +594,7 @@ func dizilim_kur(satirlar: Array) -> void:
 	renk.resize(N)
 	ozel.resize(N)
 	kilit.resize(N)
+	_murekkep_sifirla()
 	for y in S:
 		var s: String = satirlar[y]
 		for x in S:
