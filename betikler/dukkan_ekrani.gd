@@ -3,6 +3,9 @@ extends Control
 ## Gemi (sınıf + yükseltme), Gemi Eşyası, Tayfa. Eşyayı kime alacağını seç (Kaptan ya da mürettebat), kart üstündeki
 ## tuşla al/kuşan. Sağda önizleme: kıyafetli karakter (composite katmanlar) ya da katmanlı gemi + savaşa yansıyan statlar.
 ## Satın alma oyun.dukkan_al() ile yapılır (altın düşer, stat değişir, kayda yazılır). Fare ve dokunmatik çalışır.
+## G18 (30 Kasım): GENEL "her şeyi satan" menü YOK. Satıcıdan açılınca (oyun.dukkan_satici) yalnız O satıcının stoğu
+## görünür (başlıkta adı, tek sekme, kartta stok adedi; tükenen "Tükendi"); satıcısız açılış (liman tayfa salonu)
+## yalnız istenen tek sekmeyi gösterir.
 
 signal kapandi
 
@@ -11,6 +14,8 @@ const KG := preload("res://betikler/karakter_gorunum.gd")
 const Karakter := preload("res://betikler/karakter.gd")
 const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
 const Rpg := preload("res://betikler/durum/rpg.gd")
+const Satici := preload("res://betikler/satici.gd")
+const Ticaret := preload("res://betikler/ticaret.gd")
 const SEKMELER := [["silah", "Silah & Zırh"], ["kiyafet", "Kıyafet"], ["gemi", "Gemi"], ["gemi_esya", "Gemi Eşyası"], ["tayfa", "Tayfa"]]
 const YAZI := Color(1.0, 0.95, 0.84)
 const SOLUK := Color(0.85, 0.78, 0.65)
@@ -55,8 +60,104 @@ func _hedefler() -> Array:
 	return l
 
 
+func satici() -> Dictionary:
+	return oyun.dukkan_satici if oyun != null and "dukkan_satici" in oyun else {}
+
+
+## Satıcı stoğunda kaptan/mürettebat eşyası var mı (hedef seçimi ve karakter önizlemesi için)?
+func esya_var() -> bool:
+	if satici().is_empty():
+		return sekme in ["silah", "kiyafet"]
+	for st in Satici.satirlar(satici()):
+		if st.tur == "esya":
+			return true
+	return false
+
+
+## G18: satıcının kendi stoğundan satırlar.
+func _satici_satirlari() -> Array:
+	var l: Array = []
+	var g: Dictionary = oyun.durum.gemi
+	var k := satici()
+	var u := hedef_uye()
+	var dolu: int = oyun.kadro().filter(func(v): return str(v.durum) != "olu").size()
+	for st in Satici.satirlar(k):
+		var tur := str(st.tur)
+		var id := str(st.id)
+		var adet := int(st.adet)
+		var f: int = oyun.satici_fiyat(str(st.k))
+		var s := {"tur": tur, "id": id, "fiyat": f, "durum": "al", "adet": adet, "bonus": ""}
+		match tur:
+			"esya":
+				var e := Dukkan.esya(id)
+				s.ad = "%s (%s)" % [e.get("ad", id), Dukkan.yuva_adi(str(e.get("yuva", "")))]
+				s.bonus = Dukkan.bonus_yazi(e.get("bonus", {}))
+				s.seviye = int(e.get("seviye", 1))
+				s.yuva = e.get("yuva", "")
+				if str(u.get("kusanilan", {}).get(str(e.get("yuva", "")), "")) == id:
+					s.durum = "takili"
+				elif (oyun.durum.sandik as Array).has(id):
+					s.durum = "sandik"
+			"gemi_esya":
+				var e := Dukkan.gemi_esyasi(id)
+				s.ad = str(e.get("ad", id))
+				s.bonus = Dukkan.bonus_yazi(e.get("bonus", {}))
+				if Dukkan.engel("gemi_esya", id, g) == "takılı":
+					s.durum = "takili"
+			"yukseltme":
+				var y := Dukkan.yukseltme(id)
+				var sv := int(g.get(id, 0))
+				s.ad = "%s (sv %d)" % [y.get("ad", id), sv]
+				if id == "top_sayi":
+					s.ad = "%s (%d/%d)" % [y.ad, sv, int(Dukkan.sinif(str(g.sinif)).top_yuva)]
+				elif id == "top_kalite":
+					s.ad = "%s: %s" % [y.ad, str((y.adlar as Array)[clampi(sv - 1, 0, 2)])]
+				s.bonus = Dukkan.bonus_yazi(y.get("seviye_bonus", {})) + " / seviye"
+				var en := Dukkan.engel("yukseltme", id, g)
+				if en != "":
+					s.durum = "engel"
+					s.engel = en
+			"sinif":
+				var ss := Dukkan.sonraki_sinif(str(g.sinif))
+				if ss.is_empty():
+					s.ad = "Yeni gemi: —"
+					s.durum = "engel"
+					s.engel = "en büyük sınıf"
+				else:
+					s.ad = "Yeni gemi: %s" % ss.ad
+					s.bonus = "Top yuvası %d · Kadro %d · Ambar %d · Gövde %d" % [int(ss.top_yuva), int(ss.kadro), int(ss.ambar), int(ss.govde_max)]
+			"murettebat":
+				s.ad = Rpg.sinif_adi(id)
+				s.bonus = str(Rpg.veri("murettebat").get("siniflar", {}).get(id, {}).get("aciklama", ""))
+				var en := Dukkan.engel("murettebat", id, g, {}, dolu)
+				if en != "":
+					s.durum = "engel"
+					s.engel = en
+			"hizmet":
+				var h := Satici.hizmet(id)
+				s.ad = str(h.get("ad", id))
+				s.bonus = str(h.get("aciklama", ""))
+				if id == "fidye":
+					s.bonus = "%d rehine · %s" % [(oyun.durum.rehineler as Array).size(), s.bonus]
+			"mal":
+				var m := Ticaret.mal(id)
+				var var_olan := int(oyun.durum.kargo.get(id, 0))
+				s.ad = "%s (ambarda %d)" % [m.get("ad", id), var_olan]
+				s.bonus = "Ambar %d/%d" % [Ticaret.dolu(oyun.durum.kargo), Ticaret.kapasite(g)]
+		if adet == 0 and s.durum == "al":
+			s.durum = "engel"
+			s.engel = "Tükendi"
+		l.append(s)
+		if tur == "mal" and int(oyun.durum.kargo.get(id, 0)) > 0:
+			l.append({"tur": "mal_sat", "id": id, "ad": "Sat: %s" % Ticaret.mal(id).get("ad", id), "bonus": "Ambarda %d" % int(oyun.durum.kargo.get(id, 0)),
+				"fiyat": oyun.satici_fiyat("mal_sat:" + id), "durum": "sat", "adet": -1})
+	return l
+
+
 ## Sekmedeki satırlar: [{tur, id, ad, bonus, fiyat, durum: al|takili|sandik|engel, engel}]
 func satirlar() -> Array:
+	if not satici().is_empty():
+		return _satici_satirlari()
 	var l: Array = []
 	var g: Dictionary = oyun.durum.gemi
 	match sekme:
@@ -140,15 +241,22 @@ func _draw() -> void:
 	draw_circle(Vector2(g.x - 360, 38), 11, Color(1, 0.8, 0.25))
 	_yazi(Vector2(g.x - 342, 46), "%d altın" % int(oyun.altin), 24, Color(1, 0.88, 0.45))
 	_tus(Rect2(g.x - 170, 14, 150, 50), "Kapat", Color(0.45, 0.2, 0.12), "kapat", null)
-	# Sekmeler
+	# Tek sekme (G18): satıcının kendi bölümü ya da istenen tek bölüm — genel menü yok
 	var x := 24.0
-	for s in SEKMELER:
-		var w := f.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 34
-		_tus(Rect2(x, 74, w, 44), s[1], Color(0.55, 0.36, 0.16) if sekme == s[0] else Color(0.28, 0.18, 0.1), "sekme", s[0])
-		x += w + 8
-	# Hedef seçimi (eşya sekmelerinde)
+	var sekme_ad := ""
+	if not satici().is_empty():
+		sekme_ad = Satici.sekme_adi(str(satici().tur))
+	else:
+		for s in SEKMELER:
+			if s[0] == sekme:
+				sekme_ad = s[1]
+	var w0 := f.get_string_size(sekme_ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 34
+	_tus(Rect2(x, 74, w0, 44), sekme_ad, Color(0.55, 0.36, 0.16), "sekme", sekme)
+	if not satici().is_empty():
+		_yazi(Vector2(x + w0 + 16, 104), "%s yalnız kendi malını satar · stok %d günde bir yenilenir" % [Satici.tur_adi(str(satici().tur)), int(Satici.veri().get("yenile_gun", 3))], 15, SOLUK)
+	# Hedef seçimi (eşya satırlarında)
 	var liste_ust := 132.0
-	if sekme in ["silah", "kiyafet"]:
+	if esya_var():
 		var u := hedef_uye()
 		_tus(Rect2(24, 128, 54, 44), "◀", Color(0.3, 0.2, 0.12), "onceki", null)
 		_yazi(Vector2(92, 158), ("Kime: %s (%s)" % [str(u.get("ad", "")), Rpg.sinif_adi(str(u.get("sinif", "tayfa")))]) if hedef > 0 else "Kime: Kaptan (sen)", 20, YAZI)
@@ -167,6 +275,8 @@ func _draw() -> void:
 		var tx := r.position.x + kh + 2
 		_yazi_sinirli(Vector2(tx, r.position.y + 22), str(s.ad), 16, YAZI, r.end.x - tx - 6)
 		_yazi_sinirli(Vector2(tx, r.position.y + 42), str(s.bonus), 13, SOLUK, r.end.x - tx - 6)
+		if int(s.get("adet", -1)) >= 0 and str(s.tur) != "mal_sat":
+			_yazi(Vector2(tx, r.end.y - 10), "Stok: %d" % int(s.adet), 13, Color(0.75, 0.95, 0.7) if int(s.adet) > 0 else Color(1, 0.55, 0.45))
 		var br := Rect2(r.end.x - 118, r.end.y - 34, 112, 30)
 		match str(s.durum):
 			"takili":
@@ -174,16 +284,22 @@ func _draw() -> void:
 			"sandik":
 				_tus(br, "Kuşan", Color(0.2, 0.4, 0.5), "al", s)
 			"engel":
-				_yazi(br.position + Vector2(0, 21), str(s.get("engel", "")), 14, SOLUK)
+				_yazi(br.position + Vector2(0, 21), str(s.get("engel", "")), 14, Color(1, 0.55, 0.45) if str(s.get("engel", "")) == "Tükendi" else SOLUK)
+			"sat":
+				_tus(br, "Sat +%d" % int(s.fiyat), Color(0.45, 0.35, 0.12), "al", s)
 			_:
 				var fy := int(int(s.fiyat) * oyun.dukkan_indirimi())
 				var yeter: bool = int(oyun.altin) >= fy
-				_tus(br, ("Al %d" % fy) + (" (%%10 dost)" if fy < int(s.fiyat) else ""), Color(0.2, 0.42, 0.2) if yeter else Color(0.3, 0.25, 0.22), "al", s)
+				var etiket := ("Al %d" % fy) + (" (%%10 dost)" if fy < int(s.fiyat) else "")
+				if str(s.tur) == "hizmet" and str(s.id) == "fidye":
+					etiket = "Sat +%d" % int(s.fiyat)
+					yeter = true
+				_tus(br, etiket, Color(0.2, 0.42, 0.2) if yeter else Color(0.3, 0.25, 0.22), "al", s)
 	# Önizleme paneli
 	var pr := Rect2(g.x - 560, 132, 536, g.y - 156)
 	draw_rect(pr, Color(0.08, 0.05, 0.03, 0.85))
 	draw_rect(pr, Color(0.6, 0.42, 0.22), false, 2.0)
-	if sekme in ["silah", "kiyafet"]:
+	if esya_var():
 		_karakter_onizleme(pr)
 	else:
 		_gemi_onizleme(pr)
@@ -294,6 +410,25 @@ func _ikon(r: Rect2, s: Dictionary) -> void:
 			if s.tur == "sinif":
 				Dukkan.uygula("sinif", "", g)
 			GemiGorunum.ciz(self, g, m, -PI / 4.0, r.size.x * 0.9 / GemiGorunum.boyut(g).x, _zaman)
+		"hizmet":
+			# G18: hizmet ikonu (şişe / çekiç / kupa / rehin zinciri)
+			match str(s.id):
+				"onarim":
+					draw_line(m + Vector2(-0.5, 0.5) * k, m + Vector2(0.35, -0.35) * k, Color(0.55, 0.35, 0.15), k * 0.16)
+					draw_rect(Rect2(m + Vector2(0.1, -0.7) * k, Vector2(0.6, 0.4) * k), Color(0.6, 0.6, 0.66))
+				"ziyafet", "soylenti":
+					draw_rect(Rect2(m + Vector2(-0.4, -0.4) * k, Vector2(0.8, 0.9) * k), Color(0.75, 0.5, 0.2))
+					draw_rect(Rect2(m + Vector2(-0.4, -0.55) * k, Vector2(0.8, 0.2) * k), Color(1, 0.97, 0.9))
+				"fidye", "rehin_al":
+					for i in 3:
+						draw_arc(m + Vector2(-0.45 + i * 0.45, 0) * k, k * 0.22, 0, TAU, 16, Color(0.7, 0.7, 0.75), k * 0.08)
+				_:
+					draw_circle(m + Vector2(0, 0.2) * k, k * 0.45, Color(0.85, 0.2, 0.3) if s.id != "moral_iksiri" else Color(0.3, 0.5, 0.95))
+					draw_rect(Rect2(m + Vector2(-0.12, -0.7) * k, Vector2(0.24, 0.5) * k), Color(0.85, 0.9, 0.95))
+		"mal", "mal_sat":
+			draw_rect(Rect2(m - Vector2(0.6, 0.5) * k, Vector2(1.2, 1.0) * k), Color(0.6, 0.4, 0.2))
+			draw_line(m + Vector2(-0.6, 0) * k, m + Vector2(0.6, 0) * k, Color(0.35, 0.22, 0.1), k * 0.08)
+			draw_line(m + Vector2(0, -0.5) * k, m + Vector2(0, 0.5) * k, Color(0.35, 0.22, 0.1), k * 0.08)
 		"murettebat":
 			Karakter.ciz(self, "", m + Vector2(0, k * 0.9), Vector2(0.3, 1), 0.0, false, k / 26.0, _zaman, "", str(s.id) if Karakter.PALETLER.has(str(s.id)) else "korsan")
 

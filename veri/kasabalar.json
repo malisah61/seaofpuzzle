@@ -1,5 +1,5 @@
 {
- "_aciklama": "Kasaba adaları. merkez: dünya koordinatı (px). boyut: karo (64 px). Bina/NPC konumları adanın sol üst köşesinden karo cinsinden; bina konumu binanın taban ortasıdır. gorsel: varliklar/kasaba/<gorsel>.png (Kenney Medieval RTS, CC0); Sprite Atölye çıktısı varliklar/uretilen/kasaba/<atolye>.png varsa o kullanılır.",
+ "_aciklama": "Kasaba adaları. merkez: dünya koordinatı (px). boyut: karo (64 px). Bina/NPC konumları adanın sol üst köşesinden karo cinsinden; bina konumu binanın taban ortasıdır. gorsel: varliklar/kasaba/<gorsel>.png (Kenney Medieval RTS, CC0); Sprite Atölye çıktısı varliklar/uretilen/kasaba/<atolye>.png varsa o kullanılır. G16 (30 Kasım): tema (veri/ada_temalari.json), bolge (deniz bölgesi), npc_hedef (adlı NPC + halk toplamı, 6-20); halk kasaba.gd'de tohumla üretilir. npcler[].satici/ad/palet üretilmiş satıcılar içindir (kasaba_uretici.gd).",
  "kasabalar": [
   {
    "ad": "Başlangıç Limanı",
@@ -105,8 +105,8 @@
      "olcek": 0.9
     },
     {
-     "gorsel": "yapi_01",
-     "ad": "",
+     "gorsel": "yapi_20",
+     "ad": "Zırhhane",
      "x": 1.4,
      "y": 2.4,
      "olcek": 0.9
@@ -169,9 +169,17 @@
      "id": "bekir",
      "x": 8.9,
      "y": 6.6
+    },
+    {
+     "id": "bora",
+     "x": 1.6,
+     "y": 3.4
     }
    ],
-   "koylu": 5
+   "koylu": 5,
+   "tema": "balikci_koyu",
+   "bolge": "tropik",
+   "npc_hedef": 18
   },
   {
    "ad": "Mercan Kasabası",
@@ -270,6 +278,20 @@
      "y": 6.8,
      "olcek": 0.8,
      "zemin": true
+    },
+    {
+     "gorsel": "yapi_21",
+     "ad": "Yelkenhane",
+     "x": 6.6,
+     "y": 3.9,
+     "olcek": 0.9
+    },
+    {
+     "gorsel": "yapi_23",
+     "ad": "Kuyumcu",
+     "x": 4.6,
+     "y": 9.0,
+     "olcek": 0.95
     }
    ],
    "npcler": [
@@ -307,9 +329,22 @@
      "id": "cemil",
      "x": 11.0,
      "y": 7.6
+    },
+    {
+     "id": "melek",
+     "x": 6.6,
+     "y": 4.6
+    },
+    {
+     "id": "lale",
+     "x": 4.6,
+     "y": 7.5
     }
    ],
-   "koylu": 6
+   "koylu": 6,
+   "tema": "tuccar_sehri",
+   "bolge": "tropik",
+   "npc_hedef": 16
   },
   {
    "ad": "Fırtına Kalesi",
@@ -366,7 +401,7 @@
     },
     {
      "gorsel": "yapi_02",
-     "ad": "",
+     "ad": "Dökümhane",
      "x": 10.4,
      "y": 2.4,
      "olcek": 1.1
@@ -418,9 +453,17 @@
      "id": "elif",
      "x": 9.0,
      "y": 7.4
+    },
+    {
+     "id": "hasan",
+     "x": 11.4,
+     "y": 3.5
     }
    ],
-   "koylu": 5
+   "koylu": 5,
+   "tema": "kale_kasabasi",
+   "bolge": "sisli",
+   "npc_hedef": 17
   }
  ]
 }

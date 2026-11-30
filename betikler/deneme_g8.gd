@@ -163,8 +163,8 @@ static func _g11(o: Node) -> void:
 	var ihlal: Array = []
 	var sayilan = 0
 	for id in veri:
-		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci"]:
-			continue
+		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci"] or bool(veri[id].get("uretilen", false)):
+			continue   # G16: üretilmiş halk/satıcı konuşmalarında altın etkisi yok
 		if not npc_sinif.has(id):
 			ihlal.append("%s: sınıf yok" % id)
 			continue
@@ -317,8 +317,8 @@ static func _g14(o: Node) -> void:
 	var az: Array = []
 	var dallanan = 0
 	for id in veri:
-		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci"]:
-			continue
+		if str(id).begins_with("_") or id in ["korsan", "canavar", "ziyaretci"] or bool(veri[id].get("uretilen", false)):
+			continue   # G16: kasaba halkı ve üretilmiş satıcılar kısa (2-4 replik) konuşur
 		var n = 0
 		for dk in veri[id].dugumler:
 			var d: Dictionary = veri[id].dugumler[dk]
