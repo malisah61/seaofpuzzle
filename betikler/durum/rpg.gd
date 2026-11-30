@@ -9,8 +9,17 @@ const APM_TAVAN := 70.0
 const OLUM_SURESI := {"kolay": 22.0, "normal": 15.0, "zor": 10.0}
 const DURUM_KATSAYI := {"saglam": 1.0, "yarali": 0.6}
 const KALKAN_MAX := 60.0
-const TEMEL_HASAR := 4.0
-const TEMEL_KALKAN := 3.0
+const TEMEL_HASAR := 3.6           # G21(a): 4 → 3,6 (eşit güçte savaş 60-120 sn)
+const TEMEL_KALKAN := 4.0         # G21(a): 3 → 4 (savunma stratejisi zayıftı)
+const KADEME_ADIM := 0.15         # G21(a): 0,25 → 0,15
+const KADEME_TAVAN := 1.6
+const BUYUK_ESIK := 5
+const BUYUK_PAY := 0.4
+const YORGUNLUK_BAS := 100.0      # G21(a): uzayan savaşta fırtına — bu sn'den sonra hasar artar (kilitlenme olmasın)
+const YORGUNLUK_OLCEK := 40.0     # her 40 sn'de +%100 hasar
+const GUC_FARKI_US := 0.25        # G21(c): güç oranı^0,25 hasar çarpanı (güçlü taraf zayıfı daha hızlı yener)
+const GUC_FARKI_SINIR := [0.6, 1.6]
+const KRITIK_PAY := 0.75          # sarı yükü dolu kırmızı en çok ×1,75 (eskiden ×2)
 const TEMEL_IYI := 2.5
 const TEMEL_ENERJI := 6.0
 const KILIC_USTASI_PAYI := 0.35
@@ -92,19 +101,49 @@ static func sinif_ayakta(kadro: Array, sinif: String) -> bool:
 
 
 ## Etkin stat: ham değer + kuşanılan eşyanın puanı (dukkan.gd uye_yenile → u.ek). G3.
+## G20/G21(c): seviye başına saldırı/savunma +SEVIYE_STAT, hız yarısı (yetenek ağacının üstüne; AI tayfası da aynı kural).
+const SEVIYE_STAT := 1.0
+
+
 static func stat(u: Dictionary, ad: String) -> float:
-	return float(u.get(ad, 0.0)) + float(u.get("ek", {}).get(ad, 0.0))
+	var sv := maxi(0, int(u.get("seviye", 1)) - 1) * SEVIYE_STAT * (0.5 if ad == "hiz" else 1.0)
+	return float(u.get(ad, 0.0)) + float(u.get("ek", {}).get(ad, 0.0)) + float(u.get("agac_ek", {}).get(ad, 0.0)) + sv
+
+
+## G21(d): savaşta en çok ON_SAF_MAX kişi ön safta (tahta başında) çalışır; gerisi YEDEK.
+## Yedekler azalan getiriyle pasif bonus verir: k. yedeğin payı YEDEK_PAY × YEDEK_AZALMA^k (toplam tavan ≈ 1,3 kişi).
+const ON_SAF_MAX := 6
+const YEDEK_PAY := 0.2
+const YEDEK_AZALMA := 0.85
+
+
+## Yedek payları: [0.2, 0.17, 0.1445, ...] — sınırsız artış yok.
+static func yedek_payi(k: int) -> float:
+	return YEDEK_PAY * pow(YEDEK_AZALMA, k)
 
 
 ## Güç çarpanları (TASARIM.md 4.1). ekipman: {saldiri, savunma} kaptanın bonusu.
-static func carpanlar(kadro: Array, ekipman := {}) -> Dictionary:
+## kadro'nun ilk ON_SAF_MAX ayaktaki üyesi tam sayılır; fazlası ve yedek listesi azalan payla (G21 d).
+static func carpanlar(kadro: Array, ekipman := {}, yedek: Array = []) -> Dictionary:
 	var s := 0.0
 	var d := 0.0
 	var h := 0.0
 	var c := 0.0
-	for u in kadro:
+	var tam := 0
+	var yk := 0
+	var hepsi: Array = kadro + yedek
+	for i in hepsi.size():
+		var u: Dictionary = hepsi[i]
 		var m: float = DURUM_KATSAYI.get(str(u.get("durum", "saglam")), 0.0)
-		var sad := float(u.get("sadakat", 100)) / 100.0
+		if m <= 0.0:
+			continue
+		var pay := 1.0
+		if tam < ON_SAF_MAX and i < kadro.size():
+			tam += 1
+		else:
+			pay = yedek_payi(yk)
+			yk += 1
+		var sad := float(u.get("sadakat", 100)) / 100.0 * pay
 		s += stat(u, "saldiri") * m * sad
 		d += stat(u, "savunma") * m * sad
 		h += stat(u, "hiz") * m * sad
@@ -126,12 +165,28 @@ static func apm(kadro: Array, koz := 0.0, z := "") -> float:
 	return minf(APM_TAVAN, taban * (1.0 + hiz / 150.0) * (1.0 - koz))
 
 
+## G21(a): kademe başına +KADEME_ADIM, en çok KADEME_TAVAN (uzun zincir tek başına savaşı bitirmesin).
 static func kademe_carpani(k: int) -> float:
-	return 1.0 + 0.25 * maxf(0.0, k - 1)
+	return minf(KADEME_TAVAN, 1.0 + KADEME_ADIM * maxf(0.0, k - 1))
+
+
+## G21(c): güç farkı hasar çarpanı — kendi gücü / rakip gücü üzeri GUC_FARKI_US, sınırlı.
+static func guc_farki_carpani(kendi: float, rakip: float) -> float:
+	return clampf(pow(maxf(1.0, kendi) / maxf(1.0, rakip), GUC_FARKI_US), GUC_FARKI_SINIR[0], GUC_FARKI_SINIR[1])
+
+
+## G21(a): savaş YORGUNLUK_BAS sn'yi geçince bütün hasar artar (iki taraf da kalkan/iyileşmeyle sonsuza dek dayanamasın).
+static func yorgunluk(sure: float) -> float:
+	return 1.0 + maxf(0.0, sure - YORGUNLUK_BAS) / YORGUNLUK_OLCEK
+
+
+## G21(a): büyük temizlemede (çizgili/fıçı/pusula) BUYUK_ESIK'ten sonraki taşlar BUYUK_PAY kadar sayılır.
+static func etkin_tas(n: int) -> float:
+	return float(n) if n <= BUYUK_ESIK else BUYUK_ESIK + (n - BUYUK_ESIK) * BUYUK_PAY
 
 
 static func kirmizi_hasar(n: int, A: float, k: int, kritik: float) -> float:
-	return n * TEMEL_HASAR * A * kademe_carpani(k) * kritik
+	return etkin_tas(n) * TEMEL_HASAR * A * kademe_carpani(k) * kritik
 
 
 static func kalkan_degeri(n: int, D: float) -> float:
@@ -264,3 +319,38 @@ static func adlari_tekillestir(kadro: Array, rng: RandomNumberGenerator = null) 
 			yeni = "%s %s" % [ad, ["", "", "II", "III", "IV", "V", "VI"][mini(n, 6)]]
 		u.ad = yeni
 		kullanilan[yeni] = true
+
+
+## G21(d): mürettebatın kaptan canına eşdeğer katkısı — ilk ON_SAF_MAX tam (×0,6), fazlası azalan payla.
+## dunya_sim.guc_puani için ortak formül (sınırsız kalabalık sınırsız güç demek olmasın).
+static func kadro_can_katkisi(kadro: Array) -> float:
+	var t := 0.0
+	var tam := 0
+	var yk := 0
+	for u in kadro:
+		if not ayakta(u):
+			continue
+		var can := float(u.get("can_max", 40)) * 0.6
+		if tam < ON_SAF_MAX:
+			tam += 1
+			t += can
+		else:
+			t += can * yedek_payi(yk)
+			yk += 1
+	return t
+
+
+## G21(c): tek sayılık savaş gücü (denge tabloları, AI-AI karşılaştırma). Match-3 ile aynı statlar:
+## (kaptan canı + mürettebat can katkısı) × A × D × hız payı.
+static func savas_gucu(kaptan: Dictionary, kadro: Array, ekipman := {}, yedek: Array = []) -> float:
+	var c := carpanlar(kadro, ekipman, yedek)
+	var can := float(kaptan.get("can_max", 200)) + kadro_can_katkisi(kadro + yedek)
+	return can * float(c.A) * float(c.D) * sqrt(float(c.H))
+
+
+## G21(d): gemi sınıfına göre ön saf (savaşta tahta başındaki) en çok kişi. veri/gemi_yukseltme.json siniflar.on_saf.
+static func on_saf_kapasitesi(sinif_id: String) -> int:
+	for s in veri("gemi_yukseltme").get("siniflar", []):
+		if str(s.get("id", "")) == sinif_id:
+			return mini(ON_SAF_MAX, int(s.get("on_saf", s.get("kadro", 5))))
+	return 5

@@ -17,6 +17,8 @@ static func hamle_sec(motor: RefCounted, durum: Dictionary, rng: RandomNumberGen
 		return {}
 	for h in liste:
 		h.skor = float(h.puan) + renk_istegi(int(h.renk), durum) + rng.randf() * 0.5
+		if str(durum.get("strateji", "")) == "ozel" and h.buyuk:
+			h.skor += 4.0
 	liste.sort_custom(func(x, y): return x.skor > y.skor)
 	if durum.get("kolay", true) and liste.size() > 1 and rng.randf() < 0.15:
 		return liste[1]
@@ -42,7 +44,16 @@ static func renk_istegi(r: int, durum: Dictionary) -> float:
 				b += 2.5   # rakip özel taş kurmak üzere: kilitle/sabotajla bozmaya çalış
 	if r == Motor.MAVI and durum.get("rakip_tehdit", false):
 		b += 1.5       # büyük vuruş gelecek: kalkan kaldır
+	# G21(a) denge simülasyonu: strateji politikası (tek renge odak). "dengeli" / "" ek eğilim yok.
+	var s := str(durum.get("strateji", ""))
+	if STRATEJI_RENK.has(s) and int(STRATEJI_RENK[s]) == r:
+		b += STRATEJI_EGILIM
 	return b
+
+
+## G21(a) stratejiler: renk odağı. "ozel" özel taşa (büyük hamle) ek puan verir (hamle_sec'te).
+const STRATEJI_RENK := {"kirmizi": Motor.KIRMIZI, "savunma": Motor.MAVI, "iyilestirme": Motor.YESIL, "enerji": Motor.SARI, "sabotaj": Motor.MOR}
+const STRATEJI_EGILIM := 3.0
 
 
 ## Bir sonraki hamleye kadar bekleme (sn): 60/APM, kolay modda ±%20 oynama; yavaşlama ve sis uzatır.

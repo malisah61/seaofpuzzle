@@ -17,6 +17,14 @@ const V := preload("res://betikler/varlik.gd")
 const CanavarBetik := preload("res://betikler/canavarlar.gd")
 const Dukkan := preload("res://betikler/dukkan.gd")
 const GemiGorunum := preload("res://betikler/gemi_gorunum.gd")
+const Yet := preload("res://betikler/savas/yetenekler.gd")
+const YetenekAgaci := preload("res://betikler/savas/yetenek_agaci.gd")
+## G20 yetenek ikonu yedek renkleri (Sprite Atölye ikonu yoksa kod çizimi)
+const YETENEK_RENK := {"gulle_yagmuru": Color(0.95, 0.4, 0.2), "acil_mudahale": Color(0.4, 0.9, 0.45), "sabotaj": Color(0.7, 0.45, 1.0),
+	"siper": Color(0.55, 0.75, 1.0), "manevra": Color(0.35, 0.65, 0.95), "bagiris": Color(1.0, 0.82, 0.3),
+	"kaptan_emri": Color(1.0, 0.8, 0.25), "korsan_ofkesi": Color(1.0, 0.35, 0.25), "demir_irade": Color(0.6, 0.7, 0.85), "sifali_el": Color(0.45, 1.0, 0.6)}
+const YETENEK_HARF := {"gulle_yagmuru": "G", "acil_mudahale": "+", "sabotaj": "K", "siper": "S", "manevra": "M", "bagiris": "!",
+	"kaptan_emri": "E", "korsan_ofkesi": "Ö", "demir_irade": "D", "sifali_el": "Ş"}
 
 const HC := 54.0                  # hücre boyu (8 × 54 = 432 px tahta)
 const UST := 150.0                # tahtaların üst kenarı
@@ -64,9 +72,34 @@ class Taraf:
 	var bos := 0.0
 	var sarsinti := 0.0
 	var anim := {}              # üye id -> [anim, başlangıç zamanı]
+	# G20/G21: yedek, yetenek durumları, kaptan gücü, AI stratejisi
+	var yedek: Array = []       # ön safta olmayan ayaktaki tayfa (azalan getirili pasif bonus; bayılanın yerine geçer)
+	var yedekten := 0
+	var siper := 0              # bloklanacak vuruş sayısı (Siper / Demir İrade)
+	var siper_sure := 0.0
+	var manevra := 0.0          # Manevra kalan sn
+	var manevra_oran := 0.3
+	var emir := 0.0             # Kaptan Emri kalan sn
+	var kguc := ""              # kaptanın özel gücü
+	var kenerji := 0.0
+	var kbekleme := 0.0
+	var ktut := 0.0
+	var ai := false             # bu tarafı AI mı oynuyor (düşman her zaman; denge simülasyonunda oyuncu da)
+	var strateji := ""          # AI renk stratejisi (G21 a)
+	var yetenek_say := {}       # yetenek id -> kullanım
+	var kosullu := 0            # AI: koşulu oluştuğu için kullanılan
+	var kosulsuz := 0           # AI: tutma süresi dolduğu için kullanılan
+	var yeniden_coz := false    # tahta dışarıdan değişti (gülle): bekle'de kademe çözülsün
+	var ai_durum := {}
+	var ai_durum_t := 0.0
+	var guc_carpan := 1.0        # G21(c): güç farkı hasar çarpanı (savaş başında)
+	var en_buyuk := 0.0         # tek vuruşta verilen en büyük hasar (denge ölçümü)
 
 	func carpan() -> Dictionary:
-		return R.carpanlar(kadro, ekipman)
+		var c := R.carpanlar(kadro, ekipman, yedek)
+		if emir > 0.0:
+			c.A = float(c.A) * 1.25
+		return c
 
 	func can_oran() -> float:
 		return float(kaptan.can) / maxf(1.0, float(kaptan.can_max))
@@ -100,6 +133,7 @@ var _gozcu_uyari := 0.0
 var koz_kullanildi := false
 var sim_korsan := false
 var talim := false
+var savas_suresi := 0.0          # G21: asama "savas"ta geçen süre (yorgunluk/fırtına)
 var elle_sayisi := 0              # elle tetiklenen yetenek sayısı (deneme/rapor)                # karada NPC ile dostane düello: rehin/koz yok           # rakip yaşayan dünyadaki bir AI korsan mı (G7)
 var rakip_seviye := 1
 var oyuncu_gemi: Dictionary = {}  # G6: savaş ekranının altında iki geminin yandan görünüşü (sınıfa göre boy, eşyalar)
@@ -181,15 +215,39 @@ func kur(o: Node, k: Dictionary, kaptan: Dictionary, kadro: Array, savas_modu :=
 	elif not canavar:
 		dusman_gemi = {"sinif": ["sandal", "slup", "brigantin"][clampi(rakip_guc - 1, 0, 2)], "govde": 1, "yelken": 1, "top_sayi": 2 + 2 * rakip_guc,
 			"top_kalite": 1, "esyalar": [], "renk": [0.25, 0.22, 0.22], "bayrak": [0.1, 0.1, 0.1]}
+	# G21(d): oyuncunun yedekleri (gemideyken); düşman kadrosu 6'yı aşarsa fazlası yedek
+	if mod != "duello" and o != null and o.has_method("yedek_kadro"):
+		oyuncu.yedek = o.yedek_kadro()
+	if dusman.kadro.size() > Rpg.ON_SAF_MAX:
+		dusman.yedek = dusman.kadro.slice(Rpg.ON_SAF_MAX)
+		dusman.kadro = dusman.kadro.slice(0, Rpg.ON_SAF_MAX)
+	# G20: kaptan güçleri ve AI tayfasının yetenek ağacı (seviyesine göre kendiliğinden)
+	dusman.ai = true
+	oyuncu.kguc = Yet.kaptan_gucu_sec(oyuncu.kaptan)
+	if canavar:
+		dusman.kguc = ""
+	else:
+		var kis := str(k.get("kisilik", "garnizon" if garnizon else ("npc" if k.has("palet") else ("saldirgan" if rakip_guc >= 3 else "varsayilan"))))
+		dusman.kguc = Yet.kaptan_gucu_sec(dusman.kaptan, kis)
+		var sv := rakip_seviye if sim_korsan else maxi(1, rakip_guc)
+		for u in dusman.kadro + dusman.yedek:
+			if not u.has("agac"):
+				Yet.ai_agac(u, sv, _rng)
+		if not dusman.kaptan.has("agac"):
+			dusman.kaptan.sinif = "kaptan"
+			Yet.ai_agac(dusman.kaptan, sv, _rng)
 	oyuncu.kalkan = float(oyuncu.ekipman.get("kalkan", 0.0))   # G3: zırh/gemi zırhı savaşa kalkanla başlar
+	guc_farki_kur()
 	dusman.motor = Motor.new()
 	dusman.motor.kur(tohum + 101 if tohum >= 0 else -1)
 	for t in [oyuncu, dusman]:
 		t.ofs.resize(Motor.N)
 		for i in Motor.N:
 			t.ofs[i] = float(i / Motor.S) + 3.0   # açılışta taşlar yukarıdan yağar
-		for u in t.kadro:
+		for u in t.kadro + t.yedek:
 			u.enerji = 0.0
+			u.bekleme = 0.0
+			u.tut = 0.0
 	oyuncu.kaptan.can = maxf(float(oyuncu.kaptan.can), float(oyuncu.kaptan.can_max) * 0.5)   # kaptan hep ayağa kalkar
 	for u in oyuncu.kadro:
 		u.enerji = clampf(baslangic_enerji, 0.0, 60.0)   # Top istasyonunun gülleleri savaşa enerji olarak gelir
@@ -223,6 +281,7 @@ func _process(delta: float) -> void:
 	if asama != "savas":
 		queue_redraw()
 		return
+	savas_suresi += delta
 	for t in [oyuncu, dusman]:
 		_taraf_isle(t, _rakip(t), delta)
 	_ai_isle(delta)
@@ -266,22 +325,51 @@ func _taraf_isle(t: Taraf, r: Taraf, delta: float) -> void:
 		if t.kilit_parilti[k] > 0.6:
 			t.kilit_parilti.erase(k)
 	var dusuyor := _dusme(t, delta)
-	# Mürettebat: enerji, pasif yetenek, baygın ölüm sayacı
-	var c := t.carpan()
+	# G20: süreli yetenek etkileri
+	t.siper_sure = maxf(0.0, t.siper_sure - delta)
+	if t.siper_sure <= 0.0:
+		t.siper = 0
+	t.manevra = maxf(0.0, t.manevra - delta)
+	t.emir = maxf(0.0, t.emir - delta)
+	t.ai_durum_t -= delta
+	# Kaptanın özel gücü: kendi barı zamanla (ve sarıyla) dolar; oyuncu büyük düğmeye dokunur, AI koşulunu bekler
+	if t.kguc != "":
+		if t.kbekleme > 0.0:
+			t.kbekleme -= delta
+		else:
+			var sarj: Dictionary = Yet.veri().get("kaptan_sarj", {})
+			t.kenerji = minf(100.0, t.kenerji + float(sarj.get("saniye", 2.6)) * (1.0 + float(Yet.agac_bonusu(t.kaptan).get("kaptan_sarj", 0.0))) * delta)
+		if t.kenerji >= 100.0 and t.ai:
+			t.ktut += delta
+			var kd := _ai_durum(t, r)
+			kd.tut = t.ktut
+			if Yet.ai_kaptan_kullan(t.kguc, kd):
+				kaptan_gucu_kullan(t)
+	# Mürettebat: enerji (bekleme süresinde dolmaz), aktif yetenek, baygın ölüm sayacı
 	for u in t.kadro:
 		if not Rpg.ayakta(u):
 			continue
-		u.enerji = float(u.get("enerji", 0.0)) + float(u.hiz) / 10.0 * delta
+		if float(u.get("bekleme", 0.0)) > 0.0:
+			u.bekleme = maxf(0.0, float(u.bekleme) - delta)
+			continue
+		u.enerji = minf(100.0, float(u.get("enerji", 0.0)) + float(Rpg.stat(u, "hiz")) / 10.0 * delta)
 		if u.enerji >= 100.0:
-			if t.oyuncu:
-				# Aşama B: oyuncu yeteneği kartına dokunarak ELLE tetikler (+%20); dokunmazsa ELLE_SURE sonra kendiliğinden
-				u.enerji = 100.0
+			if not t.ai:
+				# Aşama B: oyuncu yeteneği kartına/ikonuna dokunarak ELLE tetikler (+%20); dokunmazsa ELLE_SURE sonra kendiliğinden
 				u.hazir_t = float(u.get("hazir_t", 0.0)) + delta
 				if u.hazir_t >= ELLE_SURE:
 					yetenek_kullan(t, u, false)
 			else:
-				u.enerji = 0.0
-				_pasif(t, r, u, c)
+				# G20: AI yeteneği boşa harcamaz — koşulu oluşunca (ya da tutma süresi dolunca) kullanır
+				u.tut = float(u.get("tut", 0.0)) + delta
+				var d := _ai_durum(t, r)
+				d.tut = u.tut
+				if Yet.ai_kullan(str(u.sinif), d):
+					if Yet.ai_kosul(str(u.sinif), d):
+						t.kosullu += 1
+					else:
+						t.kosulsuz += 1
+					yetenek_kullan(t, u, false)
 	for u in Rpg.baygin_isle(t.kadro, delta):
 		_olum(t, u)
 	match t.asama:
@@ -311,7 +399,14 @@ func _taraf_isle(t: Taraf, r: Taraf, delta: float) -> void:
 				else:
 					_olay_isle(t, r, olay)
 		"bekle":
-			if t.oyuncu:
+			if t.yeniden_coz:
+				# G20: tahta dışarıdan değişti (Gülle Yağmuru): yeni dolan taşların eşleşmeleri çözülsün
+				t.yeniden_coz = false
+				t.asama = "coz"
+				t.t = 0.0
+				t.motor.kademe = 0
+				return
+			if t.oyuncu and not t.ai:
 				t.bos += delta
 				if t.bos > 5.0 and t.ipucu.is_empty():
 					var h: Array = t.motor.olasi_hamleler()
@@ -349,7 +444,7 @@ func _olay_isle(t: Taraf, r: Taraf, olay: Dictionary) -> void:
 	var say: Array = olay.sayim
 	var c := t.carpan()
 	var buyuk: bool = k >= 3 or not olay.patlayan.is_empty() or olay.pusula
-	var rb: Dictionary = t.ekipman.get("renk", {})   # G3: eşya/gemi renk bonusları
+	var rb := _renk_bonusu(t)   # G3: eşya/gemi renk bonusları + G20 sınıf pasifleri ve yetenek ağacı
 	var koken := _tahta(t)
 	# Görsel: patlayan taşlar solar, parçacıklar saçılır, düşme ofsetleri
 	for h in olay.hucreler:
@@ -380,7 +475,7 @@ func _olay_isle(t: Taraf, r: Taraf, olay: Dictionary) -> void:
 	# KIRMIZI: hasar + zırh kırma
 	if say[Motor.KIRMIZI] > 0:
 		var n: int = say[Motor.KIRMIZI]
-		var kr := 1.0 + minf(1.0, t.kritik)
+		var kr := 1.0 + Rpg.KRITIK_PAY * minf(1.0, t.kritik)
 		var krit := t.kritik > 0.05
 		t.kritik = 0.0
 		var hasar := Rpg.kirmizi_hasar(n, c.A, k, kr) * (1.0 + float(rb.get("kirmizi", 0.0)))
@@ -421,10 +516,13 @@ func _olay_isle(t: Taraf, r: Taraf, olay: Dictionary) -> void:
 	# SARI: enerji + kritik yükü
 	if say[Motor.SARI] > 0:
 		var n: int = say[Motor.SARI]
+		var sb := 1.0 + float(rb.get("sari", 0.0))
 		for u in t.kadro:
-			if Rpg.ayakta(u):
-				u.enerji = float(u.get("enerji", 0.0)) + Rpg.enerji_degeri(n, c.H)
-		t.kritik = minf(1.0, t.kritik + n * 0.05)
+			if Rpg.ayakta(u) and float(u.get("bekleme", 0.0)) <= 0.0:
+				u.enerji = minf(100.0, float(u.get("enerji", 0.0)) + Rpg.enerji_degeri(n, c.H) * sb)
+		if t.kguc != "" and t.kbekleme <= 0.0:
+			t.kenerji = minf(100.0, t.kenerji + n * float(Yet.veri().get("kaptan_sarj", {}).get("sari_tas", 2.5)))
+		t.kritik = minf(1.0, t.kritik + n * 0.05 * sb)
 		_ses("enerji", -9.0)
 	# MOR: sabotaj — rakip tahtada kilit, büyük morda mürekkep sisi
 	if say[Motor.MOR] > 0:
@@ -453,7 +551,18 @@ func _vur(t: Taraf, r: Taraf, hasar: float, buyuk: bool, onek := "") -> void:
 		_sayi(_portre(r), "KAÇINDI!", Color(0.6, 0.85, 1))
 		_ses("kacinma", -4.0)
 		return
+	# G20: Siper vuruşu tamamen bloklar; Manevra gelen hasarı azaltır
+	if r.siper > 0:
+		r.siper -= 1
+		r.yetenek_say["_blok"] = int(r.yetenek_say.get("_blok", 0)) + 1
+		_sayi(_portre(r), "SİPER! (%d)" % int(round(hasar)), Color(0.6, 0.8, 1))
+		_ses("kalkan_darbe", -3.0)
+		return
+	if r.manevra > 0.0:
+		hasar *= 1.0 - r.manevra_oran
+	hasar *= Rpg.yorgunluk(savas_suresi) * t.guc_carpan   # G21: uzayan savaşta fırtına; güç farkı
 	t.hasar_toplam += hasar
+	t.en_buyuk = maxf(t.en_buyuk, hasar)
 	var kalan := hasar
 	if r.kalkan > 0.0:
 		var em := minf(r.kalkan, kalan)
@@ -492,6 +601,7 @@ func _uye_hasar(r: Taraf, u: Dictionary, miktar: float, alan: bool) -> void:
 		_ses("bayilma", -3.0)
 		if not r.oyuncu:
 			r.moral -= 15.0
+		_yedek_cagir(r)
 	elif s == "olu":
 		_olum(r, u)
 
@@ -502,57 +612,187 @@ func _olum(r: Taraf, u: Dictionary) -> void:
 	_ses("bayilma", -6.0)
 	if not r.oyuncu:
 		r.moral -= 20.0
+	_yedek_cagir(r)
 
 
-## Hazır yeteneği kullan (Aşama B). elle: oyuncu kartına dokundu → ×1,2 güç.
+## G21(c): iki tarafın savaş gücünden hasar çarpanları (güçlü zayıfı hızlı yener, güçlü düşman hâlâ tehlikeli).
+func guc_farki_kur() -> void:
+	var go := Rpg.savas_gucu(oyuncu.kaptan, oyuncu.kadro, oyuncu.ekipman, oyuncu.yedek)
+	var gd := Rpg.savas_gucu(dusman.kaptan, dusman.kadro, dusman.ekipman, dusman.yedek)
+	oyuncu.guc_carpan = Rpg.guc_farki_carpani(go, gd)
+	dusman.guc_carpan = Rpg.guc_farki_carpani(gd, go)
+
+
+## G21(d): ön saftan biri düşünce yedekteki ilk ayaktaki tayfa öne çıkar (ön saf en çok ON_SAF_MAX, panel en çok 10 satır).
+func _yedek_cagir(r: Taraf) -> void:
+	if r.yedek.is_empty() or r.kadro.size() >= 10:
+		return
+	var ayakta := r.kadro.filter(func(v): return Rpg.ayakta(v)).size()
+	if ayakta >= Rpg.ON_SAF_MAX:
+		return
+	var u: Dictionary = r.yedek.pop_front()
+	if not Rpg.ayakta(u):
+		return
+	u.enerji = 0.0
+	u.bekleme = 0.0
+	u.tut = 0.0
+	r.kadro.append(u)
+	r.yedekten += 1
+	_kayan_ekle("%s yedekten öne çıktı!" % u.ad, Color(0.9, 0.85, 0.5) if r.oyuncu else Color(1, 0.6, 0.55))
+
+
+## Ekipman/gemi renk bonusu + G20 sınıf pasifleri ve yetenek ağacı (renk başına).
+func _renk_bonusu(t: Taraf) -> Dictionary:
+	var rb: Dictionary = (t.ekipman.get("renk", {}) as Dictionary).duplicate()
+	var yb := Yet.taraf_renk_bonusu(t.kaptan, t.kadro if mod != "duello" else [])
+	for k in yb:
+		rb[k] = float(rb.get(k, 0.0)) + float(yb[k])
+	return rb
+
+
+## AI'nin yetenek kararı için durum özeti (0,4 sn önbellekli; rakip tahtayı taramak pahalı).
+func _ai_durum(t: Taraf, r: Taraf) -> Dictionary:
+	if t.ai_durum_t > 0.0 and not t.ai_durum.is_empty():
+		return t.ai_durum
+	t.ai_durum_t = 0.4
+	var hazir := 0
+	var ayakta := 0
+	var baygin := 0
+	for u in t.kadro:
+		if Rpg.ayakta(u):
+			ayakta += 1
+			if float(u.get("enerji", 0.0)) >= 100.0:
+				hazir += 1
+		elif u.durum == "baygin":
+			baygin += 1
+	t.ai_durum = {"baygin": baygin, "ayakta": ayakta, "hazir_uye": hazir, "can_oran": t.can_oran(), "kendi_kalkan": t.kalkan,
+		"rakip_kalkan": r.kalkan, "rakip_kritik": r.kritik, "rakip_tehdit": r.asama == "bekle" and AI.ozel_tehdit(r.motor)}
+	return t.ai_durum
+
+
+## Hazır yeteneği kullan (Aşama B + G20). elle: oyuncu kartına/ikonuna dokundu → ×1,2 güç. Kullanınca bekleme başlar.
 func yetenek_kullan(t: Taraf, u: Dictionary, elle := true) -> bool:
-	if asama != "savas" or not Rpg.ayakta(u) or float(u.get("enerji", 0.0)) < 100.0:
+	if asama != "savas" or not Rpg.ayakta(u) or float(u.get("enerji", 0.0)) < 100.0 or float(u.get("bekleme", 0.0)) > 0.0:
 		return false
+	var a := Yet.uye_aktif(u)
 	u.enerji = 0.0
 	u.hazir_t = 0.0
+	u.tut = 0.0
+	u.bekleme = float(a.bekleme)
 	var c := t.carpan()
+	var guc := float(a.guc)
 	if elle:
-		c = {"A": c.A * ELLE_BONUS, "D": c.D * ELLE_BONUS, "C": c.C * ELLE_BONUS, "H": c.H}
+		guc *= ELLE_BONUS
 		elle_sayisi += 1
-		_kayan_ekle("Elle: %s!" % u.ad, Color(1, 0.95, 0.4))
-	_pasif(t, _rakip(t), u, c)
+	_aktif(t, _rakip(t), u, c, a, guc, elle)
 	return true
 
 
-## Enerjisi dolan mürettebatın pasif yeteneği (TASARIM.md 4.4).
-func _pasif(t: Taraf, r: Taraf, u: Dictionary, c: Dictionary) -> void:
+## G20 aktif yetenekler (veri/yetenekler.json aktif). guc: ağaç + elle çarpanı.
+func _aktif(t: Taraf, r: Taraf, u: Dictionary, c: Dictionary, a: Dictionary, guc: float, elle := false) -> void:
 	t.anim[u.id] = ["attack", _zaman]
-	var ad := ""
-	match str(u.sinif):
-		"topcu":
-			ad = "Top salvosu"
-			_vur(t, r, 14.0 * c.A, false)
-			_ses("top_gurleme", -4.0)
-		"dumenci":
-			ad = "Dümen kırma"
-			t.kalkan = minf(Rpg.KALKAN_MAX, t.kalkan + 18.0 * c.D)
-			_ses("kalkan_darbe", -5.0)
-		"cerrah":
-			ad = "Pansuman"
-			t.kaptan.can = minf(float(t.kaptan.can_max), float(t.kaptan.can) + 16.0 * c.C)
+	var id := str(a.get("id", "bagiris"))
+	t.yetenek_say[id] = int(t.yetenek_say.get(id, 0)) + 1
+	match id:
+		"gulle_yagmuru":
+			var n := int(a.get("tas", 6)) + int(a.get("ek_tas", 0))
+			var olay: Dictionary = r.motor.rastgele_patlat(n)
+			var koken := _tahta(r)
+			for h in olay.hucreler:
+				var i: int = h[0]
+				var m := koken + (Vector2(i % 8, i / 8) + Vector2(0.5, 0.5)) * HC
+				r.solan.append({"p": m, "r": h[1], "o": h[2], "yas": 0.0})
+				if _parcaciklar.size() < 140:
+					_parcacik(m, Motor.KIRMIZI, 2)
+			for i in Motor.N:
+				r.ofs[i] = maxf(r.ofs[i], olay.dusme[i])
+			r.yeniden_coz = true
+			r.ipucu = []
+			_patlama(koken + Vector2(4, 3) * HC, "BUUM!", Color(1, 0.5, 0.2), 1.1)
+			_vur(t, r, (olay.hucreler as Array).size() * float(a.get("hasar_tas", 3.0)) * float(c.A) * guc, true, "GÜLLE ")
+			_ses("top_gurleme", -2.0)
+		"acil_mudahale":
+			var kalkan_say := 0
 			for v in t.kadro:
 				if v.durum == "baygin":
 					Rpg.tedavi(v, 0.0)
-					break
-			_ses("iksir", -5.0)
-		"casus":
-			ad = "Sabotaj"
-			for i in r.motor.kilitle(3):
+					v.can = minf(float(v.can_max), float(v.can_max) * float(a.get("kaldir_can", 0.4)) * guc)
+					kalkan_say += 1
+			if kalkan_say > 0:
+				_kayan_ekle("%d kişi ayağa kalktı!" % kalkan_say, Color(0.45, 1, 0.5))
+			else:
+				var iy := float(a.get("kaptan_iyi", 18.0)) * float(c.C) * guc
+				t.kaptan.can = minf(float(t.kaptan.can_max), float(t.kaptan.can) + iy)
+				for v in t.kadro:
+					if Rpg.ayakta(v):
+						Rpg.tedavi(v, float(a.get("kadro_iyi", 10.0)) * float(c.C) * guc)
+				_sayi(_portre(t) + Vector2(0, 10), "+%d" % int(iy), Color(0.45, 1, 0.5))
+			t.zehir = 0.0
+			_ses("iksir", -4.0)
+		"sabotaj":
+			for i in r.motor.kilitle(int(a.get("kilit", 3)) + int(a.get("ek_tas", 0))):
 				r.kilit_parilti[i] = 0.0
-			_ses("sabotaj", -5.0)
-		"kilic_ustasi":
-			ad = "Kılıç hamlesi"
-			_vur(t, r, 10.0 * c.A, false)
-			_ses("kilic_sakirti", -4.0)
+			if int(a.get("murekkep", 0)) > 0:
+				r.motor.murekkeple(int(a.get("murekkep", 0)))
+			_ses("sabotaj", -4.0)
+		"siper":
+			t.siper = maxi(t.siper, int(a.get("blok", 1)))
+			t.siper_sure = float(a.get("sure", 12.0)) * (1.0 + (guc - 1.0))
+			_vur(t, r, float(a.get("karsi_hasar", 6.0)) * float(c.A) * guc, false)
+			_ses("kilic_sakirti", -3.0)
+		"manevra":
+			t.manevra = float(a.get("sure", 6.0))
+			t.manevra_oran = minf(0.45, float(a.get("azalt", 0.3)) * guc)
+			t.kalkan = minf(Rpg.KALKAN_MAX, t.kalkan + float(a.get("kalkan", 6.0)) * float(c.D) * guc)
+			_ses("kalkan_darbe", -4.0)
 		_:
-			ad = "Bağırış"
-			t.kalkan = minf(Rpg.KALKAN_MAX, t.kalkan + 6.0)
-	_kayan_ekle("%s: %s!" % [u.ad, ad], Color(1, 0.9, 0.5) if t.oyuncu else Color(1, 0.6, 0.55))
+			t.kalkan = minf(Rpg.KALKAN_MAX, t.kalkan + float(a.get("kalkan", 10.0)) * guc)
+			for v in t.kadro:
+				if v != u and Rpg.ayakta(v) and float(v.get("bekleme", 0.0)) <= 0.0:
+					v.enerji = minf(100.0, float(v.get("enerji", 0.0)) + float(a.get("enerji", 15.0)))
+	_kayan_ekle("%s%s: %s!" % ["Elle — " if elle else "", u.ad, str(a.get("ad", id))], Color(1, 0.9, 0.5) if t.oyuncu else Color(1, 0.6, 0.55))
+
+
+## G20: kaptanın özel gücü (büyük düğme). Bar dolu olmalı; sonra kısa bekleme.
+func kaptan_gucu_kullan(t: Taraf) -> bool:
+	if asama != "savas" or t.kguc == "" or t.kenerji < 100.0 or t.kbekleme > 0.0:
+		return false
+	var kg := Yet.kaptan_gucu(t.kguc)
+	if kg.is_empty():
+		return false
+	t.kenerji = 0.0
+	t.ktut = 0.0
+	t.kbekleme = float(Yet.veri().get("kaptan_sarj", {}).get("bekleme", 6.0))
+	t.yetenek_say[t.kguc] = int(t.yetenek_say.get(t.kguc, 0)) + 1
+	t.anim["kaptan"] = ["attack", _zaman]
+	var r := _rakip(t)
+	var c := t.carpan()
+	var guc := 1.0 + float(Yet.agac_bonusu(t.kaptan).get("aktif", 0.0))
+	match t.kguc:
+		"kaptan_emri":
+			t.emir = float(kg.get("sure", 8.0))
+			for v in t.kadro:
+				if Rpg.ayakta(v) and float(v.get("bekleme", 0.0)) <= 0.0:
+					v.enerji = minf(100.0, float(v.get("enerji", 0.0)) + float(kg.get("enerji", 25.0)) * guc)
+		"korsan_ofkesi":
+			_vur(t, r, float(kg.get("hasar", 16.0)) * float(c.A) * guc, true, "ÖFKE ")
+			t.kritik = minf(1.0, float(kg.get("kritik", 1.0)))
+		"demir_irade":
+			t.kalkan = minf(Rpg.KALKAN_MAX, t.kalkan + float(kg.get("kalkan", 24.0)) * float(c.D) * guc)
+			t.siper = maxi(t.siper, int(kg.get("blok", 1)))
+			t.siper_sure = 12.0
+		"sifali_el":
+			t.kaptan.can = minf(float(t.kaptan.can_max), float(t.kaptan.can) + float(t.kaptan.can_max) * float(kg.get("iyi_oran", 0.18)) * guc)
+			for v in t.kadro:
+				if v.durum == "baygin":
+					Rpg.tedavi(v, 0.0)
+			t.zehir = 0.0
+	var m := _portre(t) + Vector2(0, 160)
+	_patlama(m, str(kg.get("ad", t.kguc)).to_upper(), Color(1, 0.85, 0.3), 0.9)
+	_kayan_ekle("%s: %s!" % ["Kaptan" if t.oyuncu else str(t.kaptan.ad), str(kg.get("ad", ""))], Color(1, 0.85, 0.3) if t.oyuncu else Color(1, 0.6, 0.55))
+	_ses("zafer", -10.0)
+	return true
+
 
 
 # --- Düşman AI ve gözcü ---------------------------------------------------------------
@@ -563,20 +803,26 @@ func _apm() -> float:
 
 
 func _ai_isle(delta: float) -> void:
-	var d := dusman
+	_ai_taraf(dusman, oyuncu, delta, _apm(), Rpg.zorluk == "kolay")
+	if oyuncu.ai:
+		# G21 denge simülasyonu: oyuncu tarafını da AI oynar (aynı kurallar, kendi stratejisiyle)
+		_ai_taraf(oyuncu, dusman, delta, Rpg.apm(oyuncu.kadro, 0.0) * (1.0 if mod != "duello" else 1.1), false)
+
+
+func _ai_taraf(d: Taraf, r: Taraf, delta: float, apm: float, kolay: bool) -> void:
 	d.ai_sayac -= delta   # G2: kademe çözülürken de düşünür
-	if d.asama != "bekle" or d.ai_sayac > 0.0:
+	if d.asama != "bekle" or d.ai_sayac > 0.0 or d.yeniden_coz:
 		return
 	var gizli: Dictionary = d.motor.murekkepli_hucreler()   # G8: mürekkepli taşın rengini AI de bilmez
-	var durum := {"can_oran": d.can_oran(), "kalkan": d.kalkan, "rakip_kalkan": oyuncu.kalkan,
-		"rakip_tehdit": oyuncu.asama == "bekle" and AI.ozel_tehdit(oyuncu.motor),   # Aşama B: AI rakip tahtayı okur
-		"casus": Rpg.sinif_ayakta(d.kadro, "casus"), "kolay": Rpg.zorluk == "kolay"}
+	var durum := {"can_oran": d.can_oran(), "kalkan": d.kalkan, "rakip_kalkan": r.kalkan,
+		"rakip_tehdit": r.asama == "bekle" and AI.ozel_tehdit(r.motor),   # Aşama B: AI rakip tahtayı okur
+		"casus": Rpg.sinif_ayakta(d.kadro, "casus"), "kolay": kolay, "strateji": d.strateji}
 	var h := AI.hamle_sec(d.motor, durum, _rng, gizli)
 	if h.is_empty():
 		d.motor.karistir()
 	else:
 		takas_dene(d, h.a, h.b)
-	d.ai_sayac = AI.bekleme(_apm(), _rng, d.yavas > 0.0, d.motor.murekkepli_sayisi() >= 3, Rpg.zorluk == "kolay")
+	d.ai_sayac = AI.bekleme(apm, _rng, d.yavas > 0.0, d.motor.murekkepli_sayisi() >= 3, kolay)
 
 
 ## Dümenci/Gözcü: düşman özel taş kurabilecek durumdaysa uyarır.
@@ -682,7 +928,19 @@ func _bitir(s: String) -> void:
 		"sonuc": s, "mod": mod, "teslim": teslim, "ganimet": brut, "rehineler": rehineler, "olenler": olen,
 		"kombo": oyuncu.kademe_max, "ozel": oyuncu.ozel_sayisi, "hasar": int(oyuncu.hasar_toplam), "hamle": oyuncu.hamle,
 		"alinan": int(dusman.hasar_toplam), "dusman_hamle": dusman.hamle, "sure": int(_zaman),
+		"yetenek": oyuncu.yetenek_say.duplicate(), "dusman_yetenek": dusman.yetenek_say.duplicate(), "yedekten": oyuncu.yedekten,
 	}
+	# G20: deneyim → seviye → yetenek puanı (savaşa katılan kaptan + ön saf tam, yedekler yarım)
+	var xp := Yet.savas_deneyimi(s, rakip_guc)
+	var atlayan: Array = []
+	var katilan: Array = [oyuncu.kaptan] + oyuncu.kadro
+	for u in katilan + oyuncu.yedek:
+		if str(u.get("durum", "")) == "olu":
+			continue
+		if Yet.deneyim_ekle(u, xp if katilan.has(u) else xp / 2) > 0:
+			atlayan.append("Kaptan" if u == oyuncu.kaptan else str(u.ad))
+	rapor.deneyim = xp
+	rapor.seviye_atlayan = atlayan
 	_ses("zafer" if s == "zafer" else ("yenilgi" if s == "yenilgi" else "kacinma"), -2.0)
 
 
@@ -763,6 +1021,10 @@ func _tus_bas(ad: String) -> void:
 			yetenek_kullan(oyuncu, oyuncu.kadro[i], true)
 		return
 	match ad:
+		"kaptan_guc":
+			kaptan_gucu_kullan(oyuncu)
+		"agac":
+			agac_ac()
 		"kac":
 			kac()
 		"koz":
@@ -920,11 +1182,19 @@ func _ust_bar(t: Taraf) -> void:
 		rozetler.append(["Mürekkep %d" % mk, Color(0.7, 0.6, 0.9)])
 	if t.zehir > 0.0:
 		rozetler.append(["Zehir", Color(0.5, 0.95, 0.3)])
+	if t.siper > 0:
+		rozetler.append(["Siper %.0f" % ceil(t.siper_sure), Color(0.6, 0.8, 1)])
+	if t.manevra > 0.0:
+		rozetler.append(["Manevra -%d%%" % int(round(t.manevra_oran * 100.0)), Color(0.45, 0.75, 1)])
+	if t.emir > 0.0:
+		rozetler.append(["Emir +%%25 %.0f" % ceil(t.emir), Color(1, 0.82, 0.3)])
 	if not sol and not canavar:
 		rozetler.append(["Moral %d" % maxi(0, int(t.moral)), Color(1, 0.7, 0.45) if t.moral > 40 else Color(1, 0.4, 0.3)])
 	var f := ThemeDB.fallback_font
 	for rz in rozetler:
 		var yw := f.get_string_size(rz[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
+		if rx + yw > bx + bw + 4:
+			break   # sığmayan rozet çizilmez (orta sütuna taşmasın)
 		var rr := Rect2(rx, 96, yw, 22)
 		draw_rect(rr, Color(rz[1], 0.25))
 		draw_rect(rr, rz[1], false, 1.5)
@@ -1003,6 +1273,12 @@ func _orta_ciz() -> void:
 	draw_rect(orta, Color(0.08, 0.05, 0.03, 0.6))
 	var yari := w / 2.0
 	_metin_orta(Rect2(x0, UST - 30, w, 24), "BORDALAMA" if mod == "bordalama" and not canavar else ("KAPTAN DÜELLOSU" if mod == "duello" else "CANAVAR SAVAŞI"), 20, Color(1, 0.85, 0.4), true)
+	var yg := Rpg.yorgunluk(savas_suresi)
+	if yg > 1.0 and asama == "savas":
+		# G21(a): uzayan savaşta fırtına — iki taraf da daha çok hasar alır (kilitlenme olmaz)
+		_metin_orta(Rect2(x0, UST - 62, w, 26), "FIRTINA! hasar ×%.1f" % yg, 18, Color(1, 0.55 + 0.2 * sin(_zaman * 5.0), 0.4), true)
+	elif asama == "savas" and savas_suresi > Rpg.YORGUNLUK_BAS - 15.0:
+		_metin_orta(Rect2(x0, UST - 62, w, 26), "Fırtına yaklaşıyor: %d" % int(ceil(Rpg.YORGUNLUK_BAS - savas_suresi)), 15, SOLUK, true)
 	if oyuncu.kadro.is_empty() and dusman.kadro.is_empty():
 		_rehber(Rect2(x0 + 10, UST + 10, w - 20, 8 * HC - 20))
 		return
@@ -1046,8 +1322,15 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 		else:
 			KG.ciz(self, u, fp, Vector2(1, 0.5) if t.oyuncu else Vector2(-1, 0.5), 0.0, false, olc,
 				_zaman - float(an[1]) if anim != "" else _zaman + k, anim)
+		# G20: yetenek ikonu + enerji/bekleme halkası (oyuncu: kartın sağı, düşman: figürün solu)
+		var ir := clampf(h * 0.3, 10.0, 17.0)
+		var im := Vector2(satir.end.x - ir - 5 if t.oyuncu else satir.end.x - 52 - ir, satir.position.y + satir.size.y / 2.0)
+		if dur != "olu":
+			var ya := Yet.uye_aktif(u)
+			_yetenek_ikon(im, ir, str(ya.get("id", "bagiris")), float(u.get("enerji", 0.0)) / 100.0, float(u.get("bekleme", 0.0)),
+				t.oyuncu and float(u.get("enerji", 0.0)) >= 100.0 and asama == "savas", dur == "baygin")
 		var tx := satir.position.x + 54 if t.oyuncu else satir.position.x + 6
-		var tw := satir.size.x - 60
+		var tw := satir.size.x - 60 - ir * 2.0 - 8.0
 		var sy := satir.position.y
 		var sh := satir.size.y
 		if sik:
@@ -1073,7 +1356,7 @@ func _kadro_ciz(t: Taraf, r: Rect2) -> void:
 			# Hazır yetenek: kart parlar, dokununca çalışır
 			var parla := 0.55 + 0.45 * sin(_zaman * 9.0)
 			draw_rect(satir.grow(1), Color(1, 0.85, 0.25, parla), false, 3.0)
-			_metin(Vector2(satir.end.x - 66, sy + 16), "DOKUN!", 13, Color(1, 0.9, 0.35, parla), true)
+			_metin(Vector2(im.x - 21, minf(satir.end.y - 2, im.y + ir + 13)), "DOKUN!", 11, Color(1, 0.9, 0.35, parla), true)
 			_tuslar.append([satir, "yetenek:%d" % k])
 
 
@@ -1112,6 +1395,10 @@ func _alt_ciz() -> void:
 		GemiGorunum.yan_ciz(self, oyuncu_gemi, Vector2(gx - 85, g.y - 26), 0.5, 1.0, _zaman)
 		if not dusman_gemi.is_empty():
 			GemiGorunum.yan_ciz(self, dusman_gemi, Vector2(gx + 85, g.y - 26), 0.5, -1.0, _zaman + 1.3, 1.0 - dusman.can_oran() * 0.7 - 0.3)
+	# G20: kaptan güçleri — oyuncunun büyük düğmesi sol tahtanın sağ altında, düşmanınki sağ tahtanın sol altında
+	if asama == "savas" or asama == "basla":
+		_kaptan_guc_ciz(oyuncu, Vector2(_sol.x + 8 * HC - 40, g.y - 60), 30.0)
+		_kaptan_guc_ciz(dusman, Vector2(_sag.x + 30, g.y - 56), 22.0)
 	# Tuşlar (sağ alt): Rehin göster, Kaç
 	if asama != "savas":
 		return
@@ -1129,7 +1416,7 @@ func _alt_ciz() -> void:
 		_tuslar.append([r, tt[0]])
 		tx -= w + 10
 	# APM ve hamle bilgisi
-	_metin(Vector2(_sag.x, y0 + 30), "Düşman hızı: %d hamle/dk%s" % [int(_apm()), "  (kolay mod)" if Rpg.zorluk == "kolay" else ""], 14, SOLUK)
+	_metin(Vector2(_sag.x + (64 if dusman.kguc != "" else 0), y0 + 30), "Düşman hızı: %d hamle/dk%s" % [int(_apm()), "  (kolay mod)" if Rpg.zorluk == "kolay" else ""], 14, SOLUK)
 
 
 func _tus_ciz(r: Rect2, yazi: String, renk: Color) -> void:
@@ -1142,6 +1429,64 @@ func _tus_ciz(r: Rect2, yazi: String, renk: Color) -> void:
 	sb.shadow_size = 4
 	draw_style_box(sb, r)
 	_metin_orta(r, yazi, 20, YAZI, true)
+
+
+## G20 yetenek ikonu: Sprite Atölye ikonu (yoksa renkli rozet + harf), enerji halkası, bekleme sayacı, hazırken parıltı.
+func _yetenek_ikon(m: Vector2, r: float, id: String, oran: float, bekleme: float, hazir: bool, sonuk := false) -> void:
+	var renk: Color = YETENEK_RENK.get(id, Color(1, 0.85, 0.4))
+	if hazir:
+		draw_circle(m, r + 5.0 + 2.0 * sin(_zaman * 8.0), Color(1, 0.88, 0.3, 0.35 + 0.25 * sin(_zaman * 8.0)))
+	draw_circle(m, r + 2.5, KOYU)
+	draw_circle(m, r, renk.darkened(0.55))
+	var tx := V.uretilen(Yet.ikon_yolu(id))
+	if tx != null:
+		draw_texture_rect(tx, Rect2(m - Vector2(r, r) * 0.95, Vector2(r, r) * 1.9), false)
+	else:
+		draw_circle(m + Vector2(-r * 0.25, -r * 0.25), r * 0.55, Color(renk, 0.55))
+		var f := ThemeDB.fallback_font
+		var harf: String = YETENEK_HARF.get(id, "?")
+		var b := int(r * 1.15)
+		var w := f.get_string_size(harf, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+		draw_string_outline(f, m + Vector2(-w / 2.0, b * 0.36), harf, HORIZONTAL_ALIGNMENT_LEFT, -1, b, 4, KOYU)
+		draw_string(f, m + Vector2(-w / 2.0, b * 0.36), harf, HORIZONTAL_ALIGNMENT_LEFT, -1, b, Color(1, 1, 0.92))
+	if bekleme > 0.0 or sonuk:
+		draw_circle(m, r, Color(0, 0, 0, 0.55))
+		if bekleme > 0.0:
+			_metin_orta(Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), "%d" % int(ceil(bekleme)), int(r * 1.05), Color(1, 1, 1), true)
+	# Enerji halkası (bekleme sırasında boş)
+	draw_arc(m, r + 1.5, 0.0, TAU, 28, Color(0.15, 0.1, 0.05), 3.0)
+	if bekleme <= 0.0 and oran > 0.0:
+		draw_arc(m, r + 1.5, -PI / 2.0, -PI / 2.0 + TAU * clampf(oran, 0.0, 1.0), 28, Color(1, 0.85, 0.25) if oran < 1.0 else Color(1, 1, 0.6), 3.0)
+
+
+## G20: kaptanın özel gücü büyük düğmesi (oyuncu) ya da küçük göstergesi (düşman).
+func _kaptan_guc_ciz(t: Taraf, m: Vector2, r: float) -> void:
+	if t.kguc == "":
+		return
+	var hazir := t.kenerji >= 100.0 and t.kbekleme <= 0.0 and asama == "savas"
+	_yetenek_ikon(m, r, t.kguc, t.kenerji / 100.0, t.kbekleme, hazir and t.oyuncu)
+	var ad := str(Yet.kaptan_gucu(t.kguc).get("ad", ""))
+	var f := ThemeDB.fallback_font
+	var w := f.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_metin(m + Vector2(-w / 2.0, r + 17), ad, 13, Color(1, 0.88, 0.5) if hazir else SOLUK, true)
+	if t.oyuncu and hazir:
+		_tuslar.append([Rect2(m - Vector2(r + 6, r + 6), Vector2(r + 6, r + 6) * 2.0), "kaptan_guc"])
+
+
+func _bekleyen_puan() -> int:
+	var n := 0
+	for u in [oyuncu.kaptan] + oyuncu.kadro + oyuncu.yedek:
+		n += int(u.get("puan", 0))
+	return n
+
+
+## Yetenek ağacı paneli (savaş sonu kartından ya da oyun menüsünden).
+func agac_ac() -> void:
+	if oyun == null:
+		return
+	var p := YetenekAgaci.new()
+	add_child(p)
+	p.kur(oyun.kaptan(), oyun.kadro())
 
 
 func _efekt_ciz() -> void:
@@ -1225,7 +1570,18 @@ func _son_ciz() -> void:
 	if not yarali.is_empty():
 		_metin(Vector2(x, y), "Yaralılar limanda iyileşir: " + ", ".join(yarali.map(func(u): return str(u.ad))), 17, SOLUK)
 		y += 28
+	# G20: deneyim ve seviye
+	if int(rapor.get("deneyim", 0)) > 0:
+		var sa: Array = rapor.get("seviye_atlayan", [])
+		_metin(Vector2(x, y), "Deneyim +%d%s" % [int(rapor.deneyim), ("  ·  Seviye atlayan: " + ", ".join(sa)) if not sa.is_empty() else ""], 17, Color(0.75, 0.9, 1))
+		y += 28
 	var br := Rect2(g.x / 2.0 - 90, r.end.y - 76, 180, 56)
+	var puan := _bekleyen_puan()
+	if puan > 0 and oyun != null:
+		br.position.x = g.x / 2.0 + 10
+		var ar := Rect2(g.x / 2.0 - 250, r.end.y - 76, 240, 56)
+		_tus_ciz(ar, "Yetenek Ağacı (%d)" % puan, Color(0.2, 0.32, 0.45))
+		_tuslar.append([ar, "agac"])
 	_tus_ciz(br, "Devam", Color(0.4, 0.28, 0.12))
 	_tuslar.append([br, "devam"])
 

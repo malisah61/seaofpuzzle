@@ -1,0 +1,68 @@
+{
+ "_sema": "G20 karakter güçleri. aktif: sınıf → enerji barı (100) dolunca kullanılan yetenek {id, ad, aciklama, bekleme (sn, kullanım sonrası enerji dolmaz), değerler}. pasif: sınıfın her zaman açık bonusu (renk: taş etkisi çarpanı; aynı sınıftan ikinci üye yarım sayılır). agac: sınıf → 3 dal × 3 kademe; her kademe 1 yetenek puanı, bonus anahtarları: saldiri/savunma/hiz (stat), kirmizi/mavi/yesil/sari/mor (taş etkisi), aktif (aktif yetenek gücü), bekleme (sn azalır), ek_tas (gülle/sabotaj ek taş), kaptan_sarj (kaptan gücü dolum hızı). kaptan_gucleri: kaptanın özel gücü (büyük düğme; kendi barı 100, dolum sn başı + sarı taş başı). kisilik_guc: AI korsan kişiliği → kaptan gücü. seviye: deneyim eşikleri (toplam), savaş deneyimi, seviye başına puan. Denge gerekçeleri: belgeler/DENGE_SAVAS.md",
+ "aktif": {
+  "topcu": {"id": "gulle_yagmuru", "ad": "Gülle Yağmuru", "aciklama": "Rakip tahtada rastgele 6 taş patlar; taş başına 3×A hasar", "bekleme": 9, "tas": 6, "hasar_tas": 3.0},
+  "cerrah": {"id": "acil_mudahale", "ad": "Acil Müdahale", "aciklama": "Bütün baygınları %40 canla ayağa kaldırır; baygın yoksa kaptan +18×C, kadro +10×C", "bekleme": 11, "kaldir_can": 0.4, "kaptan_iyi": 18.0, "kadro_iyi": 10.0},
+  "casus": {"id": "sabotaj", "ad": "Sabotaj", "aciklama": "Rakibin 3 taşını zincirle kilitler ve 1 taşını mürekkepler", "bekleme": 9, "kilit": 3, "murekkep": 1},
+  "kilic_ustasi": {"id": "siper", "ad": "Siper", "aciklama": "Sonraki 1 vuruşu tamamen bloklar (12 sn içinde); karşı hamle 6×A", "bekleme": 10, "blok": 1, "sure": 12.0, "karsi_hasar": 6.0},
+  "dumenci": {"id": "manevra", "ad": "Manevra", "aciklama": "6 sn boyunca gelen hasar %30 azalır; +6×D kalkan", "bekleme": 10, "sure": 6.0, "azalt": 0.3, "kalkan": 6.0},
+  "tayfa": {"id": "bagiris", "ad": "Bağırış", "aciklama": "Kaptana +10 kalkan, diğer tayfaya +15 enerji", "bekleme": 8, "kalkan": 10.0, "enerji": 15.0}
+ },
+ "pasif": {
+  "topcu": {"ad": "Ateşçi", "aciklama": "Kırmızı +%10; kırmızı ve sarı aynı kademede +%25", "renk": {"kirmizi": 0.10}},
+  "dumenci": {"ad": "Rüzgâr Gözü", "aciklama": "Mavi +%10; kalkan varken %15 kaçınma; rakip özel taş kurarken uyarır", "renk": {"mavi": 0.10}},
+  "cerrah": {"ad": "Pansuman", "aciklama": "Yeşil +%15; ayaktayken baygınların ölüm sayacı durur", "renk": {"yesil": 0.15}},
+  "casus": {"ad": "Gölge", "aciklama": "Mor +%10 ve mor yükü +1; rehin şansı +%25", "renk": {"mor": 0.10}},
+  "kilic_ustasi": {"ad": "Koruyucu", "aciklama": "Kaptana gelen hasarın %35'ini üstüne çeker", "renk": {}},
+  "tayfa": {"ad": "Çalışkan", "aciklama": "Sarı +%8 (enerji ve kritik)", "renk": {"sari": 0.08}},
+  "kaptan": {"ad": "Önder", "aciklama": "Kaptan gücü savaş boyunca dolar", "renk": {}}
+ },
+ "agac": {
+  "topcu": [
+   {"id": "ates_gucu", "ad": "Ateş Gücü", "kademeler": [{"saldiri": 2}, {"kirmizi": 0.05}, {"aktif": 0.15}]},
+   {"id": "barut_ustasi", "ad": "Barut Ustası", "kademeler": [{"sari": 0.05}, {"ek_tas": 1}, {"ek_tas": 1}]},
+   {"id": "kusatma", "ad": "Kuşatma", "kademeler": [{"bekleme": 1.0}, {"aktif": 0.1}, {"bekleme": 1.5}]}
+  ],
+  "cerrah": [
+   {"id": "sifaci", "ad": "Şifacı", "kademeler": [{"yesil": 0.05}, {"aktif": 0.15}, {"yesil": 0.08}]},
+   {"id": "saha_hekimi", "ad": "Saha Hekimi", "kademeler": [{"savunma": 2}, {"bekleme": 1.0}, {"bekleme": 1.5}]},
+   {"id": "otaci", "ad": "Otacı", "kademeler": [{"hiz": 2}, {"sari": 0.04}, {"aktif": 0.1}]}
+  ],
+  "casus": [
+   {"id": "golge_eli", "ad": "Gölge Eli", "kademeler": [{"mor": 0.05}, {"ek_tas": 1}, {"ek_tas": 1}]},
+   {"id": "zehirli_hancer", "ad": "Zehirli Hançer", "kademeler": [{"saldiri": 2}, {"kirmizi": 0.04}, {"aktif": 0.1}]},
+   {"id": "sessiz_adim", "ad": "Sessiz Adım", "kademeler": [{"hiz": 3}, {"bekleme": 1.0}, {"bekleme": 1.5}]}
+  ],
+  "kilic_ustasi": [
+   {"id": "kalkan_duvari", "ad": "Kalkan Duvarı", "kademeler": [{"savunma": 3}, {"mavi": 0.05}, {"aktif": 0.2}]},
+   {"id": "kilic_dansi", "ad": "Kılıç Dansı", "kademeler": [{"saldiri": 2}, {"kirmizi": 0.04}, {"aktif": 0.15}]},
+   {"id": "nobetci", "ad": "Nöbetçi", "kademeler": [{"hiz": 2}, {"bekleme": 1.0}, {"bekleme": 1.5}]}
+  ],
+  "dumenci": [
+   {"id": "firtina_gozu", "ad": "Fırtına Gözü", "kademeler": [{"mavi": 0.05}, {"aktif": 0.15}, {"mavi": 0.06}]},
+   {"id": "rota_ustasi", "ad": "Rota Ustası", "kademeler": [{"hiz": 3}, {"bekleme": 1.0}, {"bekleme": 1.5}]},
+   {"id": "gozcu", "ad": "Gözcü", "kademeler": [{"savunma": 2}, {"sari": 0.04}, {"aktif": 0.1}]}
+  ],
+  "tayfa": [
+   {"id": "guclu_kol", "ad": "Güçlü Kol", "kademeler": [{"saldiri": 2}, {"kirmizi": 0.03}, {"aktif": 0.15}]},
+   {"id": "neseli", "ad": "Neşeli", "kademeler": [{"sari": 0.04}, {"aktif": 0.15}, {"sari": 0.05}]},
+   {"id": "dayanikli", "ad": "Dayanıklı", "kademeler": [{"savunma": 2}, {"hiz": 2}, {"bekleme": 1.0}]}
+  ],
+  "kaptan": [
+   {"id": "onder", "ad": "Önder", "kademeler": [{"kaptan_sarj": 0.15}, {"aktif": 0.15}, {"kaptan_sarj": 0.2}]},
+   {"id": "duellocu", "ad": "Düellocu", "kademeler": [{"saldiri": 2}, {"kirmizi": 0.04}, {"saldiri": 3}]},
+   {"id": "demir_govde", "ad": "Demir Gövde", "kademeler": [{"savunma": 2}, {"mavi": 0.04}, {"savunma": 3}]}
+  ]
+ },
+ "kaptan_gucleri": {
+  "kaptan_emri": {"ad": "Kaptan Emri", "aciklama": "8 sn tüm kadro +%25 hasar, mürettebata +25 enerji", "sure": 8.0, "hasar": 0.25, "enerji": 25.0},
+  "korsan_ofkesi": {"ad": "Korsan Öfkesi", "aciklama": "Anında 16×A hasar ve sonraki kırmızı tam kritik", "hasar": 16.0, "kritik": 1.0},
+  "demir_irade": {"ad": "Demir İrade", "aciklama": "+24×D kalkan ve sonraki 1 vuruşu bloklar", "kalkan": 24.0, "blok": 1},
+  "sifali_el": {"ad": "Şifalı El", "aciklama": "Kaptan canının %18'i iyileşir, baygınlar kalkar, zehir silinir", "iyi_oran": 0.18}
+ },
+ "kaptan_sarj": {"saniye": 2.6, "sari_tas": 2.5, "bekleme": 6.0},
+ "kisilik_guc": {"saldirgan": "korsan_ofkesi", "tuccar": "kaptan_emri", "temkinli": "demir_irade", "varsayilan": "kaptan_emri", "canavar": "", "garnizon": "demir_irade", "npc": "sifali_el"},
+ "ai": {"tutma_sn": 6.0, "kaptan_tutma_sn": 9.0},
+ "seviye": {"esik": [0, 60, 160, 300, 480, 700, 960, 1260, 1600, 2000], "max": 10, "puan": 1,
+  "deneyim": {"zafer": 30, "zafer_guc_basina": 10, "yenilgi": 10, "kacis": 4}}
+}

@@ -602,3 +602,23 @@ func dizilim_kur(satirlar: Array) -> void:
 			ozel[i] = OZ_YOK
 			kilit[i] = 0
 			renk[i] = int(s[x])
+
+
+## G20 Gülle Yağmuru: kilitsiz, sıradan rastgele n taş patlar, yerlerine yukarıdan yenileri düşer.
+## Olay adim() biçimindedir (dusme dahil) ama sayım YETENEK SAHİBİNE yazılmaz (rakibin taşları yanar).
+func rastgele_patlat(n: int) -> Dictionary:
+	var aday: Array = []
+	for i in N:
+		if renk[i] >= 0 and renk[i] < RENK and kilit[i] == 0 and ozel[i] == OZ_YOK:
+			aday.append(i)
+	var sil := {}
+	for _k in n:
+		if aday.is_empty():
+			break
+		var j := rng.randi_range(0, aday.size() - 1)
+		sil[aday[j]] = true
+		aday.remove_at(j)
+	var olay := _patlat(sil, [])
+	olay.pusula = false
+	olay.dusme = _yercekimi()
+	return olay

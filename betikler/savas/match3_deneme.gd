@@ -131,8 +131,10 @@ static func calistir() -> bool:
 	var beklenen_a := 1.0 + (14 * 0.7 + 7 * 0.8) / 100.0
 	var beklenen_d := 1.0 + (6 * 0.7 + 12 * 0.8) / 100.0
 	_dogrula(is_equal_approx(c.A, beklenen_a) and is_equal_approx(c.D, beklenen_d), "güç çarpanı", "A=%.3f D=%.3f" % [c.A, c.D])
-	_dogrula(is_equal_approx(Rpg.kirmizi_hasar(3, 1.0, 1, 1.0), 12.0) and is_equal_approx(Rpg.kirmizi_hasar(3, 1.0, 3, 1.0), 18.0), "hasar ve kademe çarpanı")
-	_dogrula(is_equal_approx(Rpg.kalkan_degeri(4, c.D), 4 * 3.0 * c.D), "kalkan formülü")
+	# G21(a) denge: kademe +%15 (tavan ×1,6), büyük temizlemede 5'ten sonraki taşlar %40 sayılır
+	_dogrula(is_equal_approx(Rpg.kirmizi_hasar(3, 1.0, 1, 1.0), 3 * Rpg.TEMEL_HASAR) and is_equal_approx(Rpg.kirmizi_hasar(3, 1.0, 3, 1.0), 3 * Rpg.TEMEL_HASAR * 1.3)
+		and is_equal_approx(Rpg.kademe_carpani(12), Rpg.KADEME_TAVAN) and is_equal_approx(Rpg.etkin_tas(10), 7.0), "hasar ve kademe çarpanı")
+	_dogrula(is_equal_approx(Rpg.kalkan_degeri(4, c.D), 4 * Rpg.TEMEL_KALKAN * c.D), "kalkan formülü")
 	bora.durum = "yarali"
 	_dogrula(Rpg.carpanlar([bora]).A < 1.0 + 14 * 0.7 / 100.0, "yaralı daha az katkı")
 	# 13) Baygın → ölüm geçişi

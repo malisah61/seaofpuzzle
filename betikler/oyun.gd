@@ -217,7 +217,7 @@ func _ready() -> void:
 
 	var argumanlar := OS.get_cmdline_user_args()
 	for a in argumanlar:
-		if a == "--deneme" or a == "--dunya" or a.begins_with("--onizleme="):
+		if a == "--deneme" or a == "--dunya" or a == "--denge" or a.begins_with("--onizleme="):
 			test_modu = true
 	sim.etkin = not test_modu   # denemeler simülasyonu elle ilerletir
 	if not test_modu:
@@ -230,6 +230,8 @@ func _ready() -> void:
 			_test()
 		elif a == "--dunya":
 			_dunya_denemesi()   # yalnız 100 günlük dünya dengesi (hızlı ayar için)
+		elif a == "--denge":
+			preload("res://betikler/deneme_g20.gd").denge(self)   # G21: uzun AI-AI savaş simülasyonları
 
 
 ## G15: dünya tohumu — kayıtta varsa o (aynı dünya), yoksa yeni oyunda rastgele; deneme/önizlemede sabit.
@@ -370,7 +372,23 @@ func ambar_kapasitesi() -> int:
 
 ## Savaşa alınacak kadro: ayaktakiler, yedeğe ayrılmamışlar (Gemi İçi'nden seçilir), gemi sınıfının kadro kapasitesi kadar.
 func savas_kadrosu() -> Array:
-	return kadro().filter(func(u): return Rpg.ayakta(u) and not u.get("yedek", false)).slice(0, Dukkan.gemi_kadro(durum.gemi))
+	# G21(d): gemi taşıyabildiği kadar tayfa alır (Dukkan.gemi_kadro), savaşta ön safa sınıfın on_saf'ı kadar (en çok 6) çıkar
+	return kadro().filter(func(u): return Rpg.ayakta(u) and not u.get("yedek", false)).slice(0, Rpg.on_saf_kapasitesi(str(durum.gemi.get("sinif", "slup"))))
+
+
+## G20: yetenek ağacı paneli (kaptan + kadro; puan harcama kayda yazılır).
+func yetenek_agaci_ac() -> void:
+	var p: Control = preload("res://betikler/savas/yetenek_agaci.gd").new()
+	arayuz.add_child(p)
+	p.kur(kaptan(), kadro())
+	arayuz.savas_modu(true)
+	p.kapandi.connect(func(): arayuz.savas_modu(false); kayit_yaz())
+
+
+## G21(d): savaşta ön safta olmayan ayaktaki tayfa (yedek): azalan getirili pasif bonus verir, bayılanın yerine geçer.
+func yedek_kadro() -> Array:
+	var on := savas_kadrosu()
+	return kadro().filter(func(u): return Rpg.ayakta(u) and not on.has(u))
 
 
 func kaptan() -> Dictionary:
@@ -1254,6 +1272,8 @@ func menu_ac(ad: String) -> void:
 			korsanlar_ac()
 		"liman":
 			liman_ac()
+		"yetenek":
+			yetenek_agaci_ac()
 
 
 func dukkan_ac(sekme := "silah", baslik := "Dükkân", alim: Array = []) -> void:
@@ -2012,6 +2032,7 @@ func _onizleme_g(klasor: String) -> void:
 	await DenemeG15.onizleme(self, klasor)   # G15/G17: büyük harita, bölgeler, çok gemi
 	await preload("res://betikler/deneme_g19.gd").onizleme(self, klasor)   # G19 (60-63)
 	await DenemeG16.onizleme(self, klasor)   # G16 + G18 (55-59)
+	await preload("res://betikler/deneme_g20.gd").onizleme(self, klasor)   # G20 yetenek düğmeleri, ağaç (65-68)
 
 
 ## Aşama C önizlemesi: Mercan'da liman ekranı (Sevda'dan), kendi limanın, haritada liman bayrakları, kuşatma savaşı.
@@ -2174,6 +2195,7 @@ func _test() -> void:
 	await DenemeG15.calistir(self)   # G15 büyük dünya + G17 çok gemi
 	await preload("res://betikler/deneme_g19.gd").calistir(self)   # G19 gemi içinde hareket
 	await DenemeG16.calistir(self)   # G16 + G18 (ada NPC'leri, satıcılar)
+	if not preload("res://betikler/deneme_g20.gd").calistir(self): push_error("G20/G21 denemeleri başarısız")   # G20 yetenekler, G21 denge
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()
