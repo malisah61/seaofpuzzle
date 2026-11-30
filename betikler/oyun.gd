@@ -39,6 +39,8 @@ const SansOyunu := preload("res://betikler/sans_oyunu.gd")
 const Ticaret := preload("res://betikler/ticaret.gd")
 const DenemeG8 := preload("res://betikler/deneme_g8.gd")
 const DenemeG15 := preload("res://betikler/deneme_g15.gd")
+const Satici := preload("res://betikler/satici.gd")
+const DenemeG16 := preload("res://betikler/deneme_g16.gd")
 const V := preload("res://betikler/varlik.gd")
 const PUZZLELER := {
 	"yelken": preload("res://betikler/puzzle/yelken.gd"),
@@ -70,7 +72,7 @@ var son_savas_raporu := {}
 var kasabalar: Array = []
 var diyalog: CanvasLayer
 var durum := {"dostluk": {}, "gorev": {}, "murettebat": {}, "rehineler": [], "moral": 70.0,
-	"gemi": {}, "sandik": [], "un": 0.0, "zafer": 0, "yenilgi": 0, "kargo": {}}
+	"gemi": {}, "sandik": [], "un": 0.0, "zafer": 0, "yenilgi": 0, "kargo": {}, "saticilar": {}}
 # G3/G6/G7: dükkân, gemi içi, korsanlar tablosu ve yaşayan dünya
 var sim: Node
 var dukkan_ekrani: Control
@@ -879,11 +881,31 @@ func _etki(e: String, npc: String) -> void:
 		gemi.govde = 100.0
 		gemi.su = 0.0
 		ses.cal("cekic", -4.0)
+	elif e == "satici" or (e.begins_with("dukkan:") and satici_turu(npc) != ""):
+		# G18: satıcı NPC yalnız KENDİ stoğunu açar (eski "dukkan:<sekme>" bağlantıları da buraya yönlenir)
+		diyalog.kapat()
+		satici_ac(npc)
 	elif e.begins_with("dukkan:"):
 		var p := e.substr(7).split(":")
 		diyalog.kapat()
 		dukkan_npc = npc
 		dukkan_ac(p[0], p[1] if p.size() > 1 else "Dükkân")
+	elif e == "can_iksiri":
+		kaptan().can = float(kaptan().can_max)
+		arayuz.bildir("Kaptanın canı doldu!")
+		ses.cal("iksir", -4.0)
+	elif e == "soylenti":
+		var dg := npc_degiskenleri()
+		if _rng.randf() < 0.35 and not deniz.hazineler.is_empty():
+			_etki("harita_ipucu", npc)
+		else:
+			arayuz.bildir("Söylenti: " + str(dg.haber))
+	elif e == "rehin_al":
+		var rh := Rpg.rehin_kaydi({"ad": "Esir %s" % ["Kemal", "Rüstem", "Cevat", "Nuh", "Saim", "Hilmi"][_rng.randi() % 6], "sinif": "tayfa", "can_max": 40,
+			"palet": "dusman_tayfa", "ton": _rng.randf()}, "Rehin Pazarı", 1)
+		rh.deger = int(round(float(rh.deger) * 1.1))
+		durum.rehineler.append(rh)
+		arayuz.bildir("Ambara bir esir alındı (%s)" % str(rh.ad))
 	elif e == "harita_ipucu":
 		# Rastgele bir hazinenin çevresi haritada açılır (Piri Dede)
 		if not deniz.hazineler.is_empty():
@@ -1212,6 +1234,7 @@ func ekranlari_kapat() -> void:
 	gemi_ici = null
 	korsan_tablosu = null
 	dukkan_npc = ""
+	dukkan_satici = {}
 	arayuz.savas_modu(false)
 	kayit_yaz()
 
@@ -1257,6 +1280,15 @@ func dukkan_indirimi() -> float:
 ## Satın al ya da sandıktan kuşan. tur: esya | yukseltme | gemi_esya | sinif | murettebat. Dönüş: ekrana yazılacak mesaj.
 func dukkan_al(tur: String, id: String, uye: Dictionary = {}) -> String:
 	var g: Dictionary = durum.gemi
+	var sat_k := tur + ":" + id   # G18: satıcı stoğu anahtarı
+	if not dukkan_satici.is_empty():
+		if tur in ["hizmet", "mal", "mal_sat"]:
+			return _satici_hizmet(tur, id)
+		if not (tur == "esya" and (durum.sandik as Array).has(id)) and not Satici.var_mi(dukkan_satici, sat_k):
+			ses.cal("hata", -8.0)
+			if not (dukkan_satici.stok as Dictionary).has(sat_k):
+				return "Olmaz: %s bunu satmıyor" % npc_adi(dukkan_npc)
+			return "Tükendi — %s birkaç gün sonra yenisini getirir" % npc_adi(dukkan_npc)
 	if tur == "esya" and (durum.sandik as Array).has(id) and not uye.is_empty():
 		var eski0 := Dukkan.uygula("esya", id, g, uye)
 		(durum.sandik as Array).erase(id)
@@ -1270,6 +1302,8 @@ func dukkan_al(tur: String, id: String, uye: Dictionary = {}) -> String:
 	if en != "":
 		return "Olmaz: " + en
 	var f := int(Dukkan.fiyat(tur, id, g) * dukkan_indirimi())   # G14: dost NPC'nin dükkânında %10 indirim
+	if not dukkan_satici.is_empty():
+		f = int(satici_fiyat(sat_k) * dukkan_indirimi())   # G18: satıcının ada/bölge fiyatı
 	if altin < f:
 		ses.cal("hata", -8.0)
 		return "Yetersiz altın (%d gerekli)" % f
@@ -1294,10 +1328,104 @@ func dukkan_al(tur: String, id: String, uye: Dictionary = {}) -> String:
 				gemi.su = 0.0
 			_:
 				ad = str(Dukkan.yukseltme(id).get("ad", id))
+	if not dukkan_satici.is_empty():
+		Satici.dus(dukkan_satici, sat_k)
 	gemi.queue_redraw()
 	ses.cal("altin", -4.0)
 	kayit_yaz()
 	return "%s alındı! (-%d altın)" % [ad, f]
+
+
+# --- G18: satıcılar (her satıcı yalnız kendi malını satar) ------------------------------------
+var dukkan_satici := {}   # açık dükkânın satıcı stok kaydı (boş = satıcısız tek sekmeli ekran, ör. liman tayfa salonu)
+
+
+func satici_turu(npc: String) -> String:
+	return Satici.npc_turu(npc, aktif_kasaba.veri if aktif_kasaba != null else {})
+
+
+## NPC'nin kendi dükkânını açar (yalnız onun stoğu, başlıkta onun adı). Satıcı değilse false.
+func satici_ac(npc: String) -> bool:
+	var tur := satici_turu(npc)
+	if tur == "":
+		return false
+	var kv: Dictionary = aktif_kasaba.veri if aktif_kasaba != null else {}
+	var tema: String = str(kv.get("tema", "balikci_koyu"))
+	var bolge: String = str(kv.get("bolge", "tropik"))
+	var gun: int = int(sim.gun) if sim != null else 0
+	var k := Satici.kayit(durum.saticilar, npc, tur, tema, bolge, gun, int(kv.get("tohum", 1)))
+	dukkan_npc = npc
+	var sekme_esle := {"silahci": "silah", "zirhci": "silah", "terzi": "kiyafet", "kuyumcu": "kiyafet", "tersane": "gemi", "top_dokumcu": "gemi",
+		"yelkenci": "gemi_esya", "meyhaneci": "tayfa"}
+	dukkan_ac(str(sekme_esle.get(tur, "satici")), "%s — %s" % [npc_adi(npc), Satici.sekme_adi(tur)])
+	dukkan_npc = npc
+	dukkan_satici = k
+	return true
+
+
+func _satici_liman_no() -> int:
+	var l := bulunulan_liman()
+	return maxi(0, liman_no(l)) if not l.is_empty() else 0
+
+
+func satici_fiyat(anah: String) -> int:
+	if dukkan_satici.is_empty():
+		return 0
+	var p := Satici.ayir(anah)
+	if p[0] == "hizmet" and p[1] == "fidye":
+		var top := 0
+		for r in durum.rehineler:
+			top += int(round(float(r.get("deger", 40)) * liman_fidye_carpani()))
+		return top
+	if p[0] == "mal_sat":
+		return Ticaret.satis(str(p[1]), _satici_liman_no(), int(sim.gun) if sim != null else 0)
+	return Satici.fiyat(dukkan_satici, anah, durum.gemi, _satici_liman_no(), int(sim.gun) if sim != null else 0)
+
+
+## Satıcı hizmeti (onarım, şifa, iksir, ziyafet, söylenti, fidye, esir) ya da tüccar malı alım/satımı.
+func _satici_hizmet(tur: String, id: String) -> String:
+	var anah := tur + ":" + id
+	if tur == "mal_sat":
+		var kg: Dictionary = durum.kargo
+		if int(kg.get(id, 0)) <= 0:
+			return "Ambarda yok"
+		var fs := satici_fiyat(anah)
+		kg[id] = int(kg[id]) - 1
+		if int(kg[id]) <= 0:
+			kg.erase(id)
+		altin += fs
+		ses.cal("altin", -4.0)
+		kayit_yaz()
+		return "1 %s satıldı (+%d altın)" % [str(Ticaret.mal(id).get("ad", id)), fs]
+	if not Satici.var_mi(dukkan_satici, anah):
+		ses.cal("hata", -8.0)
+		return "Tükendi"
+	if anah == "hizmet:fidye":
+		if (durum.rehineler as Array).is_empty():
+			return "Ambarda rehine yok"
+		_etki("fidye", dukkan_npc)
+		kayit_yaz()
+		return "Rehineler satıldı"
+	if anah == "hizmet:onarim" and gemi.govde >= 99.9 and gemi.su <= 0.1:
+		return "Gemi zaten sağlam"
+	if anah == "hizmet:rehin_al" and (durum.rehineler as Array).size() >= ambar_kapasitesi():
+		return "Ambar dolu"
+	if tur == "mal" and Ticaret.dolu(durum.kargo) >= Ticaret.kapasite(durum.gemi):
+		return "Ambar dolu"
+	var f := int(satici_fiyat(anah) * dukkan_indirimi())
+	if altin < f:
+		ses.cal("hata", -8.0)
+		return "Yetersiz altın (%d gerekli)" % f
+	altin -= f
+	Satici.dus(dukkan_satici, anah)
+	if tur == "mal":
+		durum.kargo[id] = int(durum.kargo.get(id, 0)) + 1
+		ses.cal("altin", -6.0)
+		kayit_yaz()
+		return "1 %s alındı (-%d altın)" % [str(Ticaret.mal(id).get("ad", id)), f]
+	_etki(str(Satici.hizmet(id).get("etki", id)), dukkan_npc)
+	kayit_yaz()
+	return "%s (-%d altın)" % [str(Satici.hizmet(id).get("ad", id)), f]
 
 
 # --- Limanlar (Aşama C) ----------------------------------------------------------------
@@ -1467,7 +1595,7 @@ func kayit_sozlugu() -> Dictionary:
 			"konum": [gemi.position.x, gemi.position.y]},
 		"murettebat": durum.murettebat, "rehineler": durum.rehineler, "moral": durum.moral,
 		"gemi_veri": durum.gemi, "sandik": durum.sandik, "un": durum.un, "zafer": durum.zafer, "yenilgi": durum.yenilgi,
-		"kargo": durum.kargo, "dunya": sim.kaydet(), "limanlar": limanlar.kaydet(), "harita": deniz.kaydet(),
+		"kargo": durum.kargo, "saticilar": durum.saticilar, "dunya": sim.kaydet(), "limanlar": limanlar.kaydet(), "harita": deniz.kaydet(),
 	}
 
 
@@ -1495,6 +1623,8 @@ func kayit_uygula(d) -> void:
 	durum.sandik = d.get("sandik", [])
 	var kg = d.get("kargo", {})
 	durum.kargo = kg if kg is Dictionary else {}
+	var sa = d.get("saticilar", {})
+	durum.saticilar = sa if sa is Dictionary else {}   # G18: her satıcının kendi stoğu
 	durum.un = float(d.get("un", 0.0))
 	durum.zafer = int(d.get("zafer", 0))
 	durum.yenilgi = int(d.get("yenilgi", 0))
@@ -1881,6 +2011,7 @@ func _onizleme_g(klasor: String) -> void:
 	await DenemeG8.onizleme(self, klasor)   # G8-G14
 	await DenemeG15.onizleme(self, klasor)   # G15/G17: büyük harita, bölgeler, çok gemi
 	await preload("res://betikler/deneme_g19.gd").onizleme(self, klasor)   # G19 (60-63)
+	await DenemeG16.onizleme(self, klasor)   # G16 + G18 (55-59)
 
 
 ## Aşama C önizlemesi: Mercan'da liman ekranı (Sevda'dan), kendi limanın, haritada liman bayrakları, kuşatma savaşı.
@@ -2042,6 +2173,7 @@ func _test() -> void:
 	await DenemeG8.calistir(self)   # G8-G14 (30 Kasım sabahı geri bildirimi)
 	await DenemeG15.calistir(self)   # G15 büyük dünya + G17 çok gemi
 	await preload("res://betikler/deneme_g19.gd").calistir(self)   # G19 gemi içinde hareket
+	await DenemeG16.calistir(self)   # G16 + G18 (ada NPC'leri, satıcılar)
 	print("TEST korsan sayısı=%d ilk korsan=%s mermi_once=%d" % [korsanlar.liste.size(), str(korsanlar.liste[0].p.round()), mermi_once])
 	print("TEST TAMAM | govde=%.1f su=%.1f ruzgar=%.1f altin=%d konum=%s" % [gemi.govde, gemi.su, gemi.ruzgar, altin, str(gemi.position.round())])
 	get_tree().quit()

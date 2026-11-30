@@ -18,6 +18,13 @@
   "secenek_ekle": {
    "selam": [
     {
+     "metin": "Tayfa arıyorum, kimler var?",
+     "etki": [
+      "satici"
+     ],
+     "git": "son"
+    },
+    {
      "metin": "Biraz laflayalım mı?",
      "git": "k_sohbet"
     },
@@ -2920,6 +2927,13 @@
   "secenek_ekle": {
    "selam": [
     {
+     "metin": "İksir ve tedavi dükkânına bakayım",
+     "etki": [
+      "satici"
+     ],
+     "git": "son"
+    },
+    {
      "metin": "Biraz oturalım mı?",
      "git": "k_sohbet"
     },
@@ -4199,6 +4213,17 @@
      }
     ]
    }
+  },
+  "secenek_ekle": {
+   "selam": [
+    {
+     "metin": "Rehin pazarına bakayım",
+     "etki": [
+      "satici"
+     ],
+     "git": "son"
+    }
+   ]
   }
  },
  "demirhan": {
@@ -5867,6 +5892,992 @@
       "git": "davet"
      }
     ]
+   }
+  }
+ },
+ "bora": {
+  "ad": "Zırhçı Bora",
+  "kisa": "Bora",
+  "kiyafet": {
+   "ten": [
+    0.8,
+    0.6,
+    0.45
+   ],
+   "sac": [
+    0.15,
+    0.1,
+    0.06
+   ],
+   "gomlek": [
+    0.6,
+    0.6,
+    0.65
+   ],
+   "yelek": [
+    0.35,
+    0.36,
+    0.42
+   ],
+   "pantolon": [
+    0.25,
+    0.2,
+    0.16
+   ],
+   "sapka": [
+    0.5,
+    0.5,
+    0.55
+   ],
+   "sapka_tur": "migfer",
+   "sakal": true,
+   "alet": "cekic"
+  },
+  "giris": [
+   {
+    "kosul": "dostluk<15",
+    "git": "kizgin"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Zırhsız kaptan, yelkensiz gemi gibidir!",
+   "Çekiç sesi müziğimdir.",
+   "Ferhat silah satar, ben canını korurum."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Hoş geldin kaptan! Ben Zırhçı Bora. Ferhat'ın kılıcı keser, benim zırhım korur. Göğsünü kime emanet edeceksin?",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Hangi zırh bana uygun?",
+      "git": "k0"
+     },
+     {
+      "metin": "Ferhat'la aranız nasıl?",
+      "git": "k1"
+     },
+     {
+      "metin": "Başka adalarda zırh var mı?",
+      "git": "k2"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "k0_0": {
+    "metin": "Her levhayı üç gün dövüyorum! Hem stokta hep bir tane olur; biri alınca yenisi birkaç gün sonra.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k0": {
+    "metin": "Deri yelek hafiftir, kaçarken yormaz. Zincir zırh mavi kalkan taşlarını güçlendirir. Çelik göğüslük ise ağırdır ama savaşa kalkanla başlarsın.",
+    "secenekler": [
+     {
+      "metin": "Çelik göğüslük neden bu kadar pahalı?",
+      "git": "k0_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k1_0": {
+    "metin": "Söylemem kaptan, sonra bana kılıç satmaz. Ama zırh olmadan kılıç seni kurtarmaz, onu bil.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k1": {
+    "metin": "Ferhat mı? Kardeş gibiyiz. O kılıç satar, kılıçla yaralanan gelir benden zırh alır. Ha ha! İş iştir.",
+    "secenekler": [
+     {
+      "metin": "Kim daha iyi usta?",
+      "git": "k1_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k2_0": {
+    "metin": "O sis tuzludur, her şeyi yer. Oradan gelen zırhı yağlamadan giyme!",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k2": {
+    "metin": "Kale kasabalarında zırh ucuzdur, askerler çok alır. Korsan koylarında pahalı ama sorgusuz satarlar. Sisli adalarda zırh paslanır, dikkat.",
+    "secenekler": [
+     {
+      "metin": "Neden paslanır?",
+      "git": "k2_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Kaptan, dost müşterime fiyat konusunda cömert olurum. Yeni levhalar geldi, ilk sana gösteriyorum.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Sağ ol dostum",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Adın her limanda konuşuluyor kaptan! Senin gibi bir müşteri dükkânıma şeref verir.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "kizgin": {
+    "metin": "Hıh. Paran varsa konuşuruz, yoksa yolun açık olsun.",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Kusura bakma, barışalım",
+      "etki": [
+       "dostluk+5"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Yolun açık olsun, zırhın sağlam olsun!",
+    "secenekler": []
+   }
+  }
+ },
+ "hasan": {
+  "ad": "Top Dökümcüsü Hasan",
+  "kisa": "Hasan",
+  "kiyafet": {
+   "ten": [
+    0.72,
+    0.5,
+    0.36
+   ],
+   "sac": [
+    0.1,
+    0.08,
+    0.06
+   ],
+   "gomlek": [
+    0.5,
+    0.35,
+    0.25
+   ],
+   "yelek": [
+    0.2,
+    0.18,
+    0.16
+   ],
+   "pantolon": [
+    0.3,
+    0.25,
+    0.2
+   ],
+   "sapka": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "sapka_tur": "bandana",
+   "sakal": true,
+   "alet": "cekic"
+  },
+  "giris": [
+   {
+    "kosul": "dostluk<15",
+    "git": "kizgin"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Ateş! ...Şaka şaka, sadece döküm.",
+   "Tunç kokusu mis gibi!",
+   "Bir topun sesi, bin sözün cevabıdır."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Kulağın sağlam mı kaptan? Ben Dökümcü Hasan; Fırtına Kalesi'nin bütün topları bu ocaktan çıktı. Gemine top mu lazım?",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Top sayısı neden önemli?",
+      "git": "k0"
+     },
+     {
+      "metin": "Ejder Ağzı nedir?",
+      "git": "k1"
+     },
+     {
+      "metin": "Komutan senden memnun mu?",
+      "git": "k2"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "k0_0": {
+    "metin": "Az ama kaliteli top kırmızı taşlarını güçlendirir. Top kalitesi yalnız kale, şehir ve korsan koylarında dökülür.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k0": {
+    "metin": "Her top bordalamada saldırını biraz artırır. Gemin büyüdükçe daha çok top yuvası olur. Sandalda iki top, kalyonda on altı!",
+    "secenekler": [
+     {
+      "metin": "Kalite mi sayı mı?",
+      "git": "k0_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k1_0": {
+    "metin": "Babamdan. O da kalenin eski topçubaşısıydı. Elleri yanık, kalbi altındı.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k1": {
+    "metin": "Benim ustalık eserim! Namlusu ejder başı biçiminde, güllesi iki kat ateşli. Kırmızı taşların her biri daha çok can yakar.",
+    "secenekler": [
+     {
+      "metin": "Nereden öğrendin?",
+      "git": "k1_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k2_0": {
+    "metin": "Gelirler, satarım. Top topu tanımaz kaptan; ama kaleye doğrultulursa bir daha satmam!",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k2": {
+    "metin": "Komutan kimseden memnun değildir kaptan. Ama topları denediğinde bıyık altından gülüyor, gördüm.",
+    "secenekler": [
+     {
+      "metin": "Korsanlar sana gelir mi?",
+      "git": "k2_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Sana özel bir döküm yapacağım kaptan, kimseye söyleme. Dostluğun için fiyattan kırarım.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Sağ ol dostum",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Adın her limanda konuşuluyor kaptan! Senin gibi bir müşteri dükkânıma şeref verir.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "kizgin": {
+    "metin": "Hıh. Paran varsa konuşuruz, yoksa yolun açık olsun.",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Kusura bakma, barışalım",
+      "etki": [
+       "dostluk+5"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Gülleni kuru tut, fitilini kısa kes!",
+    "secenekler": []
+   }
+  }
+ },
+ "melek": {
+  "ad": "Yelkenci Melek",
+  "kisa": "Melek",
+  "kiyafet": {
+   "ten": [
+    0.95,
+    0.8,
+    0.66
+   ],
+   "sac": [
+    0.55,
+    0.3,
+    0.12
+   ],
+   "gomlek": [
+    0.95,
+    0.95,
+    0.9
+   ],
+   "yelek": [
+    0.2,
+    0.55,
+    0.75
+   ],
+   "pantolon": [
+    0.3,
+    0.4,
+    0.55
+   ],
+   "sapka": [
+    0.95,
+    0.85,
+    0.3
+   ],
+   "sapka_tur": "bandana",
+   "sakal": false,
+   "alet": "durbun",
+   "etek": true
+  },
+  "giris": [
+   {
+    "kosul": "dostluk<15",
+    "git": "kizgin"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Rüzgâr bugün güneybatıdan!",
+   "Yelken bezi dikmek sabır ister.",
+   "İyi yelken, kaçan gemiyi kurtarır."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Rüzgâr seni buraya getirdi kaptan! Ben Melek, Mercan'ın yelkencisi. Yelkenin yırtıksa ya da korsanlardan kaçamıyorsan, doğru yerdesin.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Yelken neye yarar?",
+      "git": "k0"
+     },
+     {
+      "metin": "Sancak ve fener ne işe yarar?",
+      "git": "k1"
+     },
+     {
+      "metin": "Rüzgârları anlatır mısın?",
+      "git": "k2"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "k0_0": {
+    "metin": "Her yelken seviyesi seyri yüzde yedi artırır. Kalyon yavaştır, ona iyi yelken şart!",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k0": {
+    "metin": "Yeni yelken gemini hızlandırır. Hızlı gemi kovalayan korsandan kaçar, kaçamayan da savaşta 'Kaç' dediğinde daha şanslıdır.",
+    "secenekler": [
+     {
+      "metin": "Ne kadar hızlanır?",
+      "git": "k0_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k1_0": {
+    "metin": "Bana sorarsan gözcü sepeti. Görmediğin düşmanı yenemezsin.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k1": {
+    "metin": "Kurukafa sancağı düşmanı korkutur, fener gece ufkunu açar. Gözcü sepeti uzağı gösterir; hepsi savaşta küçük bir üstünlük.",
+    "secenekler": [
+     {
+      "metin": "Hangisi önce?",
+      "git": "k1_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k2_0": {
+    "metin": "Babamın gemisinde büyüdüm. Batınca karada kaldım, ama her yelken diktiğimde yine denizdeyim.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k2": {
+    "metin": "Tropik sularda rüzgâr tatlıdır. Açık okyanusta dalgalar büyür. Sisli bölgede rüzgâr dönek, korsan sularında ise rüzgâr bile para ister!",
+    "secenekler": [
+     {
+      "metin": "Sen hiç denize açıldın mı?",
+      "git": "k2_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Sana en güzel bezimi ayırdım kaptan. Rüzgâr hep arkanda olsun diye kendi ellerimle diktim.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Sağ ol dostum",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Adın her limanda konuşuluyor kaptan! Senin gibi bir müşteri dükkânıma şeref verir.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "kizgin": {
+    "metin": "Hıh. Paran varsa konuşuruz, yoksa yolun açık olsun.",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Kusura bakma, barışalım",
+      "etki": [
+       "dostluk+5"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Rüzgârın arkanda olsun kaptan!",
+    "secenekler": []
+   }
+  }
+ },
+ "lale": {
+  "ad": "Kuyumcu Lale",
+  "kisa": "Lale",
+  "kiyafet": {
+   "ten": [
+    0.9,
+    0.72,
+    0.58
+   ],
+   "sac": [
+    0.12,
+    0.08,
+    0.06
+   ],
+   "gomlek": [
+    0.85,
+    0.2,
+    0.35
+   ],
+   "yelek": [
+    0.95,
+    0.8,
+    0.3
+   ],
+   "pantolon": [
+    0.45,
+    0.15,
+    0.3
+   ],
+   "sapka": [
+    0.95,
+    0.8,
+    0.3
+   ],
+   "sapka_tur": "fes",
+   "sakal": false,
+   "alet": "kese",
+   "etek": true
+  },
+  "giris": [
+   {
+    "kosul": "dostluk<15",
+    "git": "kizgin"
+   },
+   {
+    "kosul": "dostluk>=15&un>=120",
+    "git": "un"
+   },
+   {
+    "kosul": "dostluk>=60",
+    "git": "dost"
+   },
+   {
+    "git": "selam"
+   }
+  ],
+  "ortam": [
+   "Altın parlar, tılsım korur.",
+   "Şanslı paranın ikinci yüzü yoktur!",
+   "Mercan da inci de bende."
+  ],
+  "dugumler": {
+   "selam": {
+    "metin": "Işıltıya bakma kaptan, gücüne bak! Ben Kuyumcu Lale. Benim tılsımlarım boş süs değildir: taşlarının gücünü artırır.",
+    "duygu": "cash",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Tılsımlar ne işe yarar?",
+      "git": "k0"
+     },
+     {
+      "metin": "Kurukafa kolye nereden geliyor?",
+      "git": "k1"
+     },
+     {
+      "metin": "Falcı Nine'yi tanır mısın?",
+      "git": "k2"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "veda"
+     }
+    ]
+   },
+   "k0_0": {
+    "metin": "Hangisi en iyisi değil, hangisi sana uygun! Saldıran kaptana kolye, iyileştirene muska.",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k0": {
+    "metin": "Şanslı para sarı taşlarını, mercan muska yeşil şifa taşlarını, kurukafa kolye mor sabotajı güçlendirir. Doğru tılsım doğru stratejiye!",
+    "secenekler": [
+     {
+      "metin": "Hangisi en iyisi?",
+      "git": "k0_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k1_0": {
+    "metin": "Lanet mi? Belki biraz. Ama düşmanın taşlarına, sana değil!",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k1": {
+    "metin": "Sorma kaptan... Korsan koylarından gelir. Bende her zaman bulunmaz; ancak birkaç günde bir gelir.",
+    "secenekler": [
+     {
+      "metin": "Lanetli mi?",
+      "git": "k1_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "k2_0": {
+    "metin": "O zaman bir tılsım al, falı doğrulansın! Ha ha!",
+    "secenekler": [
+     {
+      "metin": "Anladım",
+      "etki": [
+       "dostluk+1"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "k2": {
+    "metin": "Nine'ye tılsımlarımı okuturum, o da bana fal bakar. Dün dedi ki 'büyük bir gemi gelecek'. Sen misin yoksa?",
+    "secenekler": [
+     {
+      "metin": "Belki de benim",
+      "git": "k2_0"
+     },
+     {
+      "metin": "Başka bir şey soracağım",
+      "git": "selam"
+     }
+    ]
+   },
+   "dost": {
+    "metin": "Sana bir sır vereyim kaptan: en iyi taşları dostlarıma saklarım. Senin için bir tane ayırdım.",
+    "duygu": "heart",
+    "secenekler": [
+     {
+      "metin": "Sağ ol dostum",
+      "etki": [
+       "dostluk+2"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     }
+    ]
+   },
+   "un": {
+    "metin": "Adın her limanda konuşuluyor kaptan! Senin gibi bir müşteri dükkânıma şeref verir.",
+    "duygu": "faceHappy",
+    "secenekler": [
+     {
+      "metin": "Mallarına bakayım",
+      "etki": [
+       "satici"
+      ],
+      "git": "son"
+     },
+     {
+      "metin": "Sohbet edelim",
+      "git": "selam"
+     }
+    ]
+   },
+   "kizgin": {
+    "metin": "Hıh. Paran varsa konuşuruz, yoksa yolun açık olsun.",
+    "duygu": "anger",
+    "secenekler": [
+     {
+      "metin": "Kusura bakma, barışalım",
+      "etki": [
+       "dostluk+5"
+      ],
+      "git": "selam"
+     },
+     {
+      "metin": "Hoşça kal",
+      "git": "son"
+     }
+    ]
+   },
+   "veda": {
+    "metin": "Şansın parlasın kaptan!",
+    "secenekler": []
    }
   }
  }

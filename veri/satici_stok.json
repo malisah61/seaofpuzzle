@@ -1,0 +1,90 @@
+{
+ "_sema": "G18 (30 Kasım): HER SATICI YALNIZ KENDİ MALINI SATAR. turler: satıcı türü → ad, unvan, sekme (dükkân ekranında gösterilen tek başlık), havuz. havuz satırı: k = '<tür>:<id>' (esya:<esya.json id> | gemi_esya:<id> | yukseltme:<govde|yelken|top_sayi|top_kalite|ambar> | sinif: | murettebat:<sınıf> | hizmet:<id> | mal:<ticaret malı>), adet [en az, en çok] (-1 = sınırsız hizmet), olasilik (stokta bulunma şansı, 0-1), temalar / bolgeler (yalnız bu ada temalarında / deniz bölgelerinde bulunur). Stok satıcı başına tohumla kurulur ve 'yenile_gun' günde bir tazelenir (adetler en çoğa döner, olasılıklı ürünler yeniden çekilir). Fiyat = taban fiyat (dukkan.gd / hizmetler) × tema çarpanı × bölge çarpanı × tema kategori çarpanı. npc: mevcut NPC → satıcı türü (+ ek havuz satırları). hizmetler: satıcıların verdiği hizmet fiyatları ve etkileri (oyun._etki dili).",
+ "yenile_gun": 3,
+ "turler": {
+  "silahci": {"ad": "Silahçı", "sekme": "Silahlar", "havuz": [
+   {"k": "esya:celik_pala", "adet": [2, 3]},
+   {"k": "esya:cifte_tabanca", "adet": [1, 2]},
+   {"k": "esya:firtina_kilici", "adet": [1, 1], "temalar": ["kale_kasabasi", "korsan_koyu"]}]},
+  "zirhci": {"ad": "Zırhçı", "sekme": "Zırhlar", "havuz": [
+   {"k": "esya:deri_yelek", "adet": [2, 4]},
+   {"k": "esya:zincir_zirh", "adet": [1, 2]},
+   {"k": "esya:celik_gogusluk", "adet": [1, 1], "olasilik": 0.7, "temalar": ["kale_kasabasi", "tuccar_sehri"]}]},
+  "terzi": {"ad": "Terzi", "sekme": "Kıyafet & Şapka", "havuz": [
+   {"k": "esya:kirmizi_bandana", "adet": [2, 4]},
+   {"k": "esya:keten_gomlek", "adet": [2, 4]},
+   {"k": "esya:uckose_sapka", "adet": [1, 3]},
+   {"k": "esya:mavi_ceket", "adet": [1, 2]},
+   {"k": "esya:kaptan_sapkasi", "adet": [1, 1], "olasilik": 0.8},
+   {"k": "esya:kizil_kaptan_ceketi", "adet": [1, 1], "olasilik": 0.6},
+   {"k": "esya:tuylu_sapka", "adet": [1, 1], "temalar": ["tuccar_sehri"]},
+   {"k": "esya:altin_islemeli_ceket", "adet": [1, 1], "temalar": ["tuccar_sehri", "korsan_koyu"], "olasilik": 0.7}]},
+  "kuyumcu": {"ad": "Kuyumcu", "sekme": "Tılsımlar", "havuz": [
+   {"k": "esya:sansli_para", "adet": [1, 2]},
+   {"k": "esya:mercan_muska", "adet": [1, 2], "bolgeler": ["tropik", "sisli", "acik_okyanus"]},
+   {"k": "esya:kurukafa_kolye", "adet": [1, 1], "olasilik": 0.6, "temalar": ["korsan_koyu", "tuccar_sehri", "sisli_koy"]}]},
+  "tersane": {"ad": "Tersane Ustası", "sekme": "Tersane", "havuz": [
+   {"k": "sinif:", "adet": [-1, -1], "temalar": ["tuccar_sehri", "kale_kasabasi", "balikci_koyu"]},
+   {"k": "yukseltme:govde", "adet": [-1, -1]},
+   {"k": "yukseltme:ambar", "adet": [-1, -1]},
+   {"k": "hizmet:onarim", "adet": [-1, -1]},
+   {"k": "gemi_esya:zirh_kaplama", "adet": [1, 1], "olasilik": 0.7},
+   {"k": "gemi_esya:sandiklar", "adet": [1, 2]},
+   {"k": "gemi_esya:mahmuz", "adet": [1, 1], "olasilik": 0.5, "temalar": ["kale_kasabasi", "korsan_koyu"]}]},
+  "top_dokumcu": {"ad": "Top Dökümcüsü", "sekme": "Toplar", "havuz": [
+   {"k": "yukseltme:top_sayi", "adet": [-1, -1]},
+   {"k": "yukseltme:top_kalite", "adet": [-1, -1], "temalar": ["kale_kasabasi", "tuccar_sehri", "korsan_koyu"]}]},
+  "yelkenci": {"ad": "Yelkenci", "sekme": "Yelken & Donanım", "havuz": [
+   {"k": "yukseltme:yelken", "adet": [-1, -1]},
+   {"k": "gemi_esya:sancak", "adet": [1, 2]},
+   {"k": "gemi_esya:gozcu_sepeti", "adet": [1, 1], "olasilik": 0.8},
+   {"k": "gemi_esya:fener", "adet": [1, 2]}]},
+  "eczaci": {"ad": "Şifacı", "sekme": "İksir & Tedavi", "havuz": [
+   {"k": "hizmet:sifa", "adet": [-1, -1]},
+   {"k": "hizmet:moral_iksiri", "adet": [2, 4]},
+   {"k": "hizmet:can_iksiri", "adet": [2, 5]},
+   {"k": "gemi_esya:revir_takimi", "adet": [1, 1], "olasilik": 0.7},
+   {"k": "esya:mercan_muska", "adet": [1, 1], "olasilik": 0.4, "bolgeler": ["tropik", "sisli"]}]},
+  "meyhaneci": {"ad": "Meyhaneci", "sekme": "Tayfa & Söylenti", "havuz": [
+   {"k": "murettebat:tayfa", "adet": [2, 4]},
+   {"k": "murettebat:topcu", "adet": [0, 2], "olasilik": 0.8},
+   {"k": "murettebat:dumenci", "adet": [0, 1], "olasilik": 0.7},
+   {"k": "murettebat:cerrah", "adet": [0, 1], "olasilik": 0.6},
+   {"k": "murettebat:casus", "adet": [1, 1], "olasilik": 0.6, "temalar": ["korsan_koyu", "sisli_koy", "tuccar_sehri"]},
+   {"k": "murettebat:kilic_ustasi", "adet": [1, 1], "olasilik": 0.6, "temalar": ["kale_kasabasi", "korsan_koyu"]},
+   {"k": "hizmet:ziyafet", "adet": [-1, -1]},
+   {"k": "hizmet:soylenti", "adet": [-1, -1]}]},
+  "rehin_tuccari": {"ad": "Rehin Tüccarı", "sekme": "Rehin Pazarı", "havuz": [
+   {"k": "hizmet:fidye", "adet": [-1, -1]},
+   {"k": "hizmet:rehin_al", "adet": [1, 3]}]},
+  "tuccar": {"ad": "Tüccar", "sekme": "Mallar", "havuz": [
+   {"k": "mal:*", "adet": [-1, -1]}]}
+ },
+ "hizmetler": {
+  "onarim": {"ad": "Gemiyi Onar", "fiyat": 40, "aciklama": "Gövde %100, su tahliye", "etki": "onarim"},
+  "sifa": {"ad": "Tayfayı İyileştir", "fiyat": 45, "aciklama": "Kaptan ve tüm tayfa ayağa kalkar", "etki": "sifa"},
+  "moral_iksiri": {"ad": "Moral İksiri", "fiyat": 30, "aciklama": "Moral +10", "etki": "moral+10"},
+  "can_iksiri": {"ad": "Can İksiri", "fiyat": 20, "aciklama": "Kaptanın canı dolar", "etki": "can_iksiri"},
+  "ziyafet": {"ad": "Tayfaya Ziyafet", "fiyat": 35, "aciklama": "Moral +15", "etki": "ziyafet"},
+  "soylenti": {"ad": "Bir Söylenti Satın Al", "fiyat": 10, "aciklama": "Haber ya da hazine ipucu", "etki": "soylenti"},
+  "fidye": {"ad": "Rehineleri Fidyeye Sat", "fiyat": 0, "aciklama": "Ambardaki rehineler × liman fidye çarpanı", "etki": "fidye"},
+  "rehin_al": {"ad": "Esir Satın Al", "fiyat": 55, "aciklama": "Ambara bir esir; başka limanda fidyesi alınır", "etki": "rehin_al"}
+ },
+ "npc": {
+  "ferhat": {"tur": "silahci"},
+  "bora": {"tur": "zirhci"},
+  "nazli": {"tur": "terzi"},
+  "lale": {"tur": "kuyumcu"},
+  "yusuf": {"tur": "tersane", "ek": [{"k": "gemi_esya:sancak", "adet": [1, 1]}]},
+  "elif": {"tur": "tersane"},
+  "hasan": {"tur": "top_dokumcu"},
+  "melek": {"tur": "yelkenci"},
+  "leyla": {"tur": "eczaci"},
+  "hatice": {"tur": "meyhaneci"},
+  "hizir": {"tur": "meyhaneci"},
+  "saffet": {"tur": "rehin_tuccari"},
+  "selim": {"tur": "tuccar", "ek": [{"k": "gemi_esya:fener", "adet": [1, 1]}, {"k": "gemi_esya:sandiklar", "adet": [1, 1]}]},
+  "cemil": {"tur": "tuccar", "ek": [{"k": "gemi_esya:mahmuz", "adet": [1, 1]}, {"k": "esya:kurukafa_kolye", "adet": [1, 1], "olasilik": 0.7}]}
+ },
+ "bolge_carpani": {"tropik": 1.0, "acik_okyanus": 1.1, "sisli": 1.15, "korsan": 1.2, "donanma": 0.95}
+}
